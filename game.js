@@ -207,7 +207,7 @@ function step(dt,I){if(K.ph.zero)return stepZero(dt,I);
  const max=mix(.56,cp.sm*(K.ph.sl||1),clamp(u/cp.sv)),tg=I.steer*max,beta=u>4?Math.atan2(v,u):0;
  c.steer+=clamp(tg-c.steer,-dt*3.4,dt*3.4);const de=clamp(c.steer+(u>6?beta*.70:0),-.62,.62);
  const den=Math.max(Math.abs(u),4),sg=u<-.5?-1:1,af=Math.atan2(v+c.w*1.25,den)-de*sg,ar=Math.atan2(v-c.w*1.3,den);
- let dr=I.gas>0?I.gas*Math.min(K.ph.a*cp.a*(cp.mu<1.5?K.ph.sn||1:1)*(1+((c.bk||1)-1)*.4),K.ph.p*cp.p*(c.bk||1)/Math.max(u,4))*air:0,br=0;if(I.brake>0){if(u>.8)br=I.brake*8.6*air*Math.min(K.ph.bk||1.25,mu/8/(cp.mu>1.5?1.35:1))*(cp.mu>1.5?1.2:1);else dr=u>-9?-I.brake*4.5*air:0}
+ let dr=I.gas>0?I.gas*Math.min(K.ph.a*cp.a*(cp.mu<1.5?K.ph.sn||1:1)*(1+((c.bk||1)-1)*.4),K.ph.p*cp.p*(c.bk||1)/Math.max(u,4))*air:0,br=0;if(I.brake>0){if(u>.8)br=I.brake*8.6*air*Math.min(K.ph.bk||1.25+(K.ph.down||0)*u*u/9,mu/8/(cp.mu>1.5?1.35:1))*(cp.mu>1.5?1.2:1);else dr=u>-9?-I.brake*4.5*air:0}
   // catch: past a comfortable drift angle the rear regains grip and the nose is turned back to where the car is going
  let ct=0;if(as&&sp>5&&u>0){const b=Math.atan2(v,u),room=I.hand?.75:I.steer*b<0?.42:.16;ct=ss(0,.30,Math.abs(b)-room)*air*(1-df);c.w+=(clamp(b*2.6,-2.4,2.4)-c.w)*(1-Math.exp(-dt*5.5*ct))}
  const use=clamp(Math.abs(dr)/(K.ph.a*cp.a),0,1)*(1-.8*ct),gr=Math.sqrt(1-use*use*K.ph.k)*(I.hand?mix(.35,1,df):1)*(1-.16*Math.abs(I.steer)*clamp((sp-8)/10));
@@ -288,7 +288,7 @@ function beginRace(lv,o={}){begin(false);const L=LEVELS[Math.max(lv,0)],used=[K,
  if(o.net){const O=o.net.order,mine=O.indexOf(o.net.me);slot=Math.max(mine,0);O.forEach((peer,j)=>{if(j===mine)return;const f=o.net.list.find(q=>q.peer===peer);if(!f)return;const k=CARS.find(q=>q.id===f.car)||CARS[0];riv.push(spawn(k,'#n'+j,f.col,j,{kind:'net',peer,name:f.name}))})}
  place(w.start+w.L-grid(slot));onGrid(c,grid(slot),o.split&&!riv.length?-1.9:side(slot));if(!o.split&&!o.net)onGrid(c,grid(slot),1.9);far=-grid(slot);
  race={lv,o,L,n:LAPS(),riv,cars:[me,...riv],me,p2,net:o.net||null,done:0,lap:0,cu:o.cu?1:0};split=!!p2;if(p2){VW[1].car=p2.m.g;VW[1].i=0;VW[1].clr=1}setSplit();if(o.net)cnt=Math.max(.1,(o.net.at-now())/1e3);
- for(const r of race.cars)r.c.bo=.35;w.hint=c.idx;hud();toast(`${CO.name}　${race.n>1?race.n+'周':race.L?CO.km:''}`,o.net?race.cars.map(r=>r.name).join('　対　'):o.split?(others.length?`2人 + CPU ${others.length}台`:'1P 対 2P'):`CPU ${L.name}　${riv.length+1}台、最後尾からスタート`,3200)}
+ for(const r of race.cars)r.c.bo=.35;w.hint=c.idx;hud();toast(`${CO.name}　${race.n>1?race.n+'周':race.L?CO.km:''}`,o.net?race.cars.map(r=>r.name).join('　対　'):o.split?(others.length?`2人 + CPU ${others.length}台`:'1P 対 2P'):`CPU ${L.name}　${riv.length+1}台。タイヤは温まっています`,3200)}
 function setSplit(){document.body.classList.toggle('split',split);resize()}
 // share of the model speed that gives a lap t times as long
 const PACE=[[1.03,.97],[1.12,.85],[1.16,.81],[1.30,.70],[1.55,.55]],pace=(t,P=PACE)=>{let i=1;while(i<P.length-1&&t>P[i][0])i++;const[a,p]=P[i-1],[b,q]=P[i];return mix(p,q,clamp((t-a)/(b-a)))};
@@ -341,7 +341,7 @@ function pose(r,dt){const m=r.m,c=r.c,k=r.K;let D=Math.hypot(c.x-cam.position.x,
 const on=new Array(12).fill(1);let mode='title',grow=false,demo=false,pro=null,lap=0,tm=0,best=0,cnt=0,gateN=0,far=0,cmp=0,paused=false;
 const bKey=()=>'setsugen-best'+(K.id==='s12'?'':'-'+K.id)+(CO.th?CO.sv+(dry?'-dry':''):'');
 const css=q=>'rgb('+q.map(v=>Math.round(255*Math.min(1,v)**(1/2.2)))+')';
-function pick(i,quiet){i=(i+CARS.length)%CARS.length;useCar(CARS[i]);best=0;try{best=+localStorage.getItem(bKey())||0;localStorage.setItem('setsugen-car',K.id)}catch{}CARS.forEach((k,j)=>$('car'+j).setAttribute('aria-checked',j===i));$('carN').textContent=K.name;$('carU').textContent=K.sub;$('carS').innerHTML=['速さ','グリップ','滑りやすさ'].map((t,j)=>`<span>${t}<i style="--v:${K.bars[j]}"></i></span>`).join('');$('carB').textContent=`お手本 ${fmt(proT())}　${best?'自己ベスト '+fmt(best):'自己記録なし'}`;
+function pick(i,quiet){i=(i+CARS.length)%CARS.length;useCar(CARS[i]);best=0;try{best=+localStorage.getItem(bKey())||0;localStorage.setItem('setsugen-car',K.id)}catch{}CARS.forEach((k,j)=>$('car'+j).setAttribute('aria-checked',j===i));$('carN').textContent=K.name;$('carU').textContent=K.sub+(K.ph.down>.004?'':'・ダウンフォース'+(K.ph.down>.0012?'大':K.ph.down>.00055?'中':'小'));$('carS').innerHTML=['速さ','グリップ','滑りやすさ'].map((t,j)=>`<span>${t}<i style="--v:${K.bars[j]}"></i></span>`).join('');$('carB').textContent=`お手本 ${fmt(proT())}　${best?'自己ベスト '+fmt(best):'自己記録なし'}`;
  const L=PAINTS[K.id]||[],q=colOf(K);$('paint').innerHTML=L.length?[K.col,...L].map((v,j)=>`<button role="radio" aria-label="色 ${j+1}" aria-checked="${j===q}"><i style="--c:${css(v)}"></i></button>`).join(''):''}
 $('paint').onclick=e=>{const b=e.target.closest('button');if(!b)return;paint[K.id]=[...$('paint').children].indexOf(b);try{localStorage.setItem('setsugen-paint',JSON.stringify(paint))}catch{}pick(CARS.indexOf(K))};
 $('aP').onclick=()=>pick(CARS.indexOf(K)-1);$('aN').onclick=()=>pick(CARS.indexOf(K)+1);
@@ -356,7 +356,7 @@ const all=()=>{const v=on.includes(0)?1:0;on.fill(v);ui();toast(v?'全部ON':'�
 list.onclick=e=>{const b=e.target.closest('button');if(b){const i=+b.id.slice(2);setFx(i,on[i]?0:1);b.blur()}};
 for(const[id,f]of[['bNext',next],['bBack',back],['bAll',all]])$(id).onclick=e=>{f();e.currentTarget.blur()};
 $('fxOpen').onclick=()=>$('fx').classList.toggle('open');
-function begin(g,d=false){endRace();ghLoad();grow=g;demo=d;if(d)pro=makePro(w,K,proV(K));document.body.classList.toggle('demo',d);for(const k in inp)inp[k]=0;on.fill(g?0:1);ui();place(w.start+w.L-14);lap=0;tm=0;gateN=0;far=-14;mode='count';cnt=3.4;$('title').hidden=true;$('hud').hidden=false;audio();document.body.classList.toggle('solo',!g&&!d);if(d)toast('お手本走行',`${K.name}の限界走行。ラインとブレーキの位置に注目`,4200);if(g)toast('まずは素の状態から','最初のゲートで1つ目が加わります',3200)}
+function begin(g,d=false){endRace();ghLoad();grow=g;demo=d;if(d)pro=makePro(w,K,proV(K),K.hop);document.body.classList.toggle('demo',d);for(const k in inp)inp[k]=0;on.fill(g?0:1);ui();place(w.start+w.L-14);lap=0;tm=0;gateN=0;far=-14;mode='count';cnt=3.4;$('title').hidden=true;$('hud').hidden=false;audio();document.body.classList.toggle('solo',!g&&!d);if(d)toast('お手本走行',`${K.name}の限界走行。ラインとブレーキの位置に注目`,4200);if(g)toast('まずは素の状態から','最初のゲートで1つ目が加わります',3200)}
 const panel=(id,v)=>{$(id).hidden=!v};$('goStep').onclick=()=>{panel('set',0);begin(true)};$('goAll').onclick=()=>begin(false);$('goPro').onclick=()=>{panel('set',0);begin(false,true)};$('bTry').onclick=()=>{$('toast').classList.remove('on');begin(false)};
 const openSet=()=>{const m=mode!=='title',g=$('goPro').parentNode;g.hidden=g.previousElementSibling.hidden=$('lead').hidden=m;panel('set',1)};$('bSet').onclick=$('paSet').onclick=openSet;$('setX').onclick=()=>panel('set',0);
 // a race with friends online keeps running behind the menu
