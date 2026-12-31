@@ -1,0 +1,68 @@
+import {mix,clamp,ss,curve,table,carkit} from './carkit.js';
+// One body recipe for many cars: a plan outline, heights along the car, a side profile, a cabin ring and a roof ring, all in metres
+// from the real car. Front is +z, the driver's left is +x. `s.detail(ctx)` then cuts lamps, mouths and panel gaps into that skin.
+export const BASE={shade:[[.02,.021,.024],.45,0,0,0],black:[[.012,.013,.015],.8,0,0,8],trim:[[.016,.017,.019],.35,0,0,0],glass:[[.010,.014,.018],.05,0,0,7],gap:[[.006,.006,.007],.8,0,0,0],cool:[[.09,.095,.10],.6,.3,0,8],
+ carbon:[[.020,.021,.024],.26,.1,0,7],satin:[[.40,.42,.45],.28,.5,0,7],lens:[[.030,.033,.038],.06,.2,0,7],clear:[[.30,.32,.34],.06,.3,0,7],facet:[[.46,.49,.53],.14,.7,0,7],lamp:[[.93,.95,1],.12,0,.55,3],drl:[[.80,.90,1],.12,0,1.1,3],lampR:[[.026,.028,.032],.12,.3,0,0],amber:[[.75,.22,.012],.10,0,.12,3],
+ tail:[[.30,.003,.005],.08,0,0,4],tailR:[[.075,.002,.004],.10,0,0,7],tailD:[[.03,.012,.013],.07,0,0,7],rev:[[.55,.55,.54],.12,0,0,7],chrome:[[.62,.64,.67],.2,.35,0,0],steel:[[.20,.205,.215],.25,.5,0,0],burnt:[[.13,.12,.22],.25,.5,0,0],alloy:[[.115,.12,.135],.26,.45,0,0],lip:[[.42,.44,.47],.2,.5,0,0],tyre:[[.018,.019,.021],.90,0,0,0],cal:[[.55,.02,.015],.4,0,0,0],white:[[.80,.81,.81],.3,0,0,7],lower:[[.014,.015,.017],.30,0,0,7],red:[[.55,.012,.01],.3,0,0,7]};
+const LO=[[0,-.050,-.030,-.055],[.03,0,.004,-.016],[.24,.012,.012,.002],[.30,-.002,-.008,-.006],[.62,.004,-.010,0],[.86,.008,-.006,.006],[.94,.004,.002,.007],[1,0,.004,.004]],
+ UP=[[.10,-.008,.003,-.008],[.30,-.022,.004,-.018],[.60,-.048,-.004,-.028],[.86,-.085,-.030,-.040],[1,-.135,-.068,-.070]];
+export function shell(T,K,GB,mat,tireR,s){const M={...BASE,...s.M},TR=tireR(K),WZ=K.wz,AY=s.ay??TR+.005,AR=s.ar??TR+.045,k=carkit(T,GB,mat,M);
+ const{sub,cross,norm,grid,smooth,cut,find,put,quad,line,recess,ring,mirror,parts,g,emit,add,B,pill,loft,foil}=k,S=s.seg||72,NP=s.plan.length-1,OL=[];
+ for(let j=0;j<=S;j++){const t=j/S*NP,p=curve(s.plan,t),q=curve(s.plan,Math.min(NP,t+.01)),r=curve(s.plan,Math.max(0,t-.01)),d=norm([q[0]-r[0],q[1]-r[1],0]),o={x:p[0],z:p[1],nx:-d[1],nz:d[0]};if(j===0||j===S)o.nx=0,o.nz=j?-1:1;o.L=j?OL[j-1].L+Math.hypot(o.x-OL[j-1].x,o.z-OL[j-1].z):0;OL.push(o)}
+ const LT=OL[S].L,lo=s.lo||LO,up=s.up||UP,N=lo.length+up.length-1,[y0,yb]=[s.y0,s.yb],fz=s.fz||[WZ+.32,WZ+.72],rz=s.rz||[-WZ-.40,-WZ-.78],W3=z=>{const a=ss(fz[0],fz[1],z),b=ss(rz[0],rz[1],z);return[a,1-a-b,b]},m3=(w,a,i=0)=>w[0]*a[i]+w[1]*a[i+1]+w[2]*a[i+2];
+ const skinAt=(i,j)=>{const o=OL[j],w=W3(o.z),b=m3(w,yb),l=m3(w,y0),r=i<lo.length?lo[i]:up[i-lo.length];let d=m3(w,r,1),y=i<lo.length?mix(l,b,r[0]):mix(b,table(s.shoulder,o.z+o.nz*m3(w,up.at(-1),1)),r[0]);
+  for(const z of[WZ,-WZ]){const q=Math.hypot((o.z-z)*(s.fk||.84),y-AY),n=ss(AR+(s.fw||.29),AR+.05,q);d+=(z>0?s.flare[0]:s.flare[1])*(s.box?ss(0,.55,n):n)*ss(l-.02,l+.12,y)*Math.abs(o.nx)}
+  if(s.waist)d-=s.waist*ss(WZ-.50,WZ-.80,o.z)*ss(-WZ+.42,-WZ+.75,o.z)*ss(l+.16,l+.28,y)*ss(b+.14,b-.06,y);if(s.side)d+=s.side(o.z,y,o);return[Math.max(0,o.x+o.nx*d),y,o.z+o.nz*d,o.L,y]};
+ let half=grid(N,S,(a,b,i,j)=>skinAt(i,j),p=>[p[0],p[1]-.5,p[2]-clamp(p[2],-1.6,1.6)]);
+ const topY=(x,z,xe,ye)=>{const q=clamp(x/Math.max(xe,1e-3));let y=mix(table(s.crown,z),ye,q**(s.cq||2.3));return y+(s.top?s.top(x,z,xe,q):0)*ss(1,.94,q)};
+ half.push(...grid(s.tops||14,S,(a,b,i,j)=>{const e=skinAt(N,j),x=e[0]*(1-a);return i?[x,topY(x,e[2],e[0],e[1]),e[2],x,e[2]]:[...e.slice(0,3),x,e[2]]},()=>[0,1,0]).map(t=>(t.top=1,t)));
+ {const tp=half.map(t=>!!t.top);half=smooth(half,s.deg||34).map((t,i)=>(t.top=tp[i],t))}
+ const C=s.cabin,O=s.roof,Y=s.ry,[bs,br]=s.bulge||[.018,.018],cab=(t,u)=>{const b=curve(C,u),r=curve(O,u),yb=mix(table(s.crown,b[1]),table(s.shoulder,b[1]),.55)-.036,yt=Y.e-Y.fx*ss(.30,.57,r[0])-Y.r*ss(Y.z||-.4,O.at(-1)[1],r[1]),f=Math.sin(t*Math.PI)*mix(bs,br,ss(7.2,8.6,u)),l=Math.hypot(b[0]-r[0],b[1]-r[1])||1;return[mix(b[0],r[0],t)+(b[0]-r[0])/l*f,mix(yb,yt,t)+f*.6,mix(b[1],r[1],t)+(b[1]-r[1])/l*f]};
+ let cabin=grid(10,54,(t,u)=>[...cab(t,u*10),u*10,t],p=>[p[0],.12,p[2]+.3]);const rf=O[0][1],rr=O.at(-1)[1];
+ cabin.push(...grid(7,54,(a,u)=>{const e=cab(1,u*10),x=e[0]*(1-a),q=1-a,yc=Y.c-Y.df*ss(rf-.26,rf+.01,e[2])-(Y.r+Y.dr)*ss((Y.z||-.4),rr,e[2]);return[x,mix(yc,e[1],q**2.4),e[2],u*10,1+a]},()=>[0,1,0]));cabin=smooth(cabin,40);
+ const c={...k,K,M,TR,WZ,AY,AR,OL,LT,half,cabin,mix,clamp,ss,table,T,mat,F:v=>[v[6],v[1]],R:v=>[LT-v[6],v[1]],Z:v=>[v[2],v[1]],H:v=>[v[6],v[7]],XY:v=>[v[0],v[1]],front:t=>!t.top&&t[0][2]>WZ-.05,rear:t=>!t.top&&t[0][2]<-WZ+.1,side:t=>!t.top&&t[0][0]>.45,top:t=>t.top};
+ const skin=half.slice(),nose=skin.filter(c.front),stern=skin.filter(c.rear),flank=skin.filter(c.side),{F,R,Z,H,XY,front,rear,side,top}=c;
+ c.zf=(x,y)=>find(nose,XY,[x,y])?.[2]??OL[0].z;c.zr=(x,y)=>find(stern,XY,[x,y])?.[2]??OL[S].z;c.xs=(z,y)=>find(flank,Z,[z,y])?.[0]??OL[S>>1].x;c.yt=(x,z)=>find(skin.filter(top),H,[x,z])?.[1]??table(s.crown,z);c.topY=z=>table(s.crown,z);
+ // wheel openings with a rolled lip and a dark well
+ for(const z of[WZ,-WZ]){let last=null;for(let i=0;i<=34;i++){const a=mix(-.6,Math.PI+.6,i/34),q=[z+Math.cos(a)*AR,AY+Math.sin(a)*AR],p=find(flank,Z,q);if(p){const o=[p[0],p[1],p[2]],m=[p[0]-.035,p[1],p[2]],e=[.46,p[1],p[2]];if(last){const n=[0,AY-p[1],z-p[2]];quad(s.lipK||'paint',last.o,o,m,last.m,n);quad('black',last.m,m,e,last.e,n)}last={o,m,e}}else last=null}
+  cut(half,ring(z,AY,AR,34),Z,side);const w=ring(z,AY,AR,20);for(let i=0;i<20;i++){const q=p=>[.46,Math.max(p[1],.12),p[0]];quad('black',[.46,AY,z],q(w[i]),q(w[(i+1)%20]),[.46,AY,z],[1,0,0])}}
+ // ---- helpers for the details
+ c.gap=(P,w=.006,m='gap')=>line(half,m,P,w,Z,side);c.gapF=(P,w=.005,m='gap')=>line(half,m,P,w,F,front);c.gapR=(P,w=.005,m='gap')=>line(half,m,P,w,R,rear);c.gapT=(P,w=.006,m='gap')=>line(half,m,P,w,H,top);
+ c.paintF=(P,m)=>put(m,cut(half,P,F,front));c.paintR=(P,m,sub=[])=>{const l=cut(half,P,R,rear);for(const[q,k]of sub)put(k,cut(l,q,R));put(m,l)};c.paintZ=(P,m)=>put(m,cut(half,P,Z,side));c.paintT=(P,m)=>put(m,cut(half,P,H,top));
+ const grow=c.grow=(P,e)=>{const n=P.length,q=[0,1].map(i=>P.reduce((a,p)=>a+p[i]/n,0));return P.map(p=>{const d=Math.hypot(p[0]-q[0],p[1]-q[1])||1;return[p[0]+(p[0]-q[0])/d*e,p[1]+(p[1]-q[1])/d*e]})};
+ // an opening on the nose; polygons that start left of zero cross the middle of the car
+ c.mouth=(P,v=[0,0,-.07],m='black',w='black')=>recess(half,P,F,front,v,m,w,i=>P[i][0]<0&&P[(i+1)%P.length][0]<0);c.hole=(P,v=[0,0,.05],m='black',w='black')=>recess(half,P,R,rear,v,m,w,i=>P[i][0]<0&&P[(i+1)%P.length][0]<0);
+ c.duct=(P,v=[-.05,0,0],m='black',w='shade')=>recess(half,P,Z,side,v,m,w);c.scoop=(P,v=[0,-.035,0],m='black',w='shade')=>recess(half,P,H,top,v,m,w,i=>P[i][0]<0&&P[(i+1)%P.length][0]<0);
+ // lens: black gap, glass, and round lamps inside [x,y,r]
+ c.lens=(P,R0=[],m='lens',e=.006)=>{const g1=cut(half,grow(P,e),F,front),L=cut(g1,P,F);put('gap',g1);for(const[x,y,r,q=r]of R0){const b=cut(L,ring(x,y,r,20,q),F),d=cut(b,ring(x,y,r*.80,18,q*.80),F),z=cut(d,ring(x,y,r*.52,14,q*.52),F);put('facet',b);put('lampR',d);put('lamp',z)}put(m,L);return L};
+ c.tailRound=(x,y,r,list=half)=>{const q=cut(list,ring(x,y,r+.008,26),R,list===half?rear:null),L=cut(q,ring(x,y,r,26),R),b=cut(L,ring(x,y,r*.70,20),R),d=cut(b,ring(x,y,r*.36,14),R);put('gap',q);put('tail',L);put('tailR',b);put('tail',d)};
+ c.tailLens=(P,m='tail',e=.006)=>{const g1=cut(half,grow(P,e),R,rear),L=cut(g1,P,R);put('gap',g1);put(m,L);return L};
+ const A=c.A=H;c.glass=(front,back,frame,panes,cond)=>{if(front)put('glass',cut(cabin,front,A));if(back)put('glass',cut(cabin,back,A));const q=cut(cabin,frame,Z,t=>t[0][0]>.35&&t[0][6]>2.3&&t[0][6]<8.6&&t[0][7]<1.01);for(const p of panes)put('glass',cut(q,p,Z));put(s.frameK||'trim',q)};
+ c.cutC=(P,m,cond)=>put(m,cut(cabin,P,A,cond));c.cutCZ=(P,m,cond)=>put(m,cut(cabin,P,Z,cond));
+ s.detail(c);put('paint',half);put('paint',cabin);mirror();s.centre?.(c);for(const n in parts)emit(n,parts[n]);
+ // ---- things bolted on, after mirroring
+ const both=f=>{f(-1);f(1)};c.both=both;c.quad=quad;
+ c.splitter=(y,zmin,out=.05,m='carbon',th=.016)=>{const O2=[];for(let j=0;j<=S;j++){const o=OL[j];if(o.z<zmin)break;O2.push([o.x+o.nx*-.03,o.z+o.nz*-.03,o.x+o.nx*out,o.z+o.nz*out])}parts.x=[];both(v=>{for(let j=0;j<O2.length-1;j++){const a=O2[j],b=O2[j+1],p=(q,i,h)=>[v*q[i],h,q[i+1]];quad('x',p(a,0,y+th),p(b,0,y+th),p(b,2,y+th),p(a,2,y+th),[0,1,0]);quad('x',p(a,2,y),p(b,2,y),p(b,2,y+th),p(a,2,y+th),[v*(a[2]-a[0]),0,a[3]-a[1]])}});emit(m,parts.x);delete parts.x};
+ c.mirrors=(x,y,z,w=.20,h=.125,d=.13,m='paint',arm='trim')=>both(v=>{pill(v*x,y,z,w,h,d,m,.48,0,v*.14);B(v*x,y,z-d*.53,w*.8,h*.74,.006,'glass',0,v*.14);B(v*(x-w*.55),y-h*.36,z+.01,.12,.022,.05,arm)});
+ c.pipe=(x,y,z,r=.05,m='chrome',l=.18)=>{add(new T.CylinderGeometry(r,r,l,20,1,true),mat(x,y,z+l/2,Math.PI/2,0,0),'steel');add(new T.TorusGeometry(r-.003,.007,6,20),mat(x,y,z),m);add(new T.CircleGeometry(r-.004,20),mat(x,y,z+.035,0,Math.PI,0),'black')};
+ // straight wing between two end plates
+ c.wing=(y,z,w,ch=.26,th=.035,m='paint',plate='paint',sw=0,pl=[.30,.20])=>{loft([-1,-.96,-.5,0,.5,.96,1].map(x=>foil(ch*(Math.abs(x)>.98?.9:1),th*(Math.abs(x)>.98?.6:1),(a,b)=>[x*w/2,y+b-a*.10+sw*(1-x*x),z+a])),18,m);if(plate)both(v=>B(v*(w/2+.006),y-.02,z,.010,pl[1],pl[0],plate))};
+ c.stay=(x,y0,z0,y1,z1,ch=.16,th=.018,m='trim')=>both(v=>loft([0,.5,1].map(t=>foil(ch,th,(a,b)=>[v*x+b,mix(y0,y1,t),mix(z0,z1,t)+a])),12,m));
+ c.handle=(z,y,m='paint',w=.17)=>both(v=>B(v*(c.xs(z,y)+.004),y,z,.014,.028,w,m));
+ const UV=(x0,y0,x1,y1)=>[x0/512,1-y1/256,x1/512,1-y0/256];c.deco=(w,h,x,y,z,ry,uv,rx=0)=>g.add(new T.PlaneGeometry(w,h),mat(x,y,z,rx,ry,0),[1,1,1],.3,0,0,9,UV(...uv));
+ c.plate=(y,ry,back)=>{if(back)c.deco(.33,.165,0,ry,c.zr(.12,ry)-.012,Math.PI,[256,0,512,128]);else c.deco(.33,.165,0,y,c.zf(.12,y)+.012,0,[256,0,512,128])};
+ c.under=(w=1.0,l=OL[0].z-OL[S].z-.5)=>{B(0,.175,(OL[0].z+OL[S].z)/2,w,.05,l,'black');B(0,.30,(OL[0].z+OL[S].z)/2,w-.1,.22,l-.2,'black');B(0,.160,0,OL[S>>1].x*1.86,.03,WZ*2-.85,'black');both(v=>{B(v*.62,AY,WZ,.10,.34,.34,'black');B(v*.62,AY,-WZ,.10,.34,.34,'black')})};
+ c.under();s.after(c);return{body:g.geo(),wheel:wheel(T,K,GB,mat,M,TR,s.wheel),art:()=>art(s.art||{}),paint:M.paint[0]}}
+// ---- wheels. n spokes; style: bar (straight), twin, star (tapering), mesh; dish: how far in the face sits
+export function wheel(T,K,GB,mat,M,TR,o={}){const w=new GB,h=K.tire[0]/2000,rr=K.tire[2]*.0127+.010,W=(geo,m,k)=>{const[c,ro,me,em,ty]=typeof k==='string'?M[k]:k;w.add(geo,m,c,ro,me,em,ty)},ax=mat(0,0,0,0,0,-Math.PI/2),box=new T.BoxGeometry(1,1,1),rim=o.col?[o.col,o.ro??.26,.45,0,0]:'alloy',lip=o.lip===0?rim:'lip',sg=36;
+ W(new T.LatheGeometry([[rr-.02,-h*.9],[TR-.045,-h],[TR-.018,-h*.93],[TR-.004,-h*.80],[TR,-h*.6],[TR,h*.6],[TR-.004,h*.80],[TR-.018,h*.93],[TR-.045,h],[rr+.012,h*.97],[rr,h*.80]].map(a=>new T.Vector2(a[0],a[1])),sg),ax,'tyre');for(const q of[-.45,0,.45])W(new T.TorusGeometry(TR-.0015,.0035,4,sg),mat(q*h,0,0,0,Math.PI/2),'black');
+ W(new T.CylinderGeometry(rr-.004,rr-.012,h*1.5,sg,1,true),ax,rim);W(new T.TorusGeometry(rr-.006,o.lipW||.008,6,sg),mat(h*.84,0,0,0,Math.PI/2),lip);W(new T.CircleGeometry(rr-.01,28),mat(-.050,0,0,0,Math.PI/2),'black');const dr=Math.min(.19,rr*.80);W(new T.CylinderGeometry(dr,dr,.024,32),mat(-.030,0,0,0,0,Math.PI/2),'steel');W(new T.CylinderGeometry(dr*.55,dr*.55,.030,20),mat(-.026,0,0,0,0,Math.PI/2),'trim');
+ W(box,mat(-.022,.0,dr*.80,0,0,0,.05,.13,.075),'cal');
+ const x1=h*(o.dish??.60),r1=rr-.012,bar=(a0,r0,a1,rE,wd,t=.030,x=x1,m=rim)=>{const p=[Math.sin(a0)*r0,Math.cos(a0)*r0],q=[Math.sin(a1)*rE,Math.cos(a1)*rE],d=[q[0]-p[0],q[1]-p[1]],l=Math.hypot(...d);W(box,mat(x,(p[0]+q[0])/2,(p[1]+q[1])/2,-Math.atan2(d[0],d[1]),0,0,t,wd,l),m)};
+ const n=o.n||5;for(let i=0;i<n;i++){const a=i/n*6.2832;if(o.style==='twin')for(const s of[-1,1])bar(a+s*.26,.058,a+s*.155,r1,o.w||.024);else if(o.style==='star'){const g=new T.BufferGeometry,wi=o.w0||.045,wo=o.w||.095,d=.030,P=[];for(const[x,q]of[[0,-.012],[1,0]])for(const s of[-1,1])P.push([x1+q+(x?0:.0),s*(x?wo:wi)/2,x?r1:.045]);const f=(p,b)=>{const c=Math.cos(a),s=Math.sin(a);return[p[0]-(b?d:0),p[1]*c+p[2]*s,-p[1]*s+p[2]*c]},v=[],idx=[[0,1,3,2,0],[0,2,6,4,1],[1,5,7,3,1]],A=[...P.map(p=>f(p,0)),...P.map(p=>f(p,1))];for(const q of idx)for(const k of[0,1,2,0,2,3])v.push(...A[q[k]]);g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.computeVertexNormals();const nn=g.attributes.normal;for(let e=0;e<6;e++)if(nn.getX(e)<0)nn.setXYZ(e,-nn.getX(e),-nn.getY(e),-nn.getZ(e));W(g,mat(),rim)}
+  else if(o.style==='mesh')for(const s of[-1,1])bar(a,.07,a+s*3.1416/n*1.25,r1,o.w||.015,.020);else bar(a,.045,a,r1,o.w||.05,o.t||.034)}
+ W(new T.CylinderGeometry(.064,.078,.036,22),mat(x1-.002,0,0,0,0,-Math.PI/2),rim);W(new T.CylinderGeometry(o.cl?.040:.030,o.cl?.040:.032,o.cl?.030:.014,o.cl?6:18),mat(x1+.018,0,0,0,0,-Math.PI/2),o.cl||lip);if(!o.cl)for(let i=0;i<(o.nut||5);i++){const a=i*6.2832/(o.nut||5);W(new T.CylinderGeometry(.0095,.0095,.010,6),mat(x1+.017,Math.sin(a)*.050,Math.cos(a)*.050,0,0,Math.PI/2),'chrome')}
+ return w.geo()}
+// 512 x 256 artwork: number plate at the top right, two badges on the left, free drawing below
+export function art(a){const cv=document.createElement('canvas');cv.width=512;cv.height=256;const c=cv.getContext('2d'),f='Arial,Helvetica,"Liberation Sans",sans-serif';c.fillStyle='#0a0b0d';c.fillRect(0,0,512,256);c.textAlign='center';c.textBaseline='middle';
+ c.fillStyle='#f3f3ef';c.fillRect(256,0,256,128);c.strokeStyle=c.fillStyle='#0b4a2c';c.lineWidth=3;c.strokeRect(262,6,244,116);c.font=`700 30px ${f}`;c.fillText(a.top||'雪 300',384,30);c.font=`700 66px ${f}`;c.fillText(a.no||'12-30',384,82,226);a.draw?.(c,f);return cv}

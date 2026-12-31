@@ -1,0 +1,19 @@
+/* iPhone app version: keep everything clear of the notch, the rounded corners and the home bar */
+:root{--st:env(safe-area-inset-top,0px);--sr:env(safe-area-inset-right,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px)}
+html,body{position:fixed;inset:0;width:100%;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
+/* the transform makes this box the frame that all the fixed parts of the driving display are placed in */
+#hud{position:fixed;inset:var(--st) var(--sr) 0 var(--sl);transform:translateZ(0)}
+#duo{inset:calc(-1*var(--st)) calc(-1*var(--sr)) 0 calc(-1*var(--sl))!important}
+#title{padding:max(16px,var(--st)) max(26px,var(--sr)) max(14px,var(--sb)) max(26px,var(--sl))!important}
+.panel{padding:calc(12px + var(--st)) calc(12px + var(--sr)) calc(12px + var(--sb)) calc(12px + var(--sl))!important}
+@media(max-width:1000px),(max-height:620px){#title{padding-top:max(12px,var(--st))!important;padding-bottom:max(10px,calc(var(--sb) - 6px))!important}}
+@media(orientation:landscape){
+ .half:nth-child(1) .p{left:calc(14px + var(--sl))}.half:nth-child(1) [data-k=left]{left:calc(12px + var(--sl))}.half:nth-child(1) [data-k=right]{left:calc(86px + var(--sl))}
+ .half:nth-child(2) .t{right:calc(14px + var(--sr))}.half:nth-child(2) .v,.touch .half:nth-child(2) .v{right:calc(14px + var(--sr))}
+ .half:nth-child(2) [data-k=hand],.half:nth-child(2) [data-k=boost]{right:calc(12px + var(--sr))}.half:nth-child(2) [data-k=down]{right:calc(86px + var(--sr))}}
+@media(orientation:portrait){.half:nth-child(1) .p,.half:nth-child(1) .t{margin-top:var(--st)}.half:nth-child(1) .v{margin-top:var(--st)}.half:nth-child(2) button{bottom:calc(12px + var(--sb))}}
+@media(orientation:portrait) and (max-width:700px){#title{padding:max(12px,var(--st)) 14px max(8px,calc(var(--sb) - 6px))!important}}
+#inst{z-index:9}#inst ol{text-align:left;display:grid;gap:8px;padding-left:1.4em;font-weight:700;max-width:26em}#inst p{font-size:14px;max-width:30em}
+/* two players: the map and the pause button sit on the dividing line, so the numbers next to them move aside */
+@media(orientation:landscape){.touch .half:nth-child(1) .v{right:66px}}
+@media(orientation:portrait){.split #map,.split #bMenu{top:calc(50% - var(--st)/2)}.half:nth-child(2) .p{left:68px}.half:nth-child(2) .t{right:106px}}

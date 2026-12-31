@@ -1,0 +1,180 @@
+import {buildEvo} from './evo.js';
+import {buildImpreza} from './impreza.js';
+import {buildM5} from './m5.js';
+import {buildGTR} from './gtr.js';
+import {model} from './models.js';
+import {buildF1} from './f1.js';
+const OWN={f1:buildF1,evo:buildEvo,imp:buildImpreza,m5:buildM5,gtr:buildGTR,s12:model('s12'),ae86:model('ae86'),fd:model('fd'),supra:model('supra'),gt3:model('gt3'),f40:model('f40')};
+// Course, terrain height field, trees and all meshes. Everything is generated; no asset files.
+export const W=1536,N=1024,C=W/N,LX=70,LZ=-125,HW=4.4;
+export const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),mix=(a,b,t)=>a+(b-a)*t,ss=(a,b,x)=>{x=clamp((x-a)/(b-a));return x*x*(3-2*x)};
+export function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const R=rng(20260),P=new Uint8Array(512);{const p=[...Array(256).keys()];for(let i=255;i;i--){const j=R()*(i+1)|0;[p[i],p[j]]=[p[j],p[i]]}for(let i=0;i<512;i++)P[i]=p[i&255]}
+const GX=[],GY=[];for(let i=0;i<256;i++){GX[i]=Math.cos(i/256*6.2832)*1.4;GY[i]=Math.sin(i/256*6.2832)*1.4}
+export function noise(x,y){const X=Math.floor(x),Y=Math.floor(y),fx=x-X,fy=y-Y,u=fx*fx*fx*(fx*(fx*6-15)+10),v=fy*fy*fy*(fy*(fy*6-15)+10);
+ const g=(i,j,a,b)=>{const h=P[P[X+i&255]+(Y+j&255)];return GX[h]*a+GY[h]*b};
+ return mix(mix(g(0,0,fx,fy),g(1,0,fx-1,fy),u),mix(g(0,1,fx,fy-1),g(1,1,fx-1,fy-1),u),v)}
+export const fbm=(x,y,o)=>{let s=0,a=.5;for(let i=0;i<o;i++){s+=a*noise(x,y);x=x*2+13.7;y=y*2+7.3;a*=.5}return s};
+
+const PTS=[[-420,330],[-260,350],[-90,296],[20,385],[190,425],[330,345],[296,212],[425,95],[405,-55],[285,-128],[125,-112],[-60,-134],[-205,-215],[-335,-140],[-296,-10],[-425,78],[-535,190],[-520,296]];
+const lakeE=(x,z)=>Math.hypot((x-LX)/195,(z-LZ)/130)+noise(x/70+9,z/70)*.22;
+const lakeM=(x,z)=>1-ss(.80,.95,lakeE(x,z));
+function base(x,z){let h=15+fbm(x/300,z/300,3)*52+fbm(x/75+40,z/75,4)*11;h=h<4?4*Math.exp((h-4)/8):h;
+ const r=Math.max(Math.abs(x),Math.abs(z)*1.12);if(r>560)h+=Math.pow((r-560)/200,1.6)*105*(.7+fbm(x/90,z/90,4)*1.1);
+ return h*ss(.86,1.45,lakeE(x,z))}
+
+export function findNotes(w,R0){const kap=w.kap,n=w.L,notes=[];for(let i=0;i<n;){if(Math.abs(kap[i])<1/R0){i++;continue}const s=Math.sign(kap[i]);let j=i,m=0,ang=0;while(j<n&&kap[j]*s>1/(R0*1.24)){m=Math.max(m,kap[j]*s);ang+=kap[j]*s;j++}
+  if(ang>.22){const r=1/m,g=r<26?1:r<38?2:r<54?3:r<76?4:r<110?5:6;notes.push({s:i,e:j,mid:(i+j)>>1,dir:s,g,long:j-i>95,ang})}i=j+1}return notes}
+export function buildWorld(T){
+ const curve=new T.CatmullRomCurve3(PTS.map(p=>new T.Vector3(p[0],0,p[1])),true,'centripetal');curve.arcLengthDivisions=3000;
+ const L=Math.round(curve.getLength()),sp=curve.getSpacedPoints(L);sp.pop();
+ const n=sp.length,rx=new Float32Array(n),rz=new Float32Array(n),rh=new Float32Array(n),tx=new Float32Array(n),tz=new Float32Array(n),kap=new Float32Array(n);
+ const raw=sp.map((p,i)=>{rx[i]=p.x;rz[i]=p.z;return base(p.x,p.z)}),at=i=>((i%n)+n)%n;
+ for(let i=0;i<n;i++){let s=0,w=0;for(let k=-120;k<=120;k+=4){const g=Math.exp(-k*k/3800);s+=g*raw[at(i+k)];w+=g}
+  const crest=[330,560,760,1010,2010,2330].reduce((a,c)=>a+1.5*Math.exp(-((i-c)**2)/170),0);
+  rh[i]=mix(s/w+crest,0,lakeM(rx[i],rz[i]));
+  const a=at(i-3),b=at(i+3),dx=rx[b]-rx[a],dz=rz[b]-rz[a],l=Math.hypot(dx,dz);tx[i]=dx/l;tz[i]=dz/l}
+ for(let i=0;i<n;i++){const a=at(i-6),b=at(i+6);kap[i]=(tx[a]*tz[b]-tz[a]*tx[b])/12} // + turns right
+ const map=new Float32Array(N*N*4);
+ for(let j=0,o=0;j<N;j++)for(let i=0;i<N;i++,o+=4){const x=(i+.5)*C-W/2,z=(j+.5)*C-W/2;map[o]=base(x,z);map[o+1]=40;map[o+2]=map[o];map[o+3]=lakeM(x,z)}
+ for(let i=0;i<n;i++){const ci=(rx[i]+W/2)/C-.5,cj=(rz[i]+W/2)/C-.5,r=27;for(let v=Math.max(0,Math.ceil(cj-r));v<=Math.min(N-1,cj+r);v++)for(let u=Math.max(0,Math.ceil(ci-r));u<=Math.min(N-1,ci+r);u++){
+  const d=Math.hypot(u-ci,v-cj)*C,o=(v*N+u)*4;if(d<map[o+1]){map[o+1]=d;map[o+2]=rh[i]}}}
+ const S=[0,0,0,0];
+ const sample=(x,z)=>{const u=(x+W/2)/C-.5,v=(z+W/2)/C-.5,i=Math.floor(u+.5),j=Math.floor(v+.5),f=u-i,g=v-j;
+  const a=[.5*(.5-f)**2,.75-f*f,.5*(.5+f)**2],b=[.5*(.5-g)**2,.75-g*g,.5*(.5+g)**2];S[0]=S[1]=S[2]=S[3]=0;
+  for(let y=0;y<3;y++)for(let q=0;q<3;q++){const w=a[q]*b[y],o=(clamp(j+y-1,0,N-1)*N+clamp(i+q-1,0,N-1))*4;for(let c=0;c<4;c++)S[c]+=w*map[o+c]}return S};
+ const height=(x,z)=>{const m=sample(x,z),w=ss(5,22,m[1]),k=(m[1]-6.2)/1.1;return mix(m[2],m[0],w)+Math.exp(-k*k)*(.75+.3*Math.sin(.31*x+1.7*Math.sin(.13*z))*Math.sin(.27*z))*(1-.85*m[3])};
+ // smooth fields for the pixel shader: slope x, slope z, road distance, lake
+ const H=new Float32Array(N*N),F=new Uint16Array(N*N*4),hf=T.DataUtils.toHalfFloat;
+ for(let k=0;k<N*N;k++)H[k]=mix(map[k*4+2],map[k*4],ss(5,22,map[k*4+1]));
+ for(let j=0,o=0;j<N;j++)for(let i=0;i<N;i++,o++){const a=H[j*N+Math.max(i-1,0)],b=H[j*N+Math.min(i+1,N-1)],c=H[Math.max(j-1,0)*N+i],d=H[Math.min(j+1,N-1)*N+i];
+  F[o*4]=hf(clamp((a-b)/(2*C),-9,9));F[o*4+1]=hf(clamp((c-d)/(2*C),-9,9));F[o*4+2]=hf(map[o*4+1]);F[o*4+3]=hf(map[o*4+3])}
+ // trees on a jittered grid
+ const G=11,gn=Math.floor(W/G),grid=new Map(),trees=[];
+ for(let j=1;j<gn-1;j++)for(let i=1;i<gn-1;i++){const x=(i+.1+R()*.8)*G-W/2,z=(j+.1+R()*.8)*G-W/2,m=sample(x,z);
+  const dn=fbm(x/110+3,z/110,3)+.10+(m[1]<24?.12:0);if(m[1]<9.6||m[3]>.02||lakeE(x,z)<1.02||R()>.34+dn*1.7)continue;const r=Math.max(Math.abs(x),Math.abs(z));if(r>700)continue;
+  const s=.62+R()*R()*.95+(m[1]>16?.12:0),t=[x,height(x,z)-.15,z,s];trees.push(t);const k=i+j*gn;(grid.get(k)||grid.set(k,[]).get(k)).push(t)}
+ const near=(x,z)=>{const i=Math.floor((x+W/2)/G),j=Math.floor((z+W/2)/G),o=[];for(let a=-1;a<2;a++)for(let b=-1;b<2;b++){const c=grid.get(i+a+(j+b)*gn);if(c)o.push(...c)}return o};
+ // pace notes
+ const notes=findNotes({kap,L:n},170);
+ return{T,L:n,rx,rz,rh,tx,tz,kap,hw:new Float32Array(n).fill(HW),at,map,F,sample,height,near,notes,lakeM,tiles:new Map([[0,{trees,x:0,z:0,all:1}]]),stream:()=>[],roots:()=>[[-768,-768,5],[-768,0,5],[0,-768,5],[0,0,5]],uTer:[5,22,1],start:0}}
+
+// ---------- mesh building ----------
+export class GB{constructor(){this.p=[];this.n=[];this.u=[];this.c=[];this.m=[];this.i=[]}
+ add(g,M,col,ro=.7,me=0,em=0,ty=0,uv){const T=GB.T,b=this.p.length/3,P=g.attributes.position,Q=g.attributes.normal,U=g.attributes.uv,v=new T.Vector3,nm=new T.Matrix3().getNormalMatrix(M);
+  for(let k=0;k<P.count;k++){v.fromBufferAttribute(P,k).applyMatrix4(M);this.p.push(v.x,v.y,v.z);v.fromBufferAttribute(Q,k).applyMatrix3(nm).normalize();this.n.push(v.x,v.y,v.z);
+   const a=U?U.getX(k):0,c=U?U.getY(k):0;uv?this.u.push(mix(uv[0],uv[2],a),mix(uv[1],uv[3],c)):this.u.push(a,c);this.c.push(...col);this.m.push(ro,me,em,ty)}
+  if(g.index)for(const k of g.index.array)this.i.push(b+k);else for(let k=0;k<P.count;k++)this.i.push(b+k);return this}
+ geo(){const T=GB.T,g=new T.BufferGeometry;const f=(n,a,s)=>g.setAttribute(n,new T.Float32BufferAttribute(a,s));f('position',this.p,3);f('normal',this.n,3);f('uv',this.u,2);f('aC',this.c,3);f('aM',this.m,4);g.setIndex(this.i);return g}}
+export const mat=(x=0,y=0,z=0,rx=0,ry=0,rz=0,sx=1,sy=1,sz=1)=>new GB.T.Matrix4().compose(new GB.T.Vector3(x,y,z),new GB.T.Quaternion().setFromEuler(new GB.T.Euler(rx,ry,rz,'YXZ')),new GB.T.Vector3(sx,sy,sz));
+function sheet(rows,cols,fn,close){const T=GB.T,p=[],u=[],ix=[];for(let i=0;i<rows;i++)for(let j=0;j<cols;j++){p.push(...fn(i/(rows-1),j/(cols-1)));u.push(j/(cols-1),i/(rows-1))}
+ for(let i=0;i<rows-1;i++)for(let j=0;j<cols-1;j++){const a=i*cols+j,b=a+1,c=a+cols,d=c+1;ix.push(a,c,b,b,c,d)}
+ const g=new T.BufferGeometry;g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('uv',new T.Float32BufferAttribute(u,2));g.setIndex(ix);g.computeVertexNormals();
+ const q=g.attributes.position,n=g.attributes.normal;if(close)for(let i=0;i<rows;i++){const a=i*cols,b=a+cols-1,x=n.getX(a)+n.getX(b),y=n.getY(a)+n.getY(b),z=n.getZ(a)+n.getZ(b),l=Math.hypot(x,y,z)||1;n.setXYZ(a,x/l,y/l,z/l);n.setXYZ(b,x/l,y/l,z/l)}
+ g.computeBoundingBox();const c=g.boundingBox.getCenter(new T.Vector3);let s=0;for(let k=0;k<q.count;k++)s+=(q.getX(k)-c.x)*n.getX(k)+(q.getY(k)-c.y)*n.getY(k)+(q.getZ(k)-c.z)*n.getZ(k);
+ if(s<0){for(let k=0;k<n.count;k++)n.setXYZ(k,-n.getX(k),-n.getY(k),-n.getZ(k));for(let k=0;k<ix.length;k+=3)[ix[k],ix[k+1]]=[ix[k+1],ix[k]];g.setIndex(ix)}return g}
+const box=()=>new GB.T.BoxGeometry(1,1,1);
+// atlas rows are 1/16 high
+export const cellUV=(row,x0=0,x1=1,h=1)=>[x0,1-(row+h)/16,x1,1-row/16];
+
+// st rows: z, half width, floor, shoulder, centre height. gh: rear glass base/top z, windscreen base/top z, half width base/top, base/top y, corner squareness
+// tail/head: x, y, width, height. phys: acceleration, power, grip, share of rear grip lost to throttle, rear balance
+const RED=[.70,.022,.016],YEL=[.86,.50,.012],WHT=[.84,.85,.85],BLU=[.010,.040,.26],BK=[.02,.022,.026],DK=[.05,.055,.06],CH=[.7,.72,.75];
+// tire: factory size, section width mm / aspect % / rim inches (the red hatchback is made up)
+export const CARS=[
+ {id:'s12',name:'雪原12号',sub:'四駆・扱いやすい',liv:0,col:RED,wing:RED,bp:-.42,wx:.819,wz:1.28,tire:[205,55,16],fl:.05,
+  st:[[-2.02,.70,.40,.80,.83],[-1.98,.78,.34,.88,.90],[-1.84,.83,.30,.93,.95],[-1.3,.885,.25,.95,.97],[-.4,.88,.22,.93,.95],[.75,.88,.22,.90,.95],[1.35,.885,.24,.83,.90],[1.80,.85,.26,.73,.80],[2.02,.77,.30,.64,.70],[2.10,.66,.36,.56,.60]],
+  gh:[-1.90,-1.32,.98,.12,.80,.615,.92,1.40,5.5],tail:[[.64,.80,.26,.13]],head:[[.60,.60,.30,.13]],wingAt:[1.55,-1.74,1.58],pod:4,roof:1,sp:7,rim:[.85,.86,.88],
+  ph:{a:8.2,p:250,mu:1,k:.36,r:1.04},snd:[1,.4,.35,.14],bars:[.72,.80,.35],pro:[4.6,8.1825,10.3039,9,2.8931,.1011,.3,.3494],proT:83.1,proN:[4,15.0109,9,12.2554,3.9768,.1068,2.9718,.2397],proNT:436.3,proD:[4,16.5187,9,13.284,6.0639,0.1,3,0.4987],proDT:430.22,
+  proS:[4,16.5018,10.2995,13.3724,7.3629,0.233,4,0.4292],proST:128.3,proZ:[4,18.0582,9.0995,14.6283,9,0.1687,3.9853,0.5],proZT:125.2},
+ {id:'evo',name:'ランエボ',sub:'四駆・加速とグリップ',liv:1,col:[.80,.81,.80],wing:WHT,bp:-.28,wx:.765,wz:1.3125,tire:[235,45,17],fl:.055,
+  st:[[-2.25,.76,.42,.90,.93],[-2.21,.83,.34,.985,1.0],[-2.06,.86,.29,1.01,1.025],[-1.4,.885,.25,.985,1.01],[-.4,.88,.22,.95,.97],[.80,.88,.22,.93,.98],[1.35,.89,.24,.875,.945],[1.95,.87,.25,.77,.84],[2.13,.83,.26,.70,.76],[2.19,.76,.30,.64,.68]],
+  gh:[-1.60,-.86,1.02,.20,.79,.61,.95,1.44,6.5],tail:[[.55,.76,.36,.17]],head:[[.56,.66,.36,.15]],wingAt:[1.44,-2.02,1.60],grille:1,vent:1,sp:10,rim:[.86,.87,.88],
+  ph:{a:9.0,p:275,mu:1.05,k:.42,r:1.0,f:1.03},snd:[1.04,.42,.28,.2],bars:[.95,.95,.45],pro:[2.4,11.4416,9.2105,8.8793,4.1799,.318,.8242,.1537],proT:78.0,proN:[4,15.1964,9,14,3.8939,.1,3,.3005],proNT:424.9,proD:[4,16.8936,9,14,4.6511,0.1,3,0.4173],proDT:419.15,
+  proS:[4,16.1664,8,16,8.9001,0.113,4,0.5],proST:125.2,proZ:[4,18.3289,9.4987,15.3578,9,0.15,4,0.4881],proZT:122.2},
+ {id:'ae86',name:'AE86',sub:'後輪駆動・よく滑る',liv:2,col:[.80,.81,.81],wing:BK,bp:-.36,wx:.700,wz:1.20,tire:[185,60,14],fl:.028,
+  st:[[-2.08,.73,.38,.80,.83],[-2.05,.775,.32,.865,.88],[-1.94,.79,.27,.885,.895],[-1.3,.80,.24,.875,.89],[-.4,.80,.21,.86,.88],[.75,.80,.21,.84,.89],[1.3,.80,.23,.79,.86],[1.85,.785,.25,.71,.77],[2.02,.765,.28,.65,.70],[2.08,.71,.34,.59,.62]],
+  gh:[-1.98,-.86,.84,.10,.725,.555,.86,1.31,7],tail:[[.50,.69,.40,.13]],garnish:1,head:[],popup:1,duck:1,sp:8,rim:[.16,.165,.175],lip:1,
+  ph:{a:6.9,p:195,mu:.97,k:.56,r:1.03},snd:[1.28,.42,.12,.26],bars:[.45,.55,.95],pro:[3.2,10.2058,9.1358,6.6107,8.798,.1278,4,.0541],proT:84.7,proN:[4,13.9189,9,14,2.7633,.1,2.8453,.078],proNT:463.7,proD:[4,15.3541,9,14,3.7809,0.1,0.6,0.354],proDT:459.1,
+  proS:[4,14.6481,9.1483,15.9501,8.7752,0.09,4,0.4018],proST:136.3,proZ:[3.9985,15.8513,9.6113,15.9941,6.4219,0.1309,1.4287,0.5],proZT:133.8},
+ {id:'imp',name:'インプレッサ',sub:'四駆・ドリフトも得意',liv:3,col:BLU,wing:BLU,bp:-.34,wx:.778,wz:1.2675,tire:[225,40,18],fl:.065,
+  st:[[-2.17,.70,.42,.86,.90],[-2.12,.79,.34,.945,.965],[-1.96,.84,.29,.975,.995],[-1.4,.885,.25,.96,.985],[-.4,.87,.22,.935,.96],[.80,.87,.22,.91,.97],[1.35,.885,.24,.85,.93],[1.86,.85,.25,.75,.83],[2.08,.77,.28,.66,.73],[2.17,.65,.34,.59,.64]],
+  gh:[-1.62,-.78,1.00,.16,.78,.59,.935,1.405,4.4],tail:[[.52,.78,.32,.14]],head:[[.55,.635,.33,.14]],fog:1,scoop:1,wingAt:[1.38,-1.95,1.52],sp:6,rim:[.80,.50,.13],
+  ph:{a:8.6,p:262,mu:1.01,k:.46,r:1.0},snd:[.86,.26,.55,.06],bars:[.85,.80,.60],pro:[2.7,10.795,12.0017,8.7691,5.8268,.3485,1.6692,.0847],proT:79.4,proN:[4,14.495,9,13.4974,3.074,.1,3,.1171],proNT:434.1,proD:[4,16.0764,9,13.6927,3.5396,0.1073,2.9906,0.1608],proDT:428.11,
+  proS:[4,15.5531,8,15.4786,8.2116,0.1827,4,0.2738],proST:128.0,proZ:[4,17.1143,9.3608,16,9,0.11,4,0.4631],proZT:124.9},
+ // tuned M5 CS: about 1000 PS and 1000 Nm in 1.9 t. sn: extra factor on snow (weight and wide tyres), dg: air drag, m: mass, j: yaw inertia, vm: top speed of the model driver
+ {id:'m5',name:'M5',sub:'1000馬力フルチューン',liv:4,col:[.0085,.034,.0235],wing:BK,bp:-.27,wx:.790,wz:1.491,tire:[285,35,20],fl:.02,
+  ph:{a:10.2,p:470,mu:1.05,sn:.84,k:.50,r:1.0,f:.99,dg:.80,m:1.5,j:2.05,vm:86},snd:[.80,.46,.42,.10],bars:[1,.86,.62],pro:[3.2808,9,8,8.3994,8.1631,.1426,2.6435,.2813],proT:78.8,proN:[4,14.582,8.1262,14,3.9188,.09,3.5223,.2365],proNT:402.2,proD:[4,16.2831,8.6579,14,4.6701,.09,3.5884,.1031],proDT:391.8,
+  proS:[4,15.9236,9.9315,16,8.8106,0.1635,3.9829,0.468],proST:119.5,proZ:[4,17.6582,8.4958,16,9,0.1377,3.8522,0.484],proZT:116.2},
+ // made up: the pace of an R35 GT-R, and tyres that cannot slide. zero: sideways grip and braking (m/s2), the same on every surface; a, p, dg are absolute here.
+ // down: downforce like a Formula 1 car, extra grip per (m/s)^2: about 2 g of cornering at low speed, 3 g at 140 km/h, 6 g at 300 km/h
+ {id:'gtr',name:'GT-R ゼロ',sub:'F1級・滑らない',liv:5,col:[.026,.007,.062],wing:BK,bp:-.3,wx:.785,wz:1.39,tire:[285,35,20],fl:.02,
+  ph:{a:10.5,p:380,mu:1.05,dg:.00025,m:1.35,zero:21,down:.0055,stop:16,vm:88},snd:[.92,.44,.36,.14],bars:[.97,1,0],pro:[3.2472,21,13.0709,17,8.2955,.2549,2.5,0],proT:52.8,proN:[4,21,10.0762,17,5.1459,.254,2.1973,0],proNT:327.6,proD:[4,21,10.0762,17,5.1459,.254,2.1973,0],proDT:327.6,
+  proS:[4,25,10.5942,22,8.6017,0.1821,2.7407,0],proST:95.3,proZ:[4,25,10.5942,22,8.6017,0.1821,2.7407,0],proZT:95.3,
+  pace:[[1.02,.97],[1.09,.85],[1.185,.75],[1.315,.65],[1.51,.55],[1.74,.47],[2.02,.4],[2.43,.33]]},
+ {id:'fd',name:'RX-7',sub:'後輪駆動・よく曲がる',liv:5,col:[.88,.49,.010],bp:-.36,wx:.740,wz:1.2125,tire:[235,45,17],fl:.02,
+  ph:{a:8.6,p:285,mu:1.05,k:.50,r:1.03,dg:.88},snd:[1.38,.50,.10,.22],bars:[.82,.92,.70],pro:[3.037,7.56,9.6259,7.8364,2.9791,0.191,2.6857,0.1448],proT:83.85,proN:[3.9279,14.7436,8.6314,15.9762,3.6682,0.08,3.9966,0.2526],proNT:422.2,proD:[3.8818,16.5518,8.0402,14.9911,4.3718,0.0844,4,0.1022],proDT:413,
+  proS:[4,16.1772,9.6372,16.1178,8.7322,0.117,3.9962,0.4578],proST:124.53,proZ:[4,17.86,9.9924,16.8007,9,0.1052,4,0.4024],proZT:121.52},
+ {id:'supra',name:'スープラ',sub:'後輪駆動・大馬力',liv:5,col:[.78,.115,.006],bp:-.36,wx:.755,wz:1.275,tire:[245,45,17],fl:.02,
+  ph:{a:8.9,p:360,mu:1.03,k:.54,r:1.02,dg:.86,m:1.15},snd:[1.10,.50,.16,.12],bars:[.92,.84,.78],pro:[3.7164,7.28,10.4067,11.5452,7.4545,0.08,3.1078,0.3283],proT:82.6,proN:[3.7516,13.8133,8.5689,13.7904,3.7644,0.0804,3.8492,0.2506],proNT:422.2,proD:[3.6293,15.7226,9.3407,14.137,3.3956,0.0848,3.7422,0.0791],proDT:410.2,
+  proS:[4,15.8142,9.3283,16.2109,8.8727,0.1331,3.9819,0.4126],proST:123.32,proZ:[4,17.4571,8.4738,16.4541,9,0.141,4,0.4554],proZT:120.23},
+ {id:'gt3',name:'911 GT3 RS',sub:'後輪駆動・高グリップ',liv:5,col:[.105,.42,.012],bp:-.36,wx:.775,wz:1.2285,tire:[275,35,20],rw:1.18,fl:.02,
+  ph:{a:9.8,p:352,mu:1.13,k:.42,r:1.04,dg:.95,sn:.92,m:1.12,vm:84},snd:[1.52,.52,.08,.30],bars:[.94,1,.40],pro:[3.0801,7.56,11.3642,7.6541,5.5706,0.1757,3.97,0.2111],proT:82.85,proN:[4,16.0571,8.774,16.7388,3.7772,0.08,4,0.2904],proNT:401.4,proD:[3.8717,18.0478,8.8925,16.9528,4.576,0.0812,4,0.136],proDT:392.5,
+  proS:[4,17.6386,8.9706,16.9104,9,0.1516,4,0.4692],proST:118.45,proZ:[4,20.2769,8.5856,16.0276,8.9742,0.1437,4,0.5],proZT:115.38},
+ {id:'f40',name:'F40',sub:'後輪駆動・じゃじゃ馬',liv:5,col:[.60,.010,.006],bp:-.36,wx:.790,wz:1.225,tire:[245,40,17],rw:1.28,fl:.02,
+  ph:{a:9.2,p:400,mu:1.07,k:.58,r:1.0,dg:.84,sn:.95,vm:86},snd:[1.30,.54,.14,.26],bars:[.98,.90,.88],pro:[3.7418,7.28,10.1218,8.9587,6.6512,0.08,3.8145,0.1567],proT:82.93,proN:[3.4618,14.8072,8,14.6986,4.2359,0.08,3.2958,0.2791],proNT:415,proD:[3.6143,15.6007,8,16.0594,4.3876,0.0838,3.8749,0.0913],proDT:407,
+  proS:[4,16.065,9.6236,16.5698,7.6774,0.1238,4,0.4627],proST:121.5,proZ:[4,17.9323,9.1461,16.6795,8.7329,0.1331,4,0.4988],proZT:118.53},
+ // grand prix car: about 1000 hp and 800 kg. down: extra grip and braking from the air, growing with the square of the speed (at 290 km/h more than twice the grip at a standstill)
+ {id:'f1',name:'F1マシン',sub:'1000馬力・速いほど路面に吸いつく',liv:5,col:[.80,.805,.80],bp:-.3,wx:.820,wz:1.75,tire:[305,43.1,18],rw:1.30,fl:.02,cam:.25,eye:[1.16,-.42,.62],lod:.055,trim:[[.62,.012,.010],[.85,.16,.01],[.56,.36,.06],[.010,.035,.30],[.012,.013,.016],[.70,.025,.20]],gp:['白','紺','黒','黄','緑','銀'],pitch:2.1,gears:[0,17,26,35,44,54,65,78,97],
+  ph:{a:11.8,p:560,mu:1.2,k:.15,r:1.24,dg:.68,sn:.82,j:3,sl:.7,down:.0055,bk:4.6,vm:95},snd:[1,.50,.06,.36],bars:[1,1,.30],pro:[2.7054,11.703,18.921,6.6873,10.732,0.3187,5,0],proT:60.95,proN:[4,19.1325,11.365,25.78,7.7078,0.131,5,0.0499],proNT:310.3,proD:[3.8259,21.2892,10.3355,25.0426,12.3641,0.08,4.7215,0.052],proDT:306,
+  proS:[4,21.8677,8.8162,31.7704,20,0.0833,5,0.6902],proST:91.4,proZ:[4,23.0104,10.1099,35.165,18.083,0.1201,5,0],proZT:89.9,
+  pace:[[1.025,.97],[1.095,.85],[1.187,.75],[1.315,.65],[1.5,.55],[1.72,.47],[1.99,.4],[2.39,.33]]}];
+// no-slip car: tightest curvature the wheel can ask for, from the steering lock at low speed and from grip at high speed
+export const lockK=(u,max,p)=>Math.min(Math.tan(max)/2.55,p.zero/Math.max(u*u,1)+p.down);
+
+export const tireR=K=>(K.tire[2]*25.4+2*K.tire[0]*K.tire[1]/100)/2000; // outer radius, m
+// extra paints per car, in linear light; the first one is always the car's own
+export const PAINTS={f1:[[.012,.022,.10],[.018,.019,.022],[.85,.49,.01],[.0,.20,.17],[.30,.31,.33]],evo:[[.34,.012,.012],[.012,.030,.16],[.018,.019,.022],[.70,.42,.01]],ae86:[[.55,.012,.010],[.012,.05,.22],[.30,.31,.33]],m5:[[.012,.022,.10],[.30,.31,.33],[.018,.019,.022],[.42,.010,.008]],gtr:[[.45,.46,.47],[.40,.010,.008],[.012,.04,.24],[.018,.019,.022],[.70,.16,.01]],
+ fd:[[.42,.010,.008],[.78,.79,.79],[.012,.03,.18],[.018,.019,.022]],supra:[[.78,.79,.79],[.42,.010,.008],[.018,.019,.022],[.012,.04,.24]],gt3:[[.78,.79,.79],[.85,.49,.01],[.012,.05,.30],[.42,.010,.008],[.10,.105,.11]],f40:[[.88,.52,.01],[.018,.019,.022],[.78,.79,.79]]};
+// identical corners become one vertex: about a quarter of the vertex work, same picture
+function weld(T,g){const A=['position','normal','uv','aC','aM'].map(k=>[k,g.attributes[k].array,g.attributes[k].itemSize]),n=g.attributes.position.count,q=[1e4,120,2e3,2e3,2e3],H=new Map,to=new Uint32Array(n),keep=[];
+ for(let i=0;i<n;i++){let h=0;A.forEach(([,a,s],j)=>{for(let c=0;c<s;c++)h=Math.imul(h^Math.round(a[i*s+c]*q[j]),0x9E3779B1)+j|0;h^=h>>>13});let l=H.get(h),f=-1;if(l)for(const k of l)if(A.every(([,a,s],j)=>{for(let c=0;c<s;c++)if(Math.abs(a[i*s+c]-a[k*s+c])>1.01/q[j])return false;return true})){f=k;break}if(f<0){f=i;keep.push(i);l?l.push(i):H.set(h,[i])}to[i]=f}
+ {const N=A[1][1];for(let i=0;i<n;i++)if(!(Math.hypot(N[i*3],N[i*3+1],N[i*3+2])>.3))N[i*3]=N[i*3+2]=0,N[i*3+1]=1}const at=new Uint32Array(n);keep.forEach((i,k)=>at[i]=k);const o=new T.BufferGeometry;for(const[k,a,s]of A){const b=new Float32Array(keep.length*s);keep.forEach((i,m)=>{for(let c=0;c<s;c++)b[m*s+c]=a[i*s+c]});o.setAttribute(k,new T.BufferAttribute(b,s))}const ix=g.index.array,out=[];for(let i=0;i<ix.length;i+=3){const a=at[to[ix[i]]],b=at[to[ix[i+1]]],c=at[to[ix[i+2]]];if(a!==b&&b!==c&&a!==c)out.push(a,b,c)}o.setIndex(out);return o}
+// far version: corners snapped together inside small cubes, keeping materials apart
+function thin(T,g,d){const P=g.attributes.position.array,N=g.attributes.normal.array,C=g.attributes.aC.array,M=g.attributes.aM.array,U=g.attributes.uv.array,n=P.length/3,H=new Map,to=new Uint32Array(n),S=[];
+ for(let i=0;i<n;i++){const k=Math.round(P[i*3]/d)+','+Math.round(P[i*3+1]/d)+','+Math.round(P[i*3+2]/d)+','+M[i*4+3]+','+Math.round(C[i*3]*90)+','+Math.round(C[i*3+1]*90)+(Math.abs(N[i*3])>.7?'x':N[i*3+1]>.7?'y':'z');let s=H.get(k);if(s===undefined){s=S.length;H.set(k,s);S.push([0,0,0,0,0,0,0,i])}const q=S[s];for(let c=0;c<3;c++){q[c]+=P[i*3+c];q[3+c]+=N[i*3+c]}q[6]++;to[i]=s}
+ const f=(k,s,fn)=>{const b=new Float32Array(S.length*s);S.forEach((q,m)=>{for(let c=0;c<s;c++)b[m*s+c]=fn(q,c)});return new T.BufferAttribute(b,s)},o=new T.BufferGeometry;o.setAttribute('position',f('p',3,(q,c)=>q[c]/q[6]));o.setAttribute('normal',f('n',3,(q,c)=>{const l=Math.hypot(q[3],q[4],q[5]);return l>.1*q[6]?q[3+c]/l:N[q[7]*3+c]}));o.setAttribute('uv',f('u',2,(q,c)=>U[q[7]*2+c]));o.setAttribute('aC',f('c',3,(q,c)=>C[q[7]*3+c]));o.setAttribute('aM',f('m',4,(q,c)=>M[q[7]*4+c]));
+ const ix=g.index.array,out=[],seen=new Set;for(let i=0;i<ix.length;i+=3){const a=to[ix[i]],b=to[ix[i+1]],c=to[ix[i+2]];if(a===b||b===c||a===c)continue;const h=[a,b,c].sort((x,y)=>x-y).join();if(seen.has(h))continue;seen.add(h);out.push(a,b,c)}o.setIndex(out);return o}
+function farWheel(T,K){const w=new GB,R=tireR(K),h=K.tire[0]/2000,r=K.tire[2]*.0127,ax=mat(0,0,0,0,0,-Math.PI/2);w.add(new T.CylinderGeometry(R,R,h*1.9,14),ax,[.018,.019,.021],.9);w.add(new T.CircleGeometry(r,12),mat(h*.97,0,0,0,Math.PI/2),[.14,.145,.15],.4,.4);return w.geo()}
+export function buildCar(T,K){GB.T=T;const q=OWN[K.id](T,K,GB,mat,cellUV,tireR);q.body=weld(T,q.body);q.wheel=weld(T,q.wheel);q.low=thin(T,q.body,K.lod||.085);q.wlow=farWheel(T,K);return q}
+export function repaint(T,K,q,col){const base=K.paint||K.col,to=PAINTS[K.id][col-1],t0=K.trim?.[0],t1=K.trim?.[col],mk=g=>{const o=new T.BufferGeometry;for(const k in g.attributes)o.setAttribute(k,g.attributes[k]);o.setIndex(g.index);const a=g.attributes.aC.array.slice();for(let i=0;i<a.length;i+=3)if(base.every((v,c)=>Math.abs(a[i+c]-v)<2e-4)){a[i]=to[0];a[i+1]=to[1];a[i+2]=to[2]}else if(t0&&t0.every((v,c)=>Math.abs(a[i+c]-v)<2e-4)){a[i]=t1[0];a[i+1]=t1[1];a[i+2]=t1[2]}o.setAttribute('aC',new T.BufferAttribute(a,3));return o};return{...q,body:mk(q.body),low:mk(q.low),src:t1?null:q,...(t1&&{art:()=>q.art(t1),dec:null})}}
+
+export function buildTree(T,layers,seg){const p=[],n=[],a=[],ix=[],q=rng(7);
+ const tr=layers>5?7:4;for(let i=0;i<=tr;i++){const t=i/tr*6.2832;for(const y of[0,1]){p.push(Math.cos(t)*(y?.03:.19),y*9,Math.sin(t)*(y?.03:.19));n.push(Math.cos(t),0,Math.sin(t));a.push(.9,0,1)}if(i<tr){const b=i*2;ix.push(b,b+1,b+2,b+2,b+1,b+3)}}
+ for(let l=0;l<layers;l++){const f=l/(layers-1),y0=mix(.9,8.6,f**.92),R=mix(2.35,.42,f**.85),h=mix(2.3,1.55,f),rows=layers>5?3:2,o=l*1.7;let b=p.length/3;
+  for(let r=0;r<=rows;r++)for(let i=0;i<=seg;i++){const t=r/rows,k=i%seg,an=i/seg*6.2832+o,j=(k%2?1:.70)*(1+.16*Math.sin(k*2.7+l*5)),rr=R*t*mix(1,j,t),y=y0+h*(1-t**.72)-t*t*R*.20*(k%2?1.25:.7);
+   p.push(Math.cos(an)*rr,y,Math.sin(an)*rr);const fl=.30*(k%2?-1:1);const nx=Math.cos(an+fl)*.62,nz=Math.sin(an+fl)*.62,ny=.80;const m=Math.hypot(nx,ny,nz);n.push(nx/m,ny/m,nz/m);a.push(t,i/seg*4+l*.37,0)}
+  for(let r=0;r<rows;r++)for(let i=0;i<seg;i++){const c=b+r*(seg+1)+i,d=c+seg+1;ix.push(c,c+1,d,d,c+1,d+1)}}
+ const g=new T.InstancedBufferGeometry;g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('normal',new T.Float32BufferAttribute(n,3));g.setAttribute('aT',new T.Float32BufferAttribute(a,3));g.setIndex(ix);return g}
+
+export function arch(g,w,i,row,col,big,half){const T=GB.T,BK=[.03,.03,.035];const h=Math.atan2(w.tx[i],w.tz[i]),x=w.rx[i],z=w.rz[i],ww=half||(big?6.6:6.2),ht=big?5.6:4.7,y=w.rh[i];const M=mat(x,y,z,0,h,0),m=(...a)=>M.clone().multiply(mat(...a));
+  for(const s of[-1,1]){g.add(new T.CylinderGeometry(.34,.42,ht+1,16),m(s*ww,ht/2-.4,0),col,.42,0,0,6);g.add(box(),m(s*ww,.5,0,0,0,0,1.3,1.1,1.3),[.86,.87,.9],.6,0,0,6)}
+  g.add(new T.CylinderGeometry(.36,.36,ww*2,16),m(0,ht,0,0,0,Math.PI/2),col,.42,0,0,6);
+  const bh=big?1.15:.85;g.add(box(),m(0,ht-.75,0,0,0,0,ww*1.72,bh,.07),BK,.6);for(const s of[0,1])g.add(new T.PlaneGeometry(ww*1.68,bh*.92),m(0,ht-.75,s?.045:-.045,0,s?0:Math.PI,0),[1,1,1],.6,0,0,5,cellUV(row))}
+export function arrows(g,w,c,off){const T=GB.T,BK=[.03,.03,.035],WD=[.16,.085,.045];for(const o of c.g<3?[-14,-7,0,7,14]:[-8,0,8]){const i=w.at(c.mid+o),of=-c.dir*off(i),x=w.rx[i]-w.tz[i]*of,z=w.rz[i]+w.tx[i]*of,y=w.surf?w.surf(i,0,of):w.height(x,z),h=Math.atan2(-w.tx[w.at(i-14)],-w.tz[w.at(i-14)]);const M=mat(x,y,z,0,h,0),m=(...a)=>M.clone().multiply(mat(...a));
+  g.add(box(),m(0,1.0,0,0,0,0,1.5,.95,.06),BK,.6,0,0,6);g.add(new T.PlaneGeometry(1.46,.91),m(0,1.0,.034),[1,1,1],.5,0,0,5,c.dir>0?cellUV(13,.5,.75,2):cellUV(13,.75,1,2));for(const s of[-.6,.6])g.add(box(),m(s,.1,-.03,0,0,0,.07,1.5,.07),WD,.9)}}
+export function buildProps(T,w,gates){GB.T=T;const g=new GB,q=rng(99),OR=[.95,.20,.02],BK=[.03,.03,.035],WD=[.16,.085,.045];
+ const pos=(i,off)=>{i=w.at(i);return[w.rx[i]-w.tz[i]*off,w.rz[i]+w.tx[i]*off]}; // off>0 = right of travel
+ for(let i=6;i<w.L;i+=24)for(const s of[-1,1]){const[x,z]=pos(i,s*5.9),y=w.height(x,z),l=(q()-.5)*.16;g.add(new T.CylinderGeometry(.028,.028,1.5,6),mat(x,y+.65,z,l,0,l),OR,.5);g.add(new T.CylinderGeometry(.032,.032,.16,6),mat(x+l*.45,y+1.2,z+l*.45,l,0,l),s>0?[1,.03,.02]:[.9,.9,.9],.3,0,.5)}
+ arch(g,w,0,0,[.80,.03,.02],1);gates.forEach((s,k)=>arch(g,w,s,k+1,OR));
+ for(const c of w.notes){if(c.g>5)continue;arrows(g,w,c,()=>8.2)}
+ // rocks
+ for(let k=0;k<150;k++){const i=q()*w.L|0,o=(q()<.5?-1:1)*(8.8+q()*16),[x,z]=pos(i,o);if(w.sample(x,z)[1]<8.4||w.lakeM(x,z)>.05)continue;const r=.4+q()*q()*2.1,b=new T.IcosahedronGeometry(1,2),P=b.attributes.position;for(let v=0;v<P.count;v++){const a=P.getX(v),c=P.getY(v),d=P.getZ(v),f=1+noise(a*1.3+k,c*1.3+d*1.7)*.55+noise(a*3+k,c*3-d*3)*.18;P.setXYZ(v,a*f,c*f*.72,d*f)}b.computeVertexNormals();g.add(b,mat(x,w.height(x,z)+r*.1,z,0,q()*6,0,r,r,r*1.2),[.17,.165,.175],.9,0,0,6)}
+ // cabins with lit windows
+ for(const[i,o]of[[70,17],[96,-18],[640,19],[1385,-19],[1880,20],[1905,-21],[2480,18]]){const[x,z]=pos(i,o),y=w.height(x,z)-.2,h=Math.atan2(w.tx[w.at(i)],w.tz[w.at(i)])+.2;w.cabins=(w.cabins||[]);w.cabins.push([x,z]);const M=mat(x,y,z,0,h,0),m=(...a)=>M.clone().multiply(mat(...a));
+  for(let r=0;r<9;r++){g.add(new T.CylinderGeometry(.17,.17,7.4,8),m(0,.2+r*.3,2.5,0,0,Math.PI/2),WD,.85);g.add(new T.CylinderGeometry(.17,.17,7.4,8),m(0,.2+r*.3,-2.5,0,0,Math.PI/2),WD,.85);g.add(new T.CylinderGeometry(.17,.17,5.6,8),m(3.4,.35+r*.3,0,Math.PI/2),WD,.85);g.add(new T.CylinderGeometry(.17,.17,5.6,8),m(-3.4,.35+r*.3,0,Math.PI/2),WD,.85)}
+  for(const s of[-1,1]){g.add(box(),m(0,3.62,s*1.62,s*.62,0,0,8.4,.42,4.0),[.84,.89,.95],.9,0,0,6);g.add(box(),m(0,3.38,s*1.64,s*.62,0,0,8.3,.14,3.95),WD,.9);
+   g.add(new T.CylinderGeometry(.01,2.5,1.75,3,1),m(s*3.4,3.45,0,0,0,0,.08,1,1),WD,.9);
+   for(const u of[-1.7,1.7]){g.add(box(),m(u,1.7,s*2.62,0,0,0,1.05,.95,.12),[1,.52,.18],.4,0,2.6);g.add(box(),m(u,1.7,s*2.70,0,0,0,.06,.95,.06),WD,.8);g.add(box(),m(u,1.7,s*2.70,0,0,0,1.05,.06,.06),WD,.8)}g.add(box(),m(s*3.6,1.7,0,0,0,0,.12,.95,1.2),[1,.52,.18],.4,0,2.6)}
+  g.add(box(),m(2,4.5,-.9,0,0,0,.7,1.8,.7),[.25,.22,.21],.9,0,0,6)}
+ return g.geo()}
