@@ -22,7 +22,7 @@ float gSh=1.,gAO=1.,gCC=1.,gFl=0.;
 float h21(vec2 p){p=fract(p*vec2(123.34,345.45));p+=dot(p,p+34.345);return fract(p.x*p.y);}
 vec3 lamp(vec3 w){vec3 l=texture2D(uLM,(w.xz-uLMb.xy)/uLMb.zw).rgb;float m=dot(l,vec3(.34));l=mix(vec3(m),l,.62);return l*l*1.7;}
 vec3 envR(vec3 d,float r){return min(textureLod(uEnv,d,sqrt(r)*1.15*6.2).rgb,vec3(40.))*uEnvK;}
-vec3 envI(vec3 d){return (textureLod(uEnv,d,6.).rgb*.6+textureLod(uEnv,d,7.).rgb*.4)*uEnvK;}
+vec3 envI(vec3 d){vec3 c=(textureLod(uEnv,d,6.).rgb*.6+textureLod(uEnv,d,7.).rgb*.4)*uEnvK;return mix(c,vec3(1.05,1.,.94)*dot(c,vec3(.25,.6,.15)),.5);}
 float bx(vec2 f,vec2 a,vec2 b,vec2 w){vec2 s=smoothstep(a-w,a+w,f)*(1.-smoothstep(b-w,b+w,f));return s.x*s.y;}
 vec4 tex(float l,vec2 p){return texture(uTC,vec3(p,l));}
 vec3 texN(float l,vec2 p){vec3 n=texture(uTN,vec3(p,l)).rgb;return vec3(n.xy*2.-1.,n.z);}
@@ -129,7 +129,7 @@ const WALLD=`
   // 仕上げ: タイル, 吹付け, コンクリート
   float fin=fract(sd*7.31);float ly=ty<.5?7.:ty<1.5?(fin<.68?8.:7.):ty<2.5?(fin<.5?8.:fin<.8?6.:7.):ty<4.5?(fin<.55?8.:fin<.8?7.:6.):ty>5.5?6.:7.,sc=ly>7.5?1.2:ly<6.5?3.6:3.;vec2 tp=vec2(u.x,-u.y)/sc;vec3 tn=texN(ly,tp);if(ly>6.5&&ly<7.5)tn.xy*=.4;vec3 tc=tex(ly,tp).rgb;float bal=0.,in_=0.;
   c*=.86+.26*dn;
-  if(ty<.5){W=vec4(.3,.32,.72,.78)*step(.38,r2);float s=fract(u.y/.24);if(fin>.4){c*=.9+.1*smoothstep(.04,.12,s);tn=vec3(0.,s<.1?-.5:0.,.75);tc=vec3(.95);}rec=.09;}
+  if(ty<.5){W=vec4(.3,.32,.72,.78)*step(.38,r2);float s=fract(u.y/.24);if(fin>.4){c*=.9+.1*smoothstep(.04,.12,s);tn=vec3(0.,s<.1?-.22:0.,.75);tc=vec3(.95);}rec=.09;float tw=fract(sd*23.7);if(H>5.4&&tw>.42){float lo=1.-step(3.05,u.y);c*=mix(vec3(1.),tw>.8?vec3(.42,.33,.27):tw>.62?vec3(.50,.54,.58):vec3(.78,.66,.54),lo);float bl=smoothstep(.10,.07,abs(u.y-3.05));c=mix(c,tw>.62?vec3(.62,.60,.56):vec3(.20,.16,.13),bl);}}
   else if(ty<1.5){if(sd>.62)W=vec4(.25,.3,.75,.74);else{W=vec4(.10,.02,.92,.80);bal=1.;rec=1.25;}}
   else if(ty<2.5){W=step(.5,fract(sd*9.1))>.5?vec4(-.1,.3,1.1,.82):vec4(.12,.2,.88,.84);rec=.22;}
   else if(ty<3.5){W=vec4(.03,.035,.97,.965);rec=.05;}
@@ -141,7 +141,7 @@ const WALLD=`
   float avc=(W.z-W.x)*(W.w-W.y);win=bx(f,W.xy,W.zw,w)*(1.-top);
   if(bal>.5){win=bx(f,vec2(-.1,.36),vec2(1.1,.97),w)*(1.-top);}
   c*=mix(vec3(1.),tc/.88,mix(.35,1.,fd));vec3 No=Ng+(T*tn.x-vec3(0.,tn.y,0.))*fd*.9;rough=mix(.8,tn.z,.8);
-  c*=mix(vec3(1.),vec3(.80,.78,.74),smoothstep(.45,.75,texture2D(uNoise,vec2(u.x*.9,u.y*.045+sd)).r)*(ty<4.5?.55:.3));c*=.72+.28*smoothstep(0.,1.6,u.y);
+  c*=mix(vec3(1.),vec3(.80,.78,.74),smoothstep(.45,.75,texture2D(uNoise,vec2(u.x*.9,u.y*.045+sd)).r)*(ty<.5?.22:ty<4.5?.55:.3));c*=.72+.28*smoothstep(0.,1.6,u.y);
   float ao=1.;vec3 gl=vec3(0.),e=vec3(0.);float shop=vB.w*step(u.y,3.7);
   if(shop>.5){vec2 s=vec2(fract(u.x/3.6+sd),u.y/3.7);float hid=floor(u.x/3.6+sd),hh=h21(vec2(hid,sd*50.));win=bx(s,vec2(.05,.05),vec2(.95,.70),vec2(.006));float bd=bx(s,vec2(.0,.74),vec2(1.,.97),vec2(.006));vec3 bc=hh<.2?vec3(.05,.09,.22):hh<.36?vec3(.04,.17,.11):hh<.5?vec3(.42,.06,.04):hh<.64?vec3(.75,.70,.58):hh<.8?vec3(.16,.09,.05):vec3(.06,.06,.07);c=mix(c*.75,bc*.6,bd);float open=step(.18,h21(vec2(hid,sd*9.)));rough=mix(rough,.35,bd);
    vec2 fr2=abs(fract(vec2(s.x*3.,s.y))-.5);fr=max(step(.485,fr2.x),bx(s,vec2(.05,.52),vec2(.95,.54),vec2(.003)));

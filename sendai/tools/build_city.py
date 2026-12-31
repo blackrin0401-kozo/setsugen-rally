@@ -56,6 +56,24 @@ px=np.array([(tile(*lonlat(x,0))[0]-tx0)*256 for x in gx]);py=np.array([(tile(*l
 # 衛星標高はビルの屋上を拾うので、広めの低い側の値をとってからならす
 s=nd.percentile_filter(nd.gaussian_filter(M,1.5),25,size=17);s=nd.gaussian_filter(s,6)
 H=nd.map_coordinates(s,np.meshgrid(py,px,indexing='ij'),order=1)
+GF=f'{D}/ground.npy'                                                # build_ground.py が PLATEAU の建物から取り出した足元の実測標高
+if os.path.exists(GF):
+    from scipy.spatial import cKDTree
+    Q=np.load(GF);Q=Q[(Q[:,0]>X0-700)&(Q[:,0]<X1+700)&(Q[:,1]>Z0-700)&(Q[:,1]<Z1+700)];Q=Q[Q[:,3]<9000];KT=cKDTree(Q[:,:2])
+    dv=Q[:,2]-np.median(Q[KT.query(Q[:,:2],9)[1],2],1);Q=Q[abs(dv)<5];KT=cKDTree(Q[:,:2]);O=H
+    GX,GZ_=np.meshgrid(gx,gz);xy=np.stack([GX,GZ_],-1).reshape(-1,2)
+    raw=nd.gaussian_filter(M,1.6);smp=lambda x,z:nd.map_coordinates(raw,[np.interp(z,gz,py,left=None),np.interp(x,gx,px)],order=1)
+    e=Q[:,2]-smp(np.clip(Q[:,0],gx[0],gx[-1]),np.clip(Q[:,1],gz[0],gz[-1]));e[(Q[:,0]<gx[0])|(Q[:,0]>gx[-1])|(Q[:,1]<gz[0])|(Q[:,1]>gz[-1])]=np.nan
+    d,i=KT.query(xy,24);s_=np.maximum(16,d[:,3]*.9)[:,None];w=np.exp(-.5*(d/s_)**2)+1e-9
+    # 建物の多い所: 近くの建物の足元に平らな面を当てはめる
+    dx=(Q[i,0]-xy[:,:1])/50;dz=(Q[i,1]-xy[:,1:])/50;z=Q[i,2];A_=np.stack([np.ones_like(dx),dx,dz],-1);AtA=np.einsum('nki,nk,nkj->nij',A_,w,A_)+np.eye(3)*np.array([1e-6,.25,.25]);Zf=np.linalg.solve(AtA,np.einsum('nki,nk,nk->ni',A_,w,z)[...,None])[:,0,0]
+    Zf=np.clip(Zf,z[:,:8].min(1)-2,z[:,:8].max(1)+2)
+    # 建物のない所(山・公園・崖): 衛星標高に、まわりの建物でわかったずれを足す
+    d,i=KT.query(xy,60);w=np.exp(-.5*(d/np.maximum(60,d[:,8:9]))**2)*np.isfinite(e[i]);Ze=smp(xy[:,0],xy[:,1])+(np.nan_to_num(e[i])*w).sum(1)/np.maximum(w.sum(1),1e-9)
+    z=Q[i,2];n_=(d<170).sum(1);lo=np.where(np.arange(60)<np.maximum(n_,4)[:,None],z,np.inf).min(1);hi=np.where(np.arange(60)<np.maximum(n_,4)[:,None],z,-np.inf).max(1);b=n_>=8;Ze=np.where(b,np.clip(Ze,lo-3,hi+1.5),Ze)   # 街なかの空き地に残るビルのこぶを取る
+    k=np.clip((d[:,1]-35)/65,0,1);k=k*k*(3-2*k);H=nd.gaussian_filter((Zf*(1-k)+Ze*k).reshape(nz,nx),.6)
+    # 高さの基準は仙台駅。駅のまわりは手で組んだ駅舎に合わせて、もとの地形のまま
+    R_=np.hypot(np.maximum(np.maximum(170-GX,GX-590),0),np.maximum(np.maximum(-130-GZ_,GZ_-270),0));H+=np.median((O-H)[(R_>0)&(R_<60)]);k=np.clip(R_/160,0,1);k=k*k*(3-2*k);print('ground',len(Q),'駅の境目のずれ',np.percentile((H-O)[(R_<20)],[5,50,95]).round(1));H=O*(1-k)+H*k
 print('elev',H.min(),H.max(),H.shape)
 G=np.stack(np.meshgrid(gx,gz),-1).reshape(-1,2);GP=shapely.points(G)
 
@@ -155,6 +173,28 @@ def adj():
     for i,e in enumerate(edges):
         if e:A[e['a']].append(i);A[e['b']].append(i)
     return A
+# 坂: 20m格子では山肌に沿う道がでこぼこになる。道の勾配が限度をこえる所だけ、まわりの地面ごとなだらかにする
+import scipy.sparse as sp,scipy.sparse.linalg as spl
+def relax(H):
+    AA=[];BB=[];LM=[];MID=[];EID=[]
+    for q,e in enumerate(edges):
+        if e['br'] or e['g'].length<4:continue
+        L=e['g'].length;s=np.linspace(0,L,max(2,int(L/5)+1));P_=shapely.get_coordinates(shapely.line_interpolate_point(e['g'],s));j=2 if len(s)>2 else 1
+        AA.append(P_[:-j]);BB.append(P_[j:]);dl=s[j]-s[0];LM.append(np.full(len(s)-j,dl));MID.append(np.full(len(s)-j,.08 if e['c']<=4 else .13 if e['c']<=6 else .18))
+    A_=np.concatenate(AA);B_=np.concatenate(BB);dl=np.concatenate(LM);lim=np.concatenate(MID)*dl
+    def W_(P_):                       # ゲームと同じ三角形の補間
+        x=np.clip((P_[:,0]-gx[0])/GR,0,nx-1.001);z=np.clip((P_[:,1]-gz[0])/GR,0,nz-1.001);i=x.astype(int);j=z.astype(int);f=x-i;g=z-j;k=j*nx+i;u=f>=g;r=np.arange(len(k))
+        return sp.csr_matrix((np.concatenate([np.where(u,1-f,1-g),np.where(u,f-g,g-f),np.where(u,g,f)]),(np.tile(r,3),np.concatenate([k,np.where(u,k+1,k+nx),k+nx+1]))),shape=(len(k),nx*nz))
+    G_=W_(B_)-W_(A_);x0=H.ravel();x=x0.copy();XX,ZZ=np.meshgrid(gx,gz)
+    fix=ins|((XX>150)&(XX<610)&(ZZ>-150)&(ZZ<290));Kd=sp.diags(np.where(nd.binary_dilation(fix),200.,.02).ravel())
+    d1=lambda n:sp.diags([-np.ones(n-1),np.ones(n-1)],[0,1],shape=(n-1,n));Lp=sp.vstack([sp.kron(sp.eye(nz),d1(nx)),sp.kron(d1(nz),sp.eye(nx))]).tocsr();S_=Kd+.03*(Lp.T@Lp)
+    pr=lambda t:print(t,'道の勾配%',np.percentile(np.abs(G_@x)/dl*100,[50,90,99,99.9,100]).round(1))
+    pr('前');act=np.zeros(len(dl),bool)
+    for it in range(14):
+        d=G_@x;act|=np.abs(d)>lim;m=act;Ga=G_[m];t=np.clip(d[m],-lim[m]*.97,lim[m]*.97)
+        M=(S_+8*(Ga.T@Ga)).tocsr();b=S_@x0+8*(Ga.T@t);x,_=spl.cg(M,b,x0=x,rtol=1e-6,maxiter=400,M=sp.diags(1/M.diagonal()))
+    pr('後');print('地面の動き m',np.percentile(np.abs(x-x0),[50,90,99,100]).round(2));return x.reshape(nz,nx)
+H=relax(H);hf=RI((gz,gx),H,bounds_error=False,fill_value=None)
 # 橋: 端は地面、間はまっすぐ渡す
 A=adj()
 for it in range(1):

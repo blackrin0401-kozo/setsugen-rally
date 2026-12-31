@@ -4,6 +4,8 @@ import * as M from './mats.js';
 import {head,data} from './city-data.js';
 import {drawSigns,VS,HS} from './signs.js';
 import * as KO from './koku.js';
+import * as ME from './meisho.js';
+import * as NW from './niwa.js';
 import * as EK from './eki.js';
 import * as AR from './arcade.js';
 import * as RL from './real.js';
@@ -140,12 +142,12 @@ export function updSignals(t,x,z,dt){sigT-=dt;if(sigT>0)return;sigT=.25;let n=0;
 
 function station(){for(let i=rails.length;i--;)if(rails[i].len<120&&rails[i].p.some(q=>q[0]>370&&q[0]<440&&q[1]>-160&&q[1]<70))rails.splice(i,1);{const b=blds.find(b=>b.i===14407);b.y1=b.y0;b.open=1}
  for(const b of blds)if(b.x0>185&&b.x1<570&&b.z0>-75&&b.z1<180&&(b.area<420||b.i===15258)&&SD.paved(b.cx,b.cz)){SD.SKIP.add(b.i);b.y1=b.y0;b.open=1}
- SD.init({gh,group,blds,edges,names,along,arcades,add:s=>s.r?addTo(grid,s.x-s.r,s.z-s.r,s.x+s.r,s.z+s.r,s):s.p?addTo(grid,s.x0,s.z0,s.x1,s.z1,s):addTo(grid,Math.min(s.l[0][0],s.l[1][0]),Math.min(s.l[0][1],s.l[1][1]),Math.max(s.l[0][0],s.l[1][0]),Math.max(s.l[0][1],s.l[1][1]),s)});
+ SD.init({at,gh,group,blds,edges,names,along,arcades,add:s=>s.r?addTo(grid,s.x-s.r,s.z-s.r,s.x+s.r,s.z+s.r,s):s.p?addTo(grid,s.x0,s.z0,s.x1,s.z1,s):addTo(grid,Math.min(s.l[0][0],s.l[1][0]),Math.min(s.l[0][1],s.l[1][1]),Math.max(s.l[0][0],s.l[1][0]),Math.max(s.l[0][1],s.l[1][1]),s)});
  // 実物の立体。道に面した壁の1階だけ店の構えにする
  RL.build(blds,b=>{const o=[];for(let i=0;i<b.p.length;i++){const a=b.p[i],c=b.p[(i+1)%b.p.length],l=d2(...a,...c);if(l<2.6)continue;const nx=(c[1]-a[1])/l,nz=-(c[0]-a[0])/l,x=(a[0]+c[0])/2,z=(a[1]+c[1])/2,e=nearEdge(x+nx*3,z+nz*3,16),A=arcades.some(k=>near(k.p,x+nx*3,z+nz*3).d<7);if((A||e&&e.d<e.e.w/2+(e.e.s||0)+4&&(e.x-x)*nx+(e.z-z)*nz>0)&&(b.t===4||b.t===2||A))o.push({x,z,nx,nz})}return o},SD.SKIP,group);
  {const g=new Geo({gm:1}),l=new Geo,W=[.72,.72,.70];for(const p of SD.PAVE){const e=earcut([p]);for(const f of e.f)drape(g,e.v[f[0]],e.v[f[1]],e.v[f[2]],0,-.03)}const m=new T.Mesh(g.make(),M.pave);m.receiveShadow=true;group.add(m);const ln=(a,b,w)=>{const L=d2(...a,...b),n=Math.ceil(L/4),nx=(b[1]-a[1])/L*w/2,nz=-(b[0]-a[0])/L*w/2;for(let i=0;i<n;i++){const P=(t,s)=>{const x=mix(a[0],b[0],t)+nx*s,z=mix(a[1],b[1],t)+nz*s;return[x,gh(x,z)+.03,z]};l.quad(P(i/n,-1),P((i+1)/n,-1),P((i+1)/n,1),P(i/n,1),W)}};SD.lines.forEach(q=>ln(...q));const o=new T.Mesh(l.make(),M.paint);o.receiveShadow=true;group.add(o)}
  // デッキや新しい建物と重なる、もとの木・柱・当たり判定を片づける
- const hit=o=>SD.platY(o.x,o.z)>-1e8||inBuilding(o.x,o.z);for(const[x,z,r]of KO.clear)for(const L of[tt,tp]){for(const k in L)L[k]=L[k].filter(o=>d2(o.x,o.z,x,z)>r);for(const l of grid.values())for(const s of l)if(s.r&&s.r<.45&&!SD.own.has(s)&&d2(s.x,s.z,x,z)<r)s.y1=s.y0}for(const L of[tt,tp])for(const k in L)L[k]=L[k].filter(o=>o.x<100||o.x>600||o.z<-300||o.z>240||!hit(o));for(let i=poles.length;i--;){const o=poles[i];if(o.x>100&&o.x<600&&o.z>-300&&o.z<240&&hit(o))poles.splice(i,1)}
+ const hit=o=>SD.platY(o.x,o.z)>-1e8||inBuilding(o.x,o.z);for(const[x,z,r]of[...KO.clear,...ME.clear])for(const L of[tt,tp]){for(const k in L)L[k]=L[k].filter(o=>d2(o.x,o.z,x,z)>r);for(const l of grid.values())for(const s of l)if(s.r&&s.r<.45&&!SD.own.has(s)&&d2(s.x,s.z,x,z)<r)s.y1=s.y0}for(const L of[tt,tp])for(const k in L)L[k]=L[k].filter(o=>o.x<100||o.x>600||o.z<-300||o.z>240||!hit(o));for(let i=poles.length;i--;){const o=poles[i];if(o.x>100&&o.x<600&&o.z>-300&&o.z<240&&hit(o))poles.splice(i,1)}
  for(const l of grid.values())for(const s of l)if(s.r&&s.r<.45&&s.x>100&&s.x<600&&s.z>-300&&s.z<240&&!s.sd&&s.y1-s.y0<10&&SD.platY(s.x,s.z)>-1e8&&!SD.own.has(s))s.y1=s.y0;
  for(const o of SD.trees){const t=tileOf(o.x,o.z);(tt[t]||(tt[t]=[])).push(o)}for(const l of SD.lamps)poles.push(l)}
 
@@ -168,7 +170,7 @@ export const night=(x,z)=>Math.max(ss(330,90,Math.hypot((x+690),(z+290)*.62)),.6
 function farLand(){const g=new T.PlaneGeometry(1,1,NX-1,NZ-1),p=g.attributes.position,u=g.attributes.uv;for(let j=0;j<NZ;j++)for(let i=0;i<NX;i++){const k=j*NX+i,x=GX+i*GR,z=GZ+j*GR;p.setXYZ(k,x,H[k]-1.1-ss(0,.1,Math.max(B.x0-x,x-B.x1,B.z0-z,z-B.z1)/1000)*0,z);u.setXY(k,(x-B.x0)/(B.x1-B.x0),1-(z-B.z0)/(B.z1-B.z0))}g.computeVertexNormals();const t=new T.CanvasTexture(satCv);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;const m=M.lit(new T.MeshStandardMaterial({map:t,roughness:.95,polygonOffset:true,polygonOffsetFactor:3,polygonOffsetUnits:10}),'far',{d:'lm=.6;'});const o=new T.Mesh(g,m);o.receiveShadow=false;group.add(o);
  // 範囲の外: 実際の標高と土地の種類から作った、周囲およそ35kmの山・平野・海 (tools/build_far.py)
  const n=new DataView(farB).getUint32(0,true),f=JSON.parse(new TextDecoder().decode(new Uint8Array(farB,4,n))),{an,rn,q,c,h}=f,P=new Float32Array(an*rn*3),K=new Float32Array(an*rn*3),V=new DataView(farB,4+n),I=[],col=[0x77756f,0x39452c,0x857a50,0x6c7040,0x2f4a58,0x7d7668].map(v=>hex(v));
- for(let r=0,o=0;r<rn;r++){const s_=r?q**r:.992;for(let a=0;a<an;a++){const t=a/an*Math.PI*2,ux=Math.sin(t),uz=Math.cos(t),k=s_/Math.max(Math.abs(ux)/h[0],Math.abs(uz)/h[1]),x=c[0]+ux*k,z=c[1]+uz*k,d=Math.hypot(x,z),y0=V.getInt16(o+a*2,true)/4,cl=V.getUint8(o+an*2+a),i=r*an+a,e=tri(H,x,z),y=mix(e-(r?1.2:2.2),y0,ss(0,7,r))-d*d/1.48e7,C_=col[cl],sn=ss(1050,1450,y0)*.8,v=.88+.24*((Math.sin(a*12.9+r*78.2)*43758.5)%1);P.set([x,y,z],i*3);K.set([0,1,2].map(m=>mix(C_[m]*v,.8,sn)),i*3)}o+=an*3}
+ for(let r=0,o=0;r<rn;r++){const s_=r?q**r:.992;for(let a=0;a<an;a++){const t=a/an*Math.PI*2,ux=Math.sin(t),uz=Math.cos(t),k=s_/Math.max(Math.abs(ux)/h[0],Math.abs(uz)/h[1]),x=c[0]+ux*k,z=c[1]+uz*k,d=Math.hypot(x,z),y0=V.getInt16(o+a*2,true)/4+6,cl=V.getUint8(o+an*2+a),i=r*an+a,e=tri(H,x,z),y=mix(e-(r?1.2:2.2),y0,ss(0,7,r))-d*d/1.48e7,C_=col[cl],sn=ss(1050,1450,y0)*.8,v=.88+.24*((Math.sin(a*12.9+r*78.2)*43758.5)%1);P.set([x,y,z],i*3);K.set([0,1,2].map(m=>mix(C_[m]*v,.8,sn)),i*3)}o+=an*3}
  for(let r=0;r<rn-1;r++)for(let a=0;a<an;a++){const A=r*an+a,B_=r*an+(a+1)%an,C_=A+an,D=B_+an;I.push(A,C_,B_,B_,C_,D)}
  const g2=new T.BufferGeometry;g2.setAttribute('position',new T.BufferAttribute(P,3));g2.setAttribute('color',new T.BufferAttribute(K,3));g2.setIndex(I);g2.computeVertexNormals();
  const m2=new T.Mesh(g2,M.lit(new T.MeshStandardMaterial({vertexColors:true,roughness:.96}),'hill',{d:`lm=.0;float ds=distance(vW,cameraPosition);vec3 b=diffuseColor.rgb;float gr=smoothstep(.02,.07,abs(b.r-b.g))+step(b.g,b.r),ur=1.-smoothstep(.0,.02,abs(b.r-b.b)-.012);
@@ -270,6 +272,11 @@ function arcadeRoof(c,out){const g=new Geo,f=new Geo({em:1}),E={em:0},w=[.8,.88,
    if(pv&&inT)for(let j=0;j<8;j++)g.quad(pv[j],P[j],P[j+1],pv[j+1],w);if(inT){for(let j=0;j<8;j++)f.rod(P[j],P[j+1],.07,.07,4,k,E);if(i%2===0){for(const s of[P[0],P[8]])f.rod([s[0],y-8.6,s[2]],s,.13,.11,6,k,E);const yaw=Math.atan2(q.dx,q.dz);f.rod(P[0],P[8],.04,.04,4,k,E);f.box(x,y-.7,z,3.4,.16,.16,[1,.93,.8],{em:.6},yaw);const bc=hex([0xb3261e,0x1f4e79,0xe0a52a,0x2f6b45][i/2&3]);for(const s of[-3.6,3.6])f.box(x+L[0]*s,y-1.6,z+L[1]*s,.9,2,.04,bc,{em:.03},yaw)}}pv=P}}
  if(g.count){const m=new T.Mesh(g.make(),M.roofGlass);m.renderOrder=3;out.add(m);const o=new T.Mesh(f.make(),M.props);o.castShadow=true;out.add(o)}}
 
+// 塀の当たり判定と、近くの家だけに付ける細部
+export const fence=(l,y0,y1)=>{const xs=l.map(q=>q[0]),zs=l.map(q=>q[1]);addTo(grid,Math.min(...xs)-.1,Math.min(...zs)-.1,Math.max(...xs)+.1,Math.max(...zs)+.1,{l,y0,y1})};
+export const makeFences=keep=>NW.fences((x,z)=>keep.some(k=>d2(x,z,k[0],k[1])<k[2])||KO.clear.some(k=>d2(x,z,k[0],k[1])<k[2])||ME.clear.some(k=>d2(x,z,k[0],k[1])<k[2]));
+export const slotsAt=(x,z)=>{const o=[];for(const i of[-TS,0,TS])for(const j of[-TS,0,TS]){const t=tileOf(x+i,z+j);if(t>=0&&chunks.get(t)?.full)o.push(...NW.slots(t,polys[t],tb[t]))}return o};
+function*yard(c){const g=new Geo({em:1});let n=0;for(const b of tb[c.id]||[])if(NW.isHouse(b)&&!SD.SKIP.has(b.i)&&!b.open){NW.house(b,g);if(++n%6===0)yield}const lg=new Geo({em:1,lu:2});NW.yards(c.id,g,lg);yield;if(!c.full){return}c.ya=new T.Group;if(g.count){const m=new T.Mesh(g.make(),M.props);m.castShadow=m.receiveShadow=true;c.ya.add(m)}if(lg.count){const m=new T.Mesh(lg.make(),M.leaf);m.castShadow=true;m.customDepthMaterial=M.leafDepth;c.ya.add(m)}group.add(c.ya)}
 export const Q={near:420,far:1500,wood:1};
 function*build(c){const t=c.id,ps=polys[t]||[],out=new T.Group;raster(c,ps);yield;
  {const g=new Geo({gm:1}),x=c.x0,z=c.z0;for(let i=0;i<TS/GR;i++)for(let j=0;j<TS/GR;j++){const a=[x+i*GR,z+j*GR],b=[a[0]+GR,a[1]],d=[a[0]+GR,a[1]+GR],e=[a[0],a[1]+GR];drape(g,a,b,d,9,-.07);drape(g,a,d,e,9,-.07)}const m=new T.Mesh(g.make(),M.base);m.receiveShadow=true;out.add(m)}yield;
@@ -288,8 +295,8 @@ function low(c){const g=new Geo({bi:4,bu:2});for(const b of tb[c.id]||[])if(b.h>
 let job=null,busy=null;
 // 近いタイルから順に、1フレームにつき ms ミリ秒まで組み立てる
 export function stream(x,z,ms){if(!TG.length)treeGeos();const t0=performance.now();let want=[];for(let j=0;j<NTZ;j++)for(let i=0;i<NTX;i++){const id=j*NTX+i,x0=B.x0+i*TS,z0=B.z0+j*TS,d=Math.hypot(Math.max(x0-x,0,x-x0-TS),Math.max(z0-z,0,z-z0-TS));let c=chunks.get(id);if(!c)chunks.set(id,c={id,x0,z0,near:[],t0:[],t1:[]});c.d=d;
-   if(d<Q.near&&!c.full&&c!==busy)want.push(c);else if(d<Q.far&&!c.full&&!c.lo)want.push(c);if(d>Q.near+160&&c.full){drop(c.full);c.full=null;c.ras=null;c.near=[];c.t0=[];c.t1=[];c.wire=c.pag=null;if(c.lo)c.lo.visible=true}
+   if(d<Q.near&&!c.full&&c!==busy)want.push(c);else if(d<Q.far&&!c.full&&!c.lo)want.push(c);if(c.ya&&d>300){drop(c.ya);c.ya=null}if(c.full&&!c.ya&&d<170&&c!==busy)want.push(c);if(d>Q.near+160&&c.full){drop(c.full);c.full=null;c.ras=null;c.near=[];c.t0=[];c.t1=[];c.wire=c.pag=null;if(c.lo)c.lo.visible=true}
    if(c.full){const n=d<130;for(const m of c.t0)m.visible=n;for(const m of c.t1)m.visible=!n;for(const m of c.near)m.visible=d<300;if(c.wire)c.wire.visible=d<150;if(c.pag)c.pag.visible=M.U.uPag.value>.01}}
- want.sort((a,b)=>a.d-b.d);do{if(job){if(job.next().done){busy=null;job=null}continue}const c=want.shift();if(!c)break;if(c.d<Q.near){busy=c;job=build(c)}else low(c)}while(performance.now()-t0<ms);
+ want.sort((a,b)=>a.d-b.d);do{if(job){if(job.next().done){busy=null;job=null}continue}const c=want.shift();if(!c)break;if(c.full){busy=c;job=yard(c)}else if(c.d<Q.near){busy=c;job=build(c)}else low(c)}while(performance.now()-t0<ms);
  let left=0;for(const c of chunks.values())if(c.d<Q.near&&!c.full)left++;return left}
 export const deckTop=deckY;

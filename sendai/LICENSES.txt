@@ -36,6 +36,11 @@ It can be rebuilt with tools/build_city.py.
 Terrain Tiles (https://registry.opendata.aws/terrain-tiles/), including data by the Geospatial Information Authority of Japan and others: https://github.com/tilezen/joerd/blob/master/docs/attribution.md
 
 
+PLATEAU (above): ground heights of the buildings, used to correct the terrain in js/city-data.js (tools/build_ground.py).
+街の外の土地の区別 / Land cover outside the city (a/far.bin): Overture Maps land_cover, derived from ESA WorldCover. © ESA WorldCover project / Contains modified Copernicus Sentinel data (2020) processed by ESA WorldCover consortium, CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
+町名 / Place names (js/place.js): Overture Maps divisions, from © OpenStreetMap contributors (ODbL 1.0).
+
+
 人物 / People (a/people.bin, a/p_*.webp)
 Made from the MakeHuman assets (body, clothes, hair, skins), released under CC0 1.0, as packaged in the npm package ara3d-data 1.4.0 (CC0-1.0).
 https://static.makehumancommunity.org/  https://creativecommons.org/publicdomain/zero/1.0/

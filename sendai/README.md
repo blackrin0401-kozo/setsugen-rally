@@ -14,6 +14,9 @@
 - `js/eki.js` 仙台駅の中（2階コンコース、3階の新幹線改札と牛たん・すしの通り、東西自由通路、改札内とホーム）。改札・ステンドグラスの位置は OpenStreetMap の座標、店と絵は架空・自作
 - `js/koku.js` 国分町（国分町通・稲荷小路・虎屋横丁の正面、看板、石だたみ、門、交番）。道は OpenStreetMap、建物は PLATEAU、看板と1階は創作
 - `js/real.js` と `tools/build_plateau.py` 実物の建物。国土交通省 PLATEAU 3D都市モデル（仙台市 2024年度）の輪郭・高さ・立体・壁の写真を使う。遠くは写真、近くは写真から読んだ色・階の高さ・窓の間隔で描き直す。`build_city.py` のあとに1回動かす
+- `js/meisho.js` 名所（宮城球場、大崎八幡宮、東照宮、瑞鳳殿、薬師堂、榴岡天満宮、愛宕神社、護国神社、仙台城の石垣と脇櫓）。位置と外形は地図どおり、細部は自作モデル。訪れると「名所めぐり」に記録される（`js/missions.js` の `SIGHT`）
+- `js/niwa.js` 住宅地の細部（玄関・ひさし・ベランダ・室外機・塀・生け垣）。家の位置と外形は地図どおり、細部は創作。近くの家だけ作る
+- `js/place.js` 町名とその位置（自動生成）
 - `js/arcade.js` アーケード街（ハピナ名掛丁・クリスロード・マーブルロードおおまち・ぶらんど～む一番町・サンモール一番町・一番町四丁目）の屋根・床・店先と三瀧山不動院。通りの位置は OpenStreetMap、店は架空
 - `js/atlas.js` 看板や表示を1枚の絵にまとめる道具
 - `a/` 人物の形と肌・服の絵、路面や壁の表面（約30MB）
@@ -27,7 +30,8 @@
 - 新しい文字を使ったら `python3 tools/build_fonts.py <作業フォルダ>`
 - 何か変えたら最後に `python3 tools/build_sw.py`（これを忘れると古い版が残る）
 - 人物と表面の絵を作り直すとき `python3 -I tools/build_people.py <ara3d-data の assets> <meshoptimizer>`、`python3 -I tools/build_tex.py <aframe-enviropacks の asset>`
-- 地図を作り直すとき `python3 tools/build_city.py <作業フォルダ>`
+- 地図を作り直すとき `python3 tools/build_city.py <作業フォルダ>`。先に `python3 -I tools/build_ground.py <PLATEAU の b3dm> <作業フォルダ>/ground.npy` を動かしておくと、建物の足もとの高さ（約8.5万棟）から地面を作る
+- 街の外の山・平野・海を作り直すとき `python3 tools/build_far.py <作業フォルダ>`
 
 データと書体のライセンスは `LICENSES.txt`。
 
