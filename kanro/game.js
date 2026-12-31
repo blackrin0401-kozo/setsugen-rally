@@ -51,7 +51,7 @@ class Player {
     if (this.st === 'play') this.play(dt);
     else if (this.st === 'fall') {
       this.v += 75 * dt; let busy = false, hit = false;
-      for (let i = 0; i < N; i++) if (this.off[i] < 0) { this.off[i] += this.v * dt; if (this.off[i] >= 0) { this.off[i] = 0; this.sq[i] = .18; hit = true; } else busy = true; }
+      for (let i = 0; i < N; i++) if (this.off[i] < 0) { this.off[i] += this.v * dt; if (this.off[i] >= 0) { this.off[i] = 0; this.sq[i] = .55; hit = true; } else busy = true; }
       if (hit && !busy) Snd.fx('land');
       if (!busy) this.rest();
     } else if (this.st === 'pop') { if ((this.t -= dt) <= 0) this.sell(); }
@@ -158,7 +158,7 @@ function layout() {                           // 盤の位置 {x,y,c}
   return { wide, c, b: [{ x, y, c }, { x: sx - side / 2 + 2, y: y + c * 12 - m * 12, c: m, mini: true }], nx: [{ x: sx, y: y + c * .7 }], face: two ? [null, { x: sx, y: y + c * 5.4, s: c * .8 }] : [{ x: sx, y: y + c * 10, s: c * .95 }], info: two ? null : { x: sx - side / 2 + 4, y: y + c * 5 } };
 }
 
-function piece(k, X, Y, c, sx = 1, sy = 1) { const s = c * .96, im = sprite(k, s * dpr); ctx.drawImage(im, X + c / 2 - s * sx / 2, Y + c / 2 + s / 2 - s * sy, s * sx, s * sy); }
+function piece(k, X, Y, c, sx = 1, sy = 1, face = 0) { const s = c * .98, im = sprite(k, s * dpr, face); ctx.drawImage(im, X + c / 2 - s * sx / 2, Y + c / 2 + s / 2 - s * sy, s * sx, s * sy); }
 
 function board(p, b) {
   const { x, y, c } = b, w = c * 6, h = c * 12; ctx.save();
@@ -170,13 +170,13 @@ function board(p, b) {
   ctx.strokeStyle = '#f2557a88'; ctx.lineWidth = c * .09; ctx.beginPath(); ctx.moveTo(x + c * 2.3, y + c * .3); ctx.lineTo(x + c * 2.7, y + c * .7); ctx.moveTo(x + c * 2.7, y + c * .3); ctx.lineTo(x + c * 2.3, y + c * .7); ctx.stroke();
   const pop = p.pop ? new Set(p.pop.cells) : null, Y = i => y + ((i / COLS | 0) - HID + p.off[i]) * c, X = i => x + (i % COLS) * c;
   for (let i = HID * COLS; i < N; i++) {      // つながりを示す蜜の糸
-    const k = p.g[i]; if (!k || k >= BURNT || p.off[i]) continue;
+    const k = p.g[i]; if (!k || k >= BURNT || p.off[i] || (pop && pop.has(i))) continue;
     for (const j of [i % COLS < 5 ? i + 1 : -1, i + COLS]) if (j > 0 && j < N && p.g[j] === k && !p.off[j]) { ctx.strokeStyle = LITE[k]; ctx.lineWidth = c * .2; ctx.beginPath(); ctx.moveTo(X(i) + c / 2, Y(i) + c / 2); ctx.lineTo(X(j) + c / 2, Y(j) + c / 2); ctx.stroke(); }
   }
   for (let i = 0; i < N; i++) { const k = p.g[i]; if (!k) continue; let sx = 1, sy = 1;
-    if (p.sq[i] > 0) { const a = Math.sin(p.sq[i] / .18 * Math.PI) * .2; sx = 1 + a; sy = 1 - a; }
+    if (p.sq[i] > 0) { const u = .55 - p.sq[i], a = calm ? 0 : Math.sin(u * 23) * Math.exp(-u * 6) * .34; sx = 1 + a; sy = 1 - a; }
     if (pop && pop.has(i)) { const q = p.t; if (q > .15) { if (!calm && (q * 14 | 0) % 2) { ctx.globalAlpha = .45; } } else sx = sy = Math.max(.05, q / .15); }
-    piece(k, X(i), Y(i), c, sx, sy); ctx.globalAlpha = 1; }
+    piece(k, X(i), Y(i), c, sx, sy, k >= BURNT ? 0 : pop && pop.has(i) ? 1 : Math.sin(time * 1.3 + i * 2.4) > .99 ? 2 : 0); ctx.globalAlpha = 1; }
   if (p.st === 'play') {
     const t = p.g.slice(), ord = p.rot === 2 ? [1, 0] : [0, 1];
     if (!b.mini) for (const n of ord) { const cc = p.x + (n ? DX[p.rot] : 0), r = topRow(t, cc); if (r < 0) continue; t[r * COLS + cc] = p.p[n]; ctx.globalAlpha = .38; piece(p.p[n], x + cc * c + c * .2, y + (r - HID) * c + c * .2, c * .6); ctx.globalAlpha = 1; }

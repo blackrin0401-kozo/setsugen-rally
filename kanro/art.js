@@ -16,7 +16,7 @@ function outline(x, k) {                      // 半径およそ1のお菓子の
   else if (k === 5) for (const [a, b] of [[0, -.4], [-.42, .36], [.42, .36]]) { x.moveTo(a + .46, b); x.arc(a, b, .46, 0, TAU); }
   else x.arc(0, 0, .82, 0, TAU);
 }
-function sweet(x, k, X, Y, s) {               // s = 半径
+function sweet(x, k, X, Y, s, face = 0) {               // s = 半径
   x.save(); x.translate(X, Y); x.scale(s, s);
   if (k === TEA) {
     rr(x, -.62, -.42, 1.24, 1.22, .32, '#2f9d92'); rr(x, -.62, -.42, .34, 1.22, .3, '#6bd8ca');
@@ -25,22 +25,39 @@ function sweet(x, k, X, Y, s) {               // s = 半径
     for (const d of [-.25, .2]) { x.beginPath(); x.moveTo(d, -.62); x.quadraticCurveTo(d + .16, -.74, d, -.92); x.stroke(); }
     x.restore(); return;
   }
-  x.save(); x.translate(0, .07); outline(x, k); x.fillStyle = DARK[k]; x.fill(); x.restore();
-  outline(x, k); const gr = x.createLinearGradient(-.6, -.8, .5, .9); gr.addColorStop(0, LITE[k]); gr.addColorStop(.45, COL[k]); gr.addColorStop(1, COL[k]); x.fillStyle = gr; x.fill();
-  x.lineCap = 'round'; x.lineWidth = .08; x.strokeStyle = DARK[k];
-  if (k === 1) { for (let i = 0; i < 5; i++) { const a = -Math.PI / 2 + (i + .5) * TAU / 5; x.beginPath(); x.moveTo(Math.cos(a) * .22, Math.sin(a) * .22); x.lineTo(Math.cos(a) * .55, Math.sin(a) * .55); x.stroke(); } disc(x, 0, 0, .2, '#ffe07a'); }
-  if (k === 2) { for (const [a, b] of [[.3, .1], [-.1, .4], [.05, -.25], [-.4, .02]]) disc(x, a, b, .12, '#fff3b8'); }
-  if (k === 3) { x.beginPath(); x.moveTo(-.68, .7); x.quadraticCurveTo(-.05, .2, .55, -.55); x.moveTo(-.2, .3); x.lineTo(-.3, -.2); x.moveTo(.12, 0); x.lineTo(.1, -.42); x.moveTo(-.1, .22); x.lineTo(.35, .3); x.stroke(); }
-  if (k === 4) { rr(x, -.52, -.52, 1.04, 1.04, .2, '#8ad4fb'); disc(x, .12, .14, .26, '#f2557a'); disc(x, .05, .07, .08, '#ffc2cf'); }
-  if (k === 5) { for (const [a, b] of [[0, -.4], [-.42, .36], [.42, .36]]) { x.beginPath(); x.arc(a, b, .43, .3, 2); x.stroke(); disc(x, a - .14, b - .16, .1, '#fff'); } }
-  if (k === 6) { rr(x, -.3, -.2, .6, 1, .06, '#1d1518'); x.strokeStyle = '#d58d57'; x.lineWidth = .07; x.beginPath(); x.moveTo(-.6, -.2); x.lineTo(-.3, -.42); x.lineTo(-.1, -.3); x.lineTo(.25, -.58); x.stroke(); }
-  if (k !== 5 && k !== 6) oval(x, -.4, -.5, .19, .1, '#ffffffcc', -.7);
+  // 太いふち → 透ける寒天の地 → 下からの照り返し → つや
+  x.lineJoin = 'round'; x.lineCap = 'round';
+  outline(x, k); x.strokeStyle = DARK[k]; x.lineWidth = .2; x.stroke();
+  const gr = x.createLinearGradient(0, -.85, 0, .85); gr.addColorStop(0, COL[k]); gr.addColorStop(.5, COL[k]); gr.addColorStop(1, LITE[k]); outline(x, k); x.fillStyle = gr; x.fill();
+  x.save(); outline(x, k); x.clip();
+  oval(x, 0, -.15, .8, .72, DARK[k] + '38');
+  if (k === 6) { rr(x, -.3, .1, .6, 1, .06, '#1d1518'); x.strokeStyle = '#d58d57'; x.lineWidth = .07; x.beginPath(); x.moveTo(-.6, -.2); x.lineTo(-.3, -.42); x.lineTo(-.1, -.3); x.lineTo(.25, -.58); x.stroke(); }
+  else { const hi = x.createLinearGradient(0, -.85, 0, -.1); hi.addColorStop(0, '#ffffffe6'); hi.addColorStop(1, '#ffffff22'); oval(x, k === 3 ? .25 : -.1, -.52, .42, .24, hi, -.2); }
+  x.restore();
+  if (k < BURNT) mien(x, k, face);
   x.restore();
 }
+// 小さな点目とほっぺ。種類ごとに口もとが違う  face: 0ふつう 1びっくり 2まばたき
+function mien(x, k, face) {
+  const y = [0, .06, .04, .12, .1, .2][k], d = k === 5 ? .3 : .27, ink = '#3a1428';
+  x.strokeStyle = ink; x.lineWidth = .085;
+  for (const s of [-1, 1]) {
+    oval(x, s * (d + .17), y + .18, .12, .075, '#ff5f7faa');
+    if (face === 2 || (k === 2 && !face)) { x.beginPath(); x.arc(s * d, y + .03, .1, Math.PI, TAU); x.stroke(); }
+    else { oval(x, s * d, y, face ? .11 : .085, face ? .14 : .115, ink); disc(x, s * d - .03, y - .05, .035, '#fff'); }
+  }
+  x.beginPath();
+  if (face === 1) { oval(x, 0, y + .22, .09, .12, '#8c1d3c'); return; }
+  if (k === 1 || k === 5) x.arc(0, y + .13, .1, .2, Math.PI - .2);
+  if (k === 2) { x.arc(0, y + .12, .13, 0, Math.PI); x.closePath(); x.fillStyle = '#8c1d3c'; x.fill(); return; }
+  if (k === 3) { x.moveTo(-.09, y + .19); x.lineTo(.09, y + .19); }
+  if (k === 4) { x.arc(-.07, y + .13, .07, 0, Math.PI); x.moveTo(.14, y + .13); x.arc(.07, y + .13, .07, 0, Math.PI); }
+  x.stroke();
+}
 const cache = new Map();
-function sprite(k, px) {
-  px = Math.max(4, Math.round(px)); const id = k * 10000 + px;
-  if (!cache.has(id)) { if (cache.size > 90) cache.clear(); const c = document.createElement('canvas'); c.width = c.height = px; sweet(c.getContext('2d'), k, px / 2, px / 2, px * .5); cache.set(id, c); }
+function sprite(k, px, face = 0) {
+  px = Math.max(4, Math.round(px)); const id = (k * 3 + face) * 10000 + px;
+  if (!cache.has(id)) { if (cache.size > 90) cache.clear(); const c = document.createElement('canvas'); c.width = c.height = px; sweet(c.getContext('2d'), k, px / 2, px / 2, px * .5, face); cache.set(id, c); }
   return cache.get(id);
 }
 
