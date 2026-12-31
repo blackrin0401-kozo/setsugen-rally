@@ -1,6 +1,7 @@
 """仙台の街データを作る。 Overture Maps(OpenStreetMapほか)と標高タイルから、ゲームが読む js/city-data.js を書き出す。
-使い方: python3 build_city.py <parquetとterrainのキャッシュ用フォルダ>   (pyarrow numpy pillow shapely scipy が必要)
-座標: 原点は仙台駅の西。x=東(m), z=南(m), y=上。整数は10cm単位。"""
+使い方: python3 build_city.py <parquetとterrainのキャッシュ用フォルダ> [広げる前の city-data.js]   (pyarrow numpy pillow shapely scipy が必要)
+座標: 原点は仙台駅の西。x=東(m), z=南(m), y=上。整数は10cm単位。
+広げる前のデータ(build_plateau.py にかける前のもの)を渡すと、その中の建物と点ものは番号も形も変えず、外側だけを足す。"""
 import time,sys,os,json,zlib,base64,math,random,collections,io,urllib.request
 import numpy as np,shapely,shapely.wkb as wkb
 from shapely.geometry import Polygon,LineString,Point,box,MultiPolygon
@@ -11,7 +12,7 @@ import pyarrow.parquet as pq
 D=sys.argv[1];OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','js','city-data.js')
 random.seed(1)
 LON,LAT=140.878,38.2605;KX=111320*math.cos(math.radians(LAT));KZ=111000
-X0,X1,Z0,Z1=-2400,2600,-1700,1700;TS=200;GR=20;PAD=100      # 遊べる範囲, タイル, 標高の格子
+X0,X1,Z0,Z1=-2500,2700,-1800,1800;TS=200;GR=20;PAD=100      # 遊べる範囲, タイル, 標高の格子
 P=lambda t:pq.read_table(f'{D}/{t}.parquet').to_pylist()
 nm=lambda n:(n or {}).get('primary') if n else None
 class Cells:                          # 大きな図形を100mのマスに分けて、近くだけを調べる
@@ -29,6 +30,11 @@ class Cells:                          # 大きな図形を100mのマスに分け
     def dist(s,p):i=s.t.nearest(p);return s.p[i].distance(p)
 tf=lambda g:shapely.transform(g,lambda a:np.c_[(a[:,0]-LON)*KX,-(a[:,1]-LAT)*KZ])
 def lonlat(x,z):return LON+x/KX,LAT-z/KZ
+def readcity(f):
+    t=open(f).read();import re;h=json.loads(re.search(r'export const head=(.*?);\n',t).group(1));a=np.frombuffer(zlib.decompress(base64.b64decode(re.search(r'data="(.*?)"',t).group(1))),'<i2')
+    return h,{k:a[o:o+n].tolist() for k,(o,n) in h['sec'].items()}
+OLD=readcity(sys.argv[2]) if len(sys.argv)>2 else None
+if OLD:assert 'real' not in OLD[0],'build_plateau.py にかける前のデータを渡してください'
 AREA=box(X0,Z0,X1,Z1);BIG=box(X0-PAD,Z0-PAD,X1+PAD,Z1+PAD)
 polys=lambda g:[p for p in (g.geoms if hasattr(g,'geoms') else [g]) if p.geom_type=='Polygon' and p.area>.3]
 def fix(g):return g if g.is_valid else shapely.make_valid(g)
@@ -261,6 +267,19 @@ for p,x,orig in raw:
     HB.append(dict(p=xy,t=t,h=ht,n=n,c=q.centroid,poly=q))
 print('buildings',len(HB),collections.Counter(b['t'] for b in HB),'verts',sum(len(b['p']) for b in HB))
 
+HO=[]
+if OLD:                             # 前からある建物はそのまま。地図から作り直した分は、前の範囲の外だけ使う
+    a=OLD[1]['B'];i=0;OA=box(*OLD[0]['b'])
+    while i<len(a):
+        n,t,ht=a[i:i+3];i+=3;xy=np.array(a[i:i+2*n]).reshape(-1,2).cumsum(0)/10;i+=2*n;q=Polygon(xy);k=len(HO)
+        if t!=9 and RC.hit(q) and not OA.buffer(-60).contains(q) and RC.near(q).intersection(q).area>.3*q.area:t=9;xy=xy[:3];ht=0;print('道に重なる端の建物を外す',k)
+        HO.append(dict(p=[tuple(v) for v in xy.tolist()],t=t,h=ht/10,n=OLD[0]['bn'].get(str(k),''),c=q.centroid,poly=q))
+    OT_=STRtree([b['poly'].buffer(0) for b in HO]);kp=[]
+    for b in HB:
+        x=sum(HO[j]['poly'].buffer(0).intersection(b['poly']).area for j in OT_.query(b['poly'],'intersects'))
+        if not OA.contains(b['c']) and x<.25*b['poly'].area:kp.append(b)
+    HB=kp;print('前からの建物',len(HO),'足した建物',len(HB))
+
 # ---------- 地面の色分け ----------
 grass=[];forest=[];park=[];lot=[];pitch=[]
 for x in P('land_use'):
@@ -297,7 +316,7 @@ print('poly verts',sum(len(r) for v in lay.values() for _,rs in v for r in rs))
 
 print('t',time.process_time())
 # ---------- 点もの ----------
-HC=Cells(hard);bT=STRtree([b['poly'] for b in HB])
+HC=Cells(hard);bT=STRtree([b['poly'].buffer(0) for b in HO+HB])
 def free(p,m=.8):return not len(bT.query(p.buffer(m),predicate='intersects'))
 pts=collections.defaultdict(list)
 for x in P('land'):
@@ -339,6 +358,10 @@ for x in infra:
         if g.geom_type!='Point' or not AREA.contains(g):continue
         if x['class']=='traffic_signals':sig.append((g.x,g.y))
         elif free(g,.5) and not RC.hit(g):pts[x['class']].append((g.x,g.y))
+if OLD:                             # 木やベンチも、前の範囲の中は前のまま
+    for k in set(pts)|{k[2:] for k in OLD[1] if k.startswith('p_')}:
+        v=OLD[1].get('p_'+k,[]);v=[(v[i]/10,v[i+1]/10) for i in range(0,len(v),2)]
+        pts[k]=[w for w in v if OA.buffer(-8).contains(Point(w)) or not RC.hit(Point(w))]+[w for w in pts[k] if not OA.contains(Point(w))]
 print({k:len(v) for k,v in pts.items()},'signals',len(sig))
 # 信号: 近い交差点をひとまとめに
 A=adj();big_=[i for i in A if len(A[i])>=3 and min(edges[k]['c'] for k in A[i])<=4]
@@ -370,9 +393,10 @@ def delta(a2):                       # 行ごとの差分にすると圧縮が�
     a2=np.round(a2*100).astype(int);return np.diff(a2,axis=1,prepend=0).reshape(-1)
 put('H',delta(H));put('W',delta(np.clip(WL,-50,300)))
 NTX=(X1-X0)//TS;order=sorted(HB,key=lambda b:(int((b['c'].y-Z0)//TS)*NTX+int((b['c'].x-X0)//TS)))
-o=[];names={}
+order=HO+order;o=[];names=dict(OLD[0]['bn']) if OLD else {}
 for i,b in enumerate(order):
-    if b['n'] and b['h']>40 or any(k in b['n'] for k in('県庁','瑞鳳殿','駅')):names[i]=b['n']
+    if i<len(HO):pass
+    elif b['n'] and b['h']>40 or any(k in b['n'] for k in('県庁','瑞鳳殿','駅')):names[i]=b['n']
     o+=[len(b['p']),b['t'],q(b['h'])];lx=lz=0
     for x,z in b['p']:X,Z_=q(x),q(z);o+=[X-lx,Z_-lz] if lx or lz else [X,Z_];lx,lz=X,Z_
 put('B',o)
@@ -406,18 +430,18 @@ def lines(L_):
             c=list(r.simplify(.4).coords);o.append(len(c));o+=[q(w) for p in c for w in p]
     return o
 put('A',lines([shapely.line_merge(shapely.union_all([g for g,_ in arc]))]));put('T',lines([shapely.line_merge(shapely.union_all([g for g,_ in rails]))]))
-head=dict(b=[X0,Z0,X1,Z1],ts=TS,gr=GR,pad=PAD,nx=nx,nz=nz,sec=sec,rn=RN,bn=names)
+head=dict(b=[X0,Z0,X1,Z1],ts=TS,gr=GR,pad=PAD,nx=nx,nz=nz,n0=len(HO) or len(HB),sec=sec,rn=RN,bn=names)
 z=zlib.compress(bytes(blob),9);txt=base64.b64encode(z).decode()
 open(OUT,'w').write('// 自動生成: tools/build_city.py  地図 © OpenStreetMap contributors, Overture Maps Foundation (ODbL) / 建物の一部 Microsoft ほか / 標高 Terrain Tiles (AWS)\nexport const head='+json.dumps(head,ensure_ascii=False,separators=(',',':'))+';\nexport const data="'+txt+'";\n')
 print('out',os.path.getsize(OUT),'raw',len(blob),{k:v[1]*2 for k,v in sec.items()},'edges',len(edges),'nodes',len(used),'bridges',sum(e['br'] for e in edges))
 # 確認用の絵
 from PIL import Image,ImageDraw
-im=Image.new('RGB',(2500,1700),'#b9b6ae');d=ImageDraw.Draw(im);K=lambda c:[((x-X0)/2,(z-Z0)/2) for x,z in c]
+im=Image.new('RGB',((X1-X0)//2,(Z1-Z0)//2),'#b9b6ae');d=ImageDraw.Draw(im);K=lambda c:[((x-X0)/2,(z-Z0)/2) for x,z in c]
 col=['#555','#ddd','#e8c9a0','#4a8ab0','#c9a66b','#3c6b35','#7da35a','#8a8a8a']
 for v in lay.values():
     for k,rs in v:
         d.polygon(K(rs[0]),fill=col[k])
-for b in HB:d.polygon(K(b['p']),fill=['#a56','#c96','#69c','#3ad','#c4c','#777','#cc6','#f22','#0f0'][b['t']])
+for b in HO+HB:d.polygon(K(b['p']),fill=['#a56','#c96','#69c','#3ad','#c4c','#777','#cc6','#f22','#0f0','#000'][b['t']])
 for e in edges:
     if e['br']:d.line(K(e['g'].coords),fill='#f0f',width=5)
 for g,_ in rails:d.line(K(g.coords),fill='#000',width=2)

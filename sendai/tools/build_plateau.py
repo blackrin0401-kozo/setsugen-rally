@@ -1,5 +1,6 @@
 """国土交通省 PLATEAU「3D都市モデル 仙台市(2024年度)」から、建物を実物の形にする。build_city.py のあとに1回だけ動かす。
-使い方: python3 build_plateau.py <3D Tiles(b3dm)のフォルダー> <元の city-data.js>
+使い方: python3 build_plateau.py <3D Tiles(b3dm)のフォルダー> <元の city-data.js> [広げる前の完成した city-data.js]
+    3つ目を渡すと、後ろに足した建物の番号も前と同じにそろえる(看板や店の並びが変わらない)
  1. 建物の輪郭と高さを実測に差し替える (番号は変えない。地図にない建物は後ろに足す)
  2. 中心部(LOD2)は立体の形を a/real.bin に、壁と屋根の写真を正面向きに直して a/real_*.webp に詰める
  3. 壁ごとに写真から 壁の色・窓の色・階の高さ・窓の間隔 を読み取る (近くで見るときの描き直しに使う)
@@ -12,7 +13,7 @@ from PIL import Image
 from concurrent.futures import ProcessPoolExecutor
 Image.MAX_IMAGE_PIXELS=None
 KX=111320*math.cos(math.radians(38.2605));DX,DZ=.63,.23          # 地図とのずれ(中央値)
-OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..');AREA=(-2400,-1700,2600,1700)
+OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..');AREA=(-2500,-1800,2700,1800)
 PPM,RPM,AT=3.4,2.45,4096                                           # 写真の細かさ(画素/m) 壁, 屋根 / 1枚の大きさ
 KEEP={14407,14424,13424,14394,14397,15258,11618}                  # 駅まわりなど、手で作った建物
 
@@ -194,6 +195,22 @@ if __name__=='__main__':
         else:cnt['地図のまま']+=1
     B+=add
     for j in dead:names.pop(str(j),None);B[j]=[B[j][0][:3],9,0]
+    if len(sys.argv)>3:
+        N0=head['n0'];t=open(sys.argv[3]).read();h=json.loads(re.search(r'export const head=(.*?);\n',t).group(1));a=np.frombuffer(zlib.decompress(base64.b64decode(re.search(r'data="(.*?)"',t).group(1))),'<i2')[h['sec']['B'][0]:][:h['sec']['B'][1]].tolist();PB=[];i=0
+        while i<len(a):n,ty,ht=a[i:i+3];i+=3;PB.append((np.array(a[i:i+2*n]).reshape(-1,2).cumsum(0)/10,ty));i+=2*n
+        pk=list(range(N0,len(PB)));PT=STRtree([Polygon(PB[k][0]).centroid for k in pk]);mp={j:j for j in range(N0)};tk=set()
+        for j in range(N0,len(B)):
+            q=[pk[k] for k in PT.query(Polygon(B[j][0]).centroid.buffer(.6),'intersects')];q=[k for k in q if k not in tk]
+            if q:mp[j]=q[0];tk.add(q[0])
+        n=len(PB)
+        for j in range(N0,len(B)):
+            if j not in mp:mp[j]=n;n+=1
+        z=[None]*n
+        for j,b in enumerate(B):z[mp[j]]=b
+        B=[b or [np.array([[0,0],[1,0],[0,1.]]),9,0] for b in z];dead={mp[j] for j in dead}|{j for j,b in enumerate(z) if b is None};names={str(mp[int(k)]):v for k,v in names.items()}
+        for r in S:
+            if r.get('idx') is not None:r['idx']=mp[r['idx']]
+        print('番号を引き継いだ足した建物',len(tk),'/',len(PB)-N0)
     print(dict(cnt),'合計',len(B)-len(dead))
     # ---- 立体と写真 ----
     want=collections.defaultdict(dict);near=collections.defaultdict(dict)

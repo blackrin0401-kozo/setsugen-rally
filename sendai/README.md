@@ -30,3 +30,6 @@
 - 地図を作り直すとき `python3 tools/build_city.py <作業フォルダ>`
 
 データと書体のライセンスは `LICENSES.txt`。
+
+## 街の範囲を変えるとき
+`tools/build_city.py` と `tools/build_plateau.py` の範囲（今は東西5.2km・南北3.6km、`X0,X1,Z0,Z1` と `AREA`。200mで割り切れる大きさにする）を変え、build_city.py には PLATEAU をかける前の `city-data.js`、build_plateau.py の3つ目には広げる前の完成品を渡す。今までの建物は番号も形も変わらず、外側だけが足される。
