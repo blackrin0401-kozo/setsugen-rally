@@ -1,7 +1,7 @@
 // 素材とシェーダー (物理ベース)。環境の映り込みは街を撮った立方体画像 uEnv、質感は uTC(色)/uTN(法線と粗さ)の重ね画像。
 // ぜんぶ同じ「夜の灯りの地図」(uLM)を読むので、街灯の下を通る人や車もちゃんと照らされる
 import {T,rng} from './util.js';
-export const U={uTime:{value:0},uNight:{value:0},uWet:{value:0},uSnow:{value:0},uLM:{value:null},uLMb:{value:new T.Vector4},uNoise:{value:null},uSky:{value:new T.Color},uHor:{value:new T.Color},uSun:{value:new T.Vector3},uSunC:{value:new T.Color},uLit:{value:0},uPag:{value:0},uSigns:{value:null},uEnv:{value:null},uTC:{value:null},uTN:{value:null},uFr:{value:0},uFog:{value:new T.Vector4(.0006,45,0,0)},uSoft:{value:1},uEnvK:{value:1},uLp:{value:Array.from({length:14},()=>new T.Vector4)},uLc:{value:Array.from({length:14},()=>new T.Vector4)},uLd:{value:Array.from({length:14},()=>new T.Vector3)}};
+export const U={uTime:{value:0},uNight:{value:0},uWet:{value:0},uSnow:{value:0},uLM:{value:null},uLMb:{value:new T.Vector4},uHT:{value:null},uHb:{value:new T.Vector4},uNoise:{value:null},uSky:{value:new T.Color},uHor:{value:new T.Color},uSun:{value:new T.Vector3},uSunC:{value:new T.Color},uLit:{value:0},uPag:{value:0},uSigns:{value:null},uEnv:{value:null},uTC:{value:null},uTN:{value:null},uFr:{value:0},uFog:{value:new T.Vector4(.0006,45,0,0)},uSoft:{value:1},uEnvK:{value:1},uLp:{value:Array.from({length:14},()=>new T.Vector4)},uLc:{value:Array.from({length:14},()=>new T.Vector4)},uLd:{value:Array.from({length:14},()=>new T.Vector3)}};
 {const N=256,d=new Uint8Array(N*N*4),r=rng(5),o=[];for(let k=0;k<4;k++){const g=[8,16,32,64][k],a=Array.from({length:g*g},r);o.push([g,a])}
  const s=(g,a,x,y)=>{const i=x|0,j=y|0,f=x-i,h=y-j,u=f*f*(3-2*f),v=h*h*(3-2*h),q=(x,y)=>a[(y%g)*g+x%g];return(q(i,j)*(1-u)+q(i+1,j)*u)*(1-v)+(q(i,j+1)*(1-u)+q(i+1,j+1)*u)*v};
  for(let y=0;y<N;y++)for(let x=0;x<N;x++){let n=0,w=.5;for(const[g,a]of o){n+=s(g,a,x/N*g,y/N*g)*w;w*=.55}const i=(y*N+x)*4;d[i]=n*230;d[i+1]=r()*255;d[i+2]=s(o[2][0],o[2][1],x/N*32,y/N*32)*255;d[i+3]=255}
@@ -15,7 +15,7 @@ export const FOGF=`vec3 fogc(vec3 d){float y=clamp(d.y,0.,1.);vec3 c=mix(uHor,uS
 float foga(vec3 w,vec3 e){vec3 d=w-e;float l=length(d),H=70.,y0=e.y-uFog.y,dy=d.y;float k=abs(dy)<.5?exp(-max(y0,0.)/H):(exp(-max(y0,0.)/H)-exp(-max(y0+dy,0.)/H))*H/dy;return 1.-exp(-l*uFog.x*clamp(k,.12,1.));}`;
 const HEAD=`
 ${GOUT}
-uniform float uTime,uNight,uWet,uSnow,uLit,uPag,uFr,uSoft,uEnvK;uniform sampler2D uLM,uNoise,uSigns;uniform vec4 uLMb,uFog;uniform vec3 uSky,uHor,uSun,uSunC;uniform samplerCube uEnv;uniform highp sampler2DArray uTC,uTN;
+uniform float uTime,uNight,uWet,uSnow,uLit,uPag,uFr,uSoft,uEnvK;uniform sampler2D uLM,uNoise,uSigns,uHT;uniform vec4 uLMb,uFog,uHb;uniform vec3 uSky,uHor,uSun,uSunC;uniform samplerCube uEnv;uniform highp sampler2DArray uTC,uTN;
 uniform vec4 uLp[${LN}];uniform vec4 uLc[${LN}];uniform vec3 uLd[${LN}];
 varying vec3 vW;varying vec3 vWN;
 float gSh=1.,gAO=1.,gCC=1.,gFl=0.;
@@ -209,7 +209,7 @@ const ARCH={vdecl:'attribute vec4 ak;attribute vec2 au;flat varying vec4 vA;vary
  else if(kd<10.5){vec2 q=u/vec2(.24*vA.y,.38);float sh=floor(q.y),gp=h21(vec2(floor(q.x/5.),sh)+vA.x);vec2 id=vec2(floor(q.x),sh),f=fract(q);float r=h21(id+vA.x*3.),ht=.55+.32*gp;float gk=fract(gp*17.3);vec3 pc=gk<.24?vec3(.62,.10,.08):gk<.42?vec3(.80,.62,.30):gk<.58?vec3(.86,.82,.72):gk<.72?vec3(.22,.42,.22):gk<.84?vec3(.34,.20,.13):gk<.93?vec3(.16,.24,.42):vec3(.80,.48,.55);pc*=.75+.35*fract(gp*13.);float in_=step(.08,f.y)*step(f.y,.08+ht)*step(abs(f.x-.5),.44);vec3 b=mix(pc,vec3(.90,.87,.80),step(.35,f.y/ht)*step(f.y/ht,.72)*step(abs(f.x-.5),.34)*step(.35,fract(gp*7.)));b*=.86+.2*r;b=mix(b,vec3(.75,.12,.08),step(f.y,.05)*0.);c=mix(vec3(.16,.13,.11),b,in_);c=mix(c,vec3(.80,.78,.72),step(f.y,.055));c*=.72+.42*f.y;rough=.4;}
  else if(kd<11.5){vec2 q=u/vec2(1.2,.6),f=fract(q),w=fwidth(q)*.8+.004;float j=1.-bx(f,vec2(.01),vec2(.99),w);c*=1.-.25*j*(1.-clamp(max(w.x,w.y)*3.,0.,1.));float lx=abs(fract(u.x/vA.y)-.5)*vA.y,s=1.-smoothstep(.10,.10+fwidth(u.x)+.01,lx);emi+=s*vec3(1.,.95,.86)*vA.x;rough=.7;}
  else{emi+=c*vA.y;rough=.35;}
- diffuseColor.rgb=c;lm=.6*exp(-max(vW.y-46.,0.)*.12)+.15;`};
+ diffuseColor.rgb=c;lm=.6*exp(-max(vW.y-texture2D(uHT,(vW.xz-uHb.xy)/uHb.zw).r-3.,0.)*.12)+.15;`};
 export const arch=lit(L({side:T.DoubleSide}),'arch',ARCH);
 // 屋内用: 雨や雪を受けず、天井の照明で一様に明るい。ガラス屋根の通路(x>372)は昼は外の光にまかせる
 export const archIn=lit(L({side:T.DoubleSide}),'archIn',{...ARCH,d:`
