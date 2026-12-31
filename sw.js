@@ -2,5 +2,5 @@
 const V='setsugen-73becda8a2',FILES=["./", "./app.css", "./app.js", "./carkit.js", "./evo.js", "./f1.js", "./fonts.css", "./game.js", "./gtr.js", "./icon-180.png", "./icon-192.png", "./icon-512.png", "./impreza.js", "./index.html", "./m5.js", "./manifest.webmanifest", "./models.js", "./net.js", "./nord-data.js", "./nord.js", "./pro.js", "./race.js", "./shaders.js", "./shell.js", "./suz-data.js", "./suzuka.js", "./three.module.min.js", "./world.js"];
 self.addEventListener('install',e=>e.waitUntil(caches.open(V).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:'reload'}))))));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n.startsWith('setsugen-')&&n!==V).map(n=>caches.delete(n)))).then(()=>self.clients.claim())));
-self.addEventListener('fetch',e=>{const q=e.request;if(q.method!=='GET'||new URL(q.url).origin!==location.origin)return;
+self.addEventListener('fetch',e=>{const q=e.request;if(q.method!=='GET'||new URL(q.url).origin!==location.origin||q.url.startsWith(new URL('./sendai/',self.registration.scope).href))return;
  e.respondWith(caches.open(V).then(c=>c.match(q.mode==='navigate'?'./index.html':q,{ignoreSearch:true})).then(r=>r||fetch(q)))});
