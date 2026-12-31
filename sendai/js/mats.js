@@ -116,7 +116,7 @@ export const base=lit(L({polygonOffset:true,polygonOffsetFactor:2,polygonOffsetU
 export const pave=lit(L({polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:3}),'ground',GO);
 export const paint=lit(L({polygonOffset:true,polygonOffsetFactor:-1.5,polygonOffsetUnits:-6}),'paint',{d:'float w=texture2D(uNoise,vW.xz*.35).r,w2=texture2D(uNoise,vW.xz*1.7).b;vec3 a=tex(0.,vW.xz*.25).rgb,tn=texN(0.,vW.xz*.25);if(w*.6+w2*.5<.33)discard;diffuseColor.rgb*=(.62+.4*texture2D(uNoise,vW.xz*.05).r)*(.75+a.g*1.6);rough=.62;Nw=normalize(vec3(tn.x*.6,1.,tn.y*.6));if(uWet>.01){diffuseColor.rgb*=1.-.25*uWet;rough=mix(rough,.22,uWet);Nw=normalize(mix(Nw,vec3(0.,1.,0.),uWet*.6));}'});
 // 建物: bi = 種類, 乱数, 高さ, 店 / bu = 壁の横位置と高さ(m)
-export const wall=lit(L(),'wall',{vdecl:'attribute vec4 bi;attribute vec2 bu;flat varying vec4 vB;varying vec2 vU;',vert:'vB=bi;vU=bu;',decl:'flat varying vec4 vB;varying vec2 vU;',d:`
+const WALLD=`
  float ty=floor(vB.x+.5),sd=vB.y,H=vB.z;vec3 c=diffuseColor.rgb;vec2 u=vU;float dn=texture2D(uNoise,vec2(u.x*.021+sd*7.,u.y*.03)).r,ds=distance(vW,cameraPosition),fd=1.-smoothstep(25.,110.,ds);
  if(Ng.y>.35){ // 屋根
   if(ty<.5||ty>6.5&&ty<7.5){vec2 q=vec2(u.x/.27,u.y/.30);vec2 f=fract(q);float a=sin(f.x*6.283);c*=.7+.45*smoothstep(0.,.25,f.y)*(.85+.3*h21(floor(q)));vec3 T=normalize(cross(vec3(0.,1.,0.),Ng)+1e-5);Nw=normalize(Ng+T*cos(f.x*6.283)*.45*fd-cross(Ng,T)*(f.y<.12?.6:0.)*fd);rough=.42;}
@@ -176,7 +176,24 @@ export const wall=lit(L(),'wall',{vdecl:'attribute vec4 bi;attribute vec2 bu;fla
   if(uWet>.01){c*=1.-.2*uWet*(1.-win);rough=mix(rough,rough*.7,uWet);}
  }
  metal=max(metal,gFl*.22);if(gFl>.01)c=mix(c,vec3(.55,.62,.64),gFl*.22/max(.3,1.));
- diffuseColor.rgb=c;`});
+ diffuseColor.rgb=c;`;
+export const wall=lit(L(),'wall',{vdecl:'attribute vec4 bi;attribute vec2 bu;flat varying vec4 vB;varying vec2 vU;',vert:'vB=bi;vU=bu;',decl:'flat varying vec4 vB;varying vec2 vU;',d:WALLD});
+// 実物の建物: 形は実測、遠くは写真、近くは写真から読んだ 壁の色・階の高さ・窓の間隔 で描き直す
+// bi = 様式(0窓なし 1窓 2横長の窓 3ガラス 4縦長の窓 -1屋根), 乱数, 高さ, 店 / rk = 窓間隔,位相,階高,位相 / rv = 写真の位置 / rd = 窓の色, 隠れた面
+const REALD=(()=>{let s=WALLD;const r=(a,b)=>{if(!s.includes(a))throw Error('real: '+a);s=s.replace(a,()=>b)};
+ r('float ty=floor(vB.x+.5),sd=vB.y,H=vB.z;','float st=floor(vB.x+.5),ty=st>1.5&&st<2.5?2.:st>2.5&&st<3.5?3.:4.,sd=vB.y,H=vB.z,pres=1.;vec3 ph=texture2D(uReal,vR).rgb;const vec3 LW=vec3(.3,.59,.11);');
+ r('if(Ng.y>.35){','if(st<-.5){c=ph*(.8+.4*texture2D(uNoise,vW.xz*.35).r)*mix(1.,.75+.5*texture2D(uNoise,vW.xz*2.1).r,fd);rough=.88;Nw=Ng;float pd=smoothstep(.55,.7,texture2D(uNoise,vW.xz*.08).r)*uWet*step(.9,Ng.y);rough=mix(rough,.1,pd);c*=1.-.35*uWet;}else if(Ng.y>.35){');
+ r('fw*=.88+.3*fract(sd*13.7);','fh=vP.z;fw=vP.x;');
+ r('vec2 q=vec2(u.x/fw+sd*3.,u.y/fh)','vec2 q=vec2(u.x/fw-vP.y,u.y/fh-vP.w)');
+ r('float avc=',`W=st<.5||st<1.5?vec4(.2,.25,.8,.78):st<2.5?vec4(-.1,.3,1.1,.8):st<3.5?W:vec4(.24,-.1,.76,1.1);if(fw>4.2&&st<1.5)W.xz=vec2(.12,.88);
+  {vec2 o=(vec2(.5)-f)*vec2(fw,fh)*uRp;float lc=dot(textureLod(uReal,(floor((vR+vec2(o.x,-o.y))*2048.)+.5)/2048.,1.).rgb,LW),lw=dot(c,LW),ld=dot(vD.rgb,LW),th=mix(lw,ld,.36);pres=st<.5?0.:st>2.5&&st<3.5?1.:1.-smoothstep(th*.94,th*1.08,lc);pres=mix(pres,step(.5,pres),1.-blur);pres*=1.-vD.a;
+   c*=mix(1.,clamp(dot(textureLod(uReal,vR,2.5).rgb,LW)/max(lw,.02),.7,1.25),.55);}
+  float avc=pres*`);
+ r('win=bx(f,W.xy,W.zw,w)*(1.-top);','win=pres*bx(f,W.xy,W.zw,w)*(1.-top);');
+ r('float av=ty>2.5&&ty<3.5?.9:','float av=ty>2.5&&ty<3.5?.9*pres:');
+ r('metal=max(metal,gFl*.22);','if(st>-.5){float fr_=smoothstep(45.,190.,ds)*(1.-vB.w*step(u.y,3.7))*.92;c=mix(c,ph,fr_);rough=mix(rough,mix(.75,.3,gFl),fr_);gFl*=1.-.55*fr_;}metal=max(metal,gFl*.22);');
+ return s})();
+export const real=tex=>{const m=L();m.u={uReal:{value:tex},uRp:{value:3.4/4096}};return lit(m,'real',{vdecl:'attribute vec4 bi;attribute vec2 bu;attribute vec4 rk;attribute vec2 rv;attribute vec4 rd;flat varying vec4 vB;varying vec2 vU;flat varying vec4 vP;varying vec2 vR;flat varying vec4 vD;',vert:'vB=bi;vU=bu;vP=rk;vR=rv;vD=rd;',decl:'uniform sampler2D uReal;uniform float uRp;flat varying vec4 vB;varying vec2 vU;flat varying vec4 vP;varying vec2 vR;flat varying vec4 vD;',d:REALD})};
 // 手で組んだ建築用: ak = 質感の層, 1枚の大きさ(m), 粗さ, 種類(0面 1ガラス壁 2発光 3金属 4半透明ふうの屋根 5時計などの白い面) / au = 面の上の位置(m)
 const ARCH={vdecl:'attribute vec4 ak;attribute vec2 au;flat varying vec4 vA;varying vec2 vU;',vert:'vA=ak;vU=au;',decl:'flat varying vec4 vA;varying vec2 vU;',d:`
  float kd=floor(vA.w+.5);vec3 c=diffuseColor.rgb;vec2 u=vU;float ds=distance(vW,cameraPosition),fd=1.-smoothstep(25.,120.,ds);vec3 T=abs(Ng.y)>.9?vec3(1.,0.,0.):normalize(vec3(-Ng.z,0.,Ng.x)),B=abs(Ng.y)>.9?vec3(0.,0.,1.):-normalize(cross(T,Ng));rough=vA.z;

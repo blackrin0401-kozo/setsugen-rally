@@ -3,6 +3,7 @@
 import {T,Geo,clamp,mix,hex,rng} from './util.js';
 import * as M from './mats.js';
 import * as K from './sendai.js';
+import * as RL from './real.js';
 import {Atlas,board,ZEN,DELA,YUJI} from './atlas.js';
 import {frame,lb} from './eki.js';
 const C=hex,PLN=[-1,1,.5,0],MT=[-1,1,.3,3],PAVE=[1,.6,.62,6],SLT=v=>[0,v,.55,7],ROCK=v=>[0,v,.9,8],LITE=k=>[-1,k,.4,12],NEON=k=>[-1,k,.3,2],GL=K.GL;
@@ -32,16 +33,17 @@ function box2(f,u,v0,v1,y0,y1,uv,night=.8,day=.5,t=.22){const a=f(u-t/2-.012,-v1
 const CLAD=[[0xe8e4da,[8,1.1,.45,0]],[0xb7a48c,[8,1.2,.5,0]],[0x7b4a3a,[8,1.0,.5,0]],[0xd6d8d6,[6,3.2,.45,0]],[0x4b4f52,[1,1.2,.35,6]],[0xd9c6a4,[7,3,.7,0]],[0x9fa7aa,[6,2.6,.45,0]],[0x2c2e33,[1,.9,.25,6]],[0xc9b49a,[8,1.3,.5,0]],[0xf0ede4,[7,3,.7,0]],[0x8a5b46,[8,1.0,.5,0]],[0x70767a,[8,1.2,.4,0]]];
 let nb=0;
 function face(b,a,c,l,e,main,gh){const R=rng(b.i*17+(l*13|0)),dx=(c[1]-a[1])/l,dz=-(c[0]-a[0])/l,f=frame(c[0]+dx*.0,c[1]+dz*.0,-dx,-dz),y0=Math.min(gh(...a),gh(...c)),g0=(gh(...f(l/2,-1.2)))+.16,top=b.g+b.h,H=top-g0;if(H<4)return;nb++;
- const s=b.i%CLAD.length,[cc,ck]=CLAD[s],col=C(cc),gf=Math.min(3.7,H-.4),nf=Math.max(0,Math.round((H-gf-.9)/3.25)),fh=nf?(H-gf-.9)/nf:0,v=-.16;
+ const s=b.i%CLAD.length,[cc,ck]=CLAD[s],col=C(cc),gf=Math.min(3.7,H-.4),nf=Math.max(0,Math.round((H-gf-.9)/3.25)),fh=nf?(H-gf-.9)/nf:0,rl=RL.ids.has(b.i),v=rl?-.42:-.16;   // rl: 2階から上は実物の壁を見せる
+ if(rl){for(const u of[0,l])K.wall(f(u,v),f(u,.3),y0-.6,g0+gf,C(0x3a3836),[1,.8,.4,6],0,g0),K.wall(f(u,.3),f(u,v),y0-.6,g0+gf,C(0x3a3836),[1,.8,.4,6],0,g0);lb(f,0,v,l,.3,g0+gf-.02,g0+gf+.1,C(0x4a4a48))}
  // 上の階: 壁の地に、柱と窓の帯
- if(nf){K.wall(f(0,v),f(l,v),g0+gf-.05,top+.15,col,ck,0,g0);for(const u of[0,l])K.wall(f(u,v),f(u,.1),g0-.6,top+.15,col,ck,0,g0);
+ if(nf&&!rl){K.wall(f(0,v),f(l,v),g0+gf-.05,top+.15,col,ck,0,g0);for(const u of[0,l])K.wall(f(u,v),f(u,.1),g0-.6,top+.15,col,ck,0,g0);
   const st=(b.i>>1)%5,bw=st===2?1.5:st===3?3.4:2.3,n=Math.max(1,Math.floor((l-.7)/bw)),w=(l-.7)/n;for(let k=0;k<nf;k++){const ya=g0+gf+k*fh,wy0=ya+(st===3?.35:.95),wy1=ya+fh-(st===3?.25:.55);const blank=main&&R()<.16;if(blank){// 1階分の横長看板
     const uv=fcell(R()*FN.length|0);lb(f,.3,v-.16,l-.3,v,ya+.35,ya+.35+Math.min(1.7,fh*.55),C(0x222222));const ww=Math.min(l-.7,9.5);quadF(f,(l-ww)/2,(l+ww)/2,v-.17,ya+.42,ya+.28+Math.min(1.7,fh*.55),uv,.5,.8);continue}
    for(let i=0;i<n;i++){const u0=.35+i*w+.18,u1=.35+(i+1)*w-.18;if(st===4&&(i+k)%4===3)continue;K.wall(f(u0,v-.02),f(u1,v-.02),wy0,wy1,C(st===1?0x6f8a90:0x9fb0b4),GL(b.i%50+k*7+i,w),0,ya);lb(f,u0-.04,v-.09,u1+.04,v,wy0-.08,wy0,C(0xb9bdbd),MT);if(w>2)lb(f,(u0+u1)/2-.025,v-.06,(u0+u1)/2+.025,v,wy0,wy1,C(0x555b5e),MT)}
    if(st===0||st===3)lb(f,.0,v-.2,l,v,ya-.12,ya+.1,col,ck);
    if(st===2)for(let i=0;i<=n;i++)lb(f,.35+i*w-.09,v-.24,.35+i*w+.09,v,ya,ya+fh,col,ck);
    if(R()<.35){const u=.6+R()*(l-2);lb(f,u,v-.5,u+.85,v-.1,ya+.1,ya+.75,C(0xd5d6d2))}}}
- lb(f,-.06,v-.14,l+.06,.25,top+.0,top+.5,col,ck);
+ if(!rl)lb(f,-.06,v-.14,l+.06,.25,top+.0,top+.5,col,ck);
  // 1階: 入口ホール(店の案内板とエレベーター) + 店
  const hallR=(b.i&1)===1,hw=l>5.4&&nf>1?1.9:0,hu=hallR?l-hw-.25:.25;K.wall(f(0,v),f(l,v),y0-.7,g0+gf,C(0x3a3836),[1,.8,.4,6],0,g0);
  if(hw){lb(f,hu-.12,v-.1,hu,v+.02,g0-.1,g0+2.9,C(0xb8bcbc),MT);lb(f,hu+hw,v-.1,hu+hw+.12,v+.02,g0-.1,g0+2.9,C(0xb8bcbc),MT);K.wall(f(hu,v-.03),f(hu+hw,v-.03),g0,g0+2.55,C(0xe9e2d2),LITE(.42),0,g0);K.wall(f(hu+.15,v-.05),f(hu+1.0,v-.05),g0,g0+2.1,C(0x9a9d9e),MT);lb(f,hu+.56,v-.06,hu+.585,v-.04,g0,g0+2.1,C(0x333638));lb(f,hu+.3,v-.07,hu+.85,v-.05,g0+2.2,g0+2.36,C(0xff7a2a),LITE(1.4));

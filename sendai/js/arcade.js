@@ -4,6 +4,7 @@
 import {T,Geo,clamp,mix,hex,rng} from './util.js';
 import * as M from './mats.js';
 import * as K from './sendai.js';
+import * as RL from './real.js';
 import {Atlas,board,ZEN,DELA,YUJI} from './atlas.js';
 import {frame,lb} from './eki.js';
 import {mine,key,nearP} from './koku.js';
@@ -27,11 +28,11 @@ const smallUV=i=>{const[n,b,f]=NM[i];return at.add('m'+i,190,190,(g,w,h)=>{g.fil
 const sale=i=>at.add('sale'+i%6,120,330,board(['大売出し','夏物処分','新入荷','三割引','創業祭','営業中'][i%6],{b:['#d5121c','#ffe23a','#1b5fae','#d5121c','#7a1f8a','#1f7a4a'][i%6],f:i%6===1?'#d5121c':'#fff',vert:1,font:DELA,wt:400}));
 
 // ---------- 店の正面 ----------
-function face(b,a,c,l,S,gh,i0){const dx=(c[1]-a[1])/l,dz=-(c[0]-a[0])/l,f=frame(c[0],c[1],-dx,-dz),g=gh(...f(l/2,-1.5))+.12,top=Math.min(b.g+b.h,g+S.ev+.5),H=top-g;if(H<3.6)return;const R=rng(b.i*13+(l*7|0)),v=-.14;
+function face(b,a,c,l,S,gh,i0){const dx=(c[1]-a[1])/l,dz=-(c[0]-a[0])/l,f=frame(c[0],c[1],-dx,-dz),g=gh(...f(l/2,-1.5))+.12,top=Math.min(b.g+b.h,g+S.ev+.5),H=top-g;if(H<3.6)return;const R=rng(b.i*13+(l*7|0)),rl=RL.ids.has(b.i),v=rl?-.42:-.14;
  const wc=C([0xe9e4d8,0xd8cbb6,0xf1efe9,0xb9a48c,0xcfd2d0,0xa06a52,0xe0d2c4][b.i%7]),k=[STN(1.2),[8,1.1,.45,0],PLN,[8,1.2,.5,0],[6,3,.45,0],[8,1,.5,0],STN(.9)][b.i%7];
- K.wall(f(0,v),f(l,v),g-.6,top,wc,k,0,g);
+ K.wall(f(0,v),f(l,v),g-.6,rl?g+4.4:top,wc,k,0,g);if(rl){lb(f,0,v+.01,l,.3,g+4.3,g+4.42,C(0xc9c6be));for(const u of[0,l])K.wall(f(u,v),f(u,.3),g-.6,g+4.4,wc,k,0,g),K.wall(f(u,.3),f(u,v),g-.6,g+4.4,wc,k,0,g)}
  // 2階から上: 大きな窓、布、文字の看板
- const nf=Math.max(0,Math.floor((H-4.7)/2.9)),n=Math.max(1,Math.round(l/3.2)),w=l/n;for(let q=0;q<nf;q++){const y=g+4.9+q*((H-4.9)/nf),h=(H-4.9)/nf;for(let i=0;i<n;i++){const u0=i*w+.3,u1=(i+1)*w-.3;if(R()<.14){const t=(i0+i*3+q*5)%NM.length;quad(f,u0,u1,v-.05,y+.5,y+.5+Math.min(h-.8,(u1-u0)*.42),nameUV(t),.45,.7);continue}K.wall(f(u0,v-.03),f(u1,v-.03),y+.35,y+h-.35,C(0x9fb0b2),GLZ(b.i%50+i+q*7,1.6),0,y);lb(f,u0-.05,v-.1,u1+.05,v,y+.25,y+.35,C(0xe3e1da));lb(f,(u0+u1)/2-.03,v-.07,(u0+u1)/2+.03,v,y+.35,y+h-.35,C(0x6b6f70))}}
+ const nf=rl?0:Math.max(0,Math.floor((H-4.7)/2.9)),n=Math.max(1,Math.round(l/3.2)),w=l/n;for(let q=0;q<nf;q++){const y=g+4.9+q*((H-4.9)/nf),h=(H-4.9)/nf;for(let i=0;i<n;i++){const u0=i*w+.3,u1=(i+1)*w-.3;if(R()<.14){const t=(i0+i*3+q*5)%NM.length;quad(f,u0,u1,v-.05,y+.5,y+.5+Math.min(h-.8,(u1-u0)*.42),nameUV(t),.45,.7);continue}K.wall(f(u0,v-.03),f(u1,v-.03),y+.35,y+h-.35,C(0x9fb0b2),GLZ(b.i%50+i+q*7,1.6),0,y);lb(f,u0-.05,v-.1,u1+.05,v,y+.25,y+.35,C(0xe3e1da));lb(f,(u0+u1)/2-.03,v-.07,(u0+u1)/2+.03,v,y+.35,y+h-.35,C(0x6b6f70))}}
  // 1階の店
  const ns=Math.max(1,Math.round(l/6.4));for(let i=0;i<ns;i++){const u0=l*i/ns+.12,u1=l*(i+1)/ns-.12,w=u1-u0,t=(cnt++*7)%NM.length,ty=NM[t][3],W=(a_,b_,p,q,c_,k_,d=.03)=>K.wall(f(a_,v-d),f(b_,v-d),g+p,g+q,c_,k_,a_,g);if(w<1.4)continue;
   lb(f,u0-.12,v-.22,u0+.06,v,g,g+3.55,C(0xe8e6df));W(u0,u1,3.0,3.2,C(0xffffff),LITE(1.25),.02);

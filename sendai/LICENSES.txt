@@ -27,6 +27,11 @@ THE SOFTWARE.
 The derived map database in js/city-data.js is made available under the Open Database License (ODbL) 1.0: https://opendatacommons.org/licenses/odbl/1-0/
 It can be rebuilt with tools/build_city.py.
 
+建物の形・高さ・写真 / Buildings
+出典: 国土交通省 PLATEAU「3D都市モデル（Project PLATEAU）仙台市（2024年度）」 https://www.geospatial.jp/ckan/dataset/plateau-04100-sendai-shi-2024
+利用条件 / Terms: https://www.mlit.go.jp/plateau/site-policy/
+加工: 輪郭の簡略化、道路と重なる部分の切り取り、写真の正面化・色の補正・詰め直し (tools/build_plateau.py)。 a/real.bin, a/real_*.webp, js/city-data.js の建物が該当します。国土交通省が作成したものではありません。
+
 標高 / Elevation
 Terrain Tiles (https://registry.opendata.aws/terrain-tiles/), including data by the Geospatial Information Authority of Japan and others: https://github.com/tilezen/joerd/blob/master/docs/attribution.md
 

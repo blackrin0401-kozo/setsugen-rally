@@ -6,6 +6,7 @@ import {drawSigns,VS,HS} from './signs.js';
 import * as KO from './koku.js';
 import * as EK from './eki.js';
 import * as AR from './arcade.js';
+import * as RL from './real.js';
 import * as SD from './sendai.js';
 export const walks=SD.walks,taxis=SD.taxis,sdTick=SD.tick,indoor=(x,y,z)=>EK.indoor({x,y:y+1.2,z});
 export const B={x0:head.b[0],z0:head.b[1],x1:head.b[2],z1:head.b[3]},TS=head.ts,NTX=(B.x1-B.x0)/TS,NTZ=(B.z1-B.z0)/TS;
@@ -83,7 +84,7 @@ export async function load(prog){
   for(let s=0;s<=e.len+9;s+=9){const q=along(e,s),k=cell(q.x,q.z),l=eg.get(k);l?l.includes(e)||l.push(e):eg.set(k,[e])}}
  for(const e of edges)for(const k of['a','b']){const n=nodes[e[k]];let r=0;if(n.e.length>2)for(const f of n.e)if(f!==e&&f.c<8)r=Math.max(r,f.w/2);e['r'+k]=Math.min(r?r+.8:0,e.len*.4);e['x'+k]=n.e.length>2&&(n.sg||e.c<=4&&n.e.filter(f=>f.c<=5).length>2)&&e.len>r*2+9&&e.s>.5}
  bridges();prog(.2);
- a=sec('B');for(let i=0,k=0;i<a.length;k++){const n=a[i],t=a[i+1],h=a[i+2]/10;i+=3;const p=[];let x=0,z=0;for(let j=0;j<n;j++,i+=2){x+=a[i];z+=a[i+1];p.push([x/10,z/10])}
+ a=sec('B');for(let i=0,k=0;i<a.length;k++){const n=a[i],t=a[i+1],h=a[i+2]/10;i+=3;if(t===9){i+=n*2;continue}const p=[];let x=0,z=0;for(let j=0;j<n;j++,i+=2){x+=a[i];z+=a[i+1];p.push([x/10,z/10])}
   let ar=0,x0=1e9,z0=1e9,x1=-1e9,z1=-1e9,lo=1e9,hi=-1e9;for(let j=0;j<n;j++){const u=p[j],v=p[(j+1)%n];ar+=u[0]*v[1]-v[0]*u[1];x0=Math.min(x0,u[0]);x1=Math.max(x1,u[0]);z0=Math.min(z0,u[1]);z1=Math.max(z1,u[1]);const g=gh(...u);lo=Math.min(lo,g);hi=Math.max(hi,g)}if(ar<0)p.reverse();
   const b={p,t,h,y0:lo-.4,g:mix(lo,hi,.5),x0,z0,x1,z1,area:Math.abs(ar)/2,cx:(x0+x1)/2,cz:(z0+z1)/2,sd:(k*.61803)%1,i:k,n:head.bn[k]};b.y1=b.g+h;blds.push(b);addTo(grid,x0,z0,x1,z1,b);const tl=tileOf(b.cx,b.cz);(tb[tl]||(tb[tl]=[])).push(b)}
  prog(.32);await new Promise(r=>setTimeout(r));
@@ -138,6 +139,8 @@ export function updSignals(t,x,z,dt){sigT-=dt;if(sigT>0)return;sigT=.25;let n=0;
 function station(){for(let i=rails.length;i--;)if(rails[i].len<120&&rails[i].p.some(q=>q[0]>370&&q[0]<440&&q[1]>-160&&q[1]<70))rails.splice(i,1);{const b=blds.find(b=>b.i===14407);b.y1=b.y0;b.open=1}
  for(const b of blds)if(b.x0>185&&b.x1<570&&b.z0>-75&&b.z1<180&&(b.area<420||b.i===15258)&&SD.paved(b.cx,b.cz)){SD.SKIP.add(b.i);b.y1=b.y0;b.open=1}
  SD.init({gh,group,blds,edges,names,along,arcades,add:s=>s.r?addTo(grid,s.x-s.r,s.z-s.r,s.x+s.r,s.z+s.r,s):s.p?addTo(grid,s.x0,s.z0,s.x1,s.z1,s):addTo(grid,Math.min(s.l[0][0],s.l[1][0]),Math.min(s.l[0][1],s.l[1][1]),Math.max(s.l[0][0],s.l[1][0]),Math.max(s.l[0][1],s.l[1][1]),s)});
+ // 実物の立体。道に面した壁の1階だけ店の構えにする
+ RL.build(blds,b=>{const o=[];for(let i=0;i<b.p.length;i++){const a=b.p[i],c=b.p[(i+1)%b.p.length],l=d2(...a,...c);if(l<2.6)continue;const nx=(c[1]-a[1])/l,nz=-(c[0]-a[0])/l,x=(a[0]+c[0])/2,z=(a[1]+c[1])/2,e=nearEdge(x+nx*3,z+nz*3,16),A=arcades.some(k=>near(k.p,x+nx*3,z+nz*3).d<7);if((A||e&&e.d<e.e.w/2+(e.e.s||0)+4&&(e.x-x)*nx+(e.z-z)*nz>0)&&(b.t===4||b.t===2||A))o.push({x,z,nx,nz})}return o},SD.SKIP,group);
  {const g=new Geo({gm:1}),l=new Geo,W=[.72,.72,.70];for(const p of SD.PAVE){const e=earcut([p]);for(const f of e.f)drape(g,e.v[f[0]],e.v[f[1]],e.v[f[2]],0,-.03)}const m=new T.Mesh(g.make(),M.pave);m.receiveShadow=true;group.add(m);const ln=(a,b,w)=>{const L=d2(...a,...b),n=Math.ceil(L/4),nx=(b[1]-a[1])/L*w/2,nz=-(b[0]-a[0])/L*w/2;for(let i=0;i<n;i++){const P=(t,s)=>{const x=mix(a[0],b[0],t)+nx*s,z=mix(a[1],b[1],t)+nz*s;return[x,gh(x,z)+.03,z]};l.quad(P(i/n,-1),P((i+1)/n,-1),P((i+1)/n,1),P(i/n,1),W)}};SD.lines.forEach(q=>ln(...q));const o=new T.Mesh(l.make(),M.paint);o.receiveShadow=true;group.add(o)}
  // デッキや新しい建物と重なる、もとの木・柱・当たり判定を片づける
  const hit=o=>SD.platY(o.x,o.z)>-1e8||inBuilding(o.x,o.z);for(const[x,z,r]of KO.clear)for(const L of[tt,tp]){for(const k in L)L[k]=L[k].filter(o=>d2(o.x,o.z,x,z)>r);for(const l of grid.values())for(const s of l)if(s.r&&s.r<.45&&!SD.own.has(s)&&d2(s.x,s.z,x,z)<r)s.y1=s.y0}for(const L of[tt,tp])for(const k in L)L[k]=L[k].filter(o=>o.x<100||o.x>600||o.z<-300||o.z>240||!hit(o));for(let i=poles.length;i--;){const o=poles[i];if(o.x>100&&o.x<600&&o.z>-300&&o.z<240&&hit(o))poles.splice(i,1)}
@@ -197,7 +200,7 @@ function raster(c,ps){const r=c.ras=new Uint8Array(RS*RS).fill(9),k=RS/TS;for(co
 
 const WC={0:[0xe8e2d4,0xd9cdb8,0xcfd2d0,0xb9a78e,0xf0ece2,0x9d8f7f,0xc7b49a,0x8a8f90,0xe3d5bf],1:[0xcdb9a0,0xb08d74,0xe3ddd0,0x9c6f57,0xd8d5cf,0xbfae9b,0x8d7565,0xe9e6df],2:[0xc9cbc9,0xa9adaf,0x8b8f92,0xd9d4c8,0xb7a892,0x6f767b],3:[0x5d6b74,0x4f5b63,0x76858c,0x8d9696],4:[0xd3cdc2,0xb6a894,0xa3a5a4,0x8c7768,0xe0dcd4,0x756a62,0xc2b2a2,0x5f6467],5:[0xb9bdbd,0x9fa6a5,0xc9c4b6,0x7d8a90],6:[0xe2dccb,0xd3c7af,0xcfd0cb],7:[0xd8d0bf],8:[0xc9c2b4]},RC=[0x3d4347,0x4a3f3a,0x54473f,0x2f3b47,0x5e4338,0x46524d,0x353535,0x6a5a4c];
 const facing=(b,i)=>{const a=b.p[i],c=b.p[(i+1)%b.p.length],l=d2(...a,...c);if(l<2.6)return null;const nx=(c[1]-a[1])/l,nz=-(c[0]-a[0])/l,x=(a[0]+c[0])/2,z=(a[1]+c[1])/2;for(const d of[1.2,2.6,4.2]){const s=surf(x+nx*d,z+nz*d);if(s<3)return{l,nx,nz,x,z,d,s}}return{l,nx,nz,x,z,d:0,s:9}};
-function building(b,g,rich,sg){if(SD.SKIP.has(b.i))return;const pal=WC[b.t],c=hex(pal[b.sd*997%pal.length|0]),n=b.p.length,bi=[b.t,b.sd,b.h,0];let eave=b.g+b.h,house=(b.t===0||b.t===7)&&b.h<16,rc=hex(RC[b.sd*733%RC.length|0]);let rect=null;
+function building(b,g,rich,sg){if(SD.SKIP.has(b.i))return;if(RL.ids.has(b.i)){if(rich&&sg){const zn=night(b.cx,b.cz);for(let i=0;i<b.p.length;i++){const f=facing(b,i);if(f&&f.d&&f.l>3.4&&!KO.own(b,f))signs(b,f,zn>.2||b.t===4?1:0,zn,sg,b.g+b.h)}}return}const pal=WC[b.t],c=hex(pal[b.sd*997%pal.length|0]),n=b.p.length,bi=[b.t,b.sd,b.h,0];let eave=b.g+b.h,house=(b.t===0||b.t===7)&&b.h<16,rc=hex(RC[b.sd*733%RC.length|0]);let rect=null;
  if(house){rect=obb(b.p);if(rect.a*.70>b.area)rect=null;else{const rise=Math.min(rect.w*.5*(b.t===7?.95:.52),b.h*.42);eave=b.g+b.h-rise*.9;rect.rise=rise}}
  let u=0;const zn=night(b.cx,b.cz);for(let i=0;i<n;i++){const a=b.p[i],q=b.p[(i+1)%n],l=d2(...a,...q),nx=(q[1]-a[1])/l,nz=-(q[0]-a[0])/l;let shop=0,f=null;if(rich&&(b.t===4||b.t===2||b.t===1&&zn>.2)){f=facing(b,i);if(f&&f.d&&l>3.4&&(b.t===4?1:zn>.25))shop=1}
   const y0=b.y0,V=(p,y,uu)=>g.v(p[0],y,p[1],nx,0,nz,c,{bi:[b.t,b.sd,b.h,shop],bu:[uu,y-b.g]}),A0=V(a,y0,u),B0=V(q,y0,u+l),C0=V(q,eave,u+l),D0=V(a,eave,u);g.q(A0,D0,C0,B0);u+=l;

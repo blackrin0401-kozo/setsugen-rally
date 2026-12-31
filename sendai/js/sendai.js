@@ -6,6 +6,7 @@ import * as M from './mats.js';
 import * as EK from './eki.js';
 import * as KO from './koku.js';
 import * as AR from './arcade.js';
+import * as RL from './real.js';
 export const SKIP=new Set([14407,14424,13424,14394,14397]);   // ふつうの建物としては描かない番号
 export const plats=[],walks=[],trees=[],taxis=[],lamps=[],own=new Set;
 // 駅前の舗装に置きかえる範囲
@@ -152,8 +153,8 @@ function east(){const PY=45,c=[503,92],R=19;
 // 地図の建物の輪郭をそのまま使い、外観だけ実物の印象に寄せる
 function named(blds){const pick=(x,z,R=45)=>{let b=null;for(const q of blds)if(Math.abs(q.cx-x)<R&&Math.abs(q.cz-z)<R&&!SKIP.has(q.i)&&(!b||q.area>b.area))b=q;if(b){SKIP.add(b.i)}return b},inset=(p,k)=>{const cx=p.reduce((a,q)=>a+q[0],0)/p.length,cz=p.reduce((a,q)=>a+q[1],0)/p.length;return p.map(q=>[mix(q[0],cx,k),mix(q[1],cz,k)])};
  const fins=(p,y0,y1,st,h,c,o=.18)=>{p=ccw(p);for(let i=0;i<p.length;i++){const a=p[i],b=p[(i+1)%p.length],l=d2(...a,...b);if(l<1)continue;const nx=(b[1]-a[1])/l*o,nz=-(b[0]-a[0])/l*o,s=ccwOut(p,a,b,nx,nz);for(let y=y0;y<y1;y+=st)wall([a[0]+nx*s,a[1]+nz*s],[b[0]+nx*s,b[1]+nz*s],y,y+h,c,PAN)}},ccwOut=(p,a,b,nx,nz)=>inside(p,(a[0]+b[0])/2+nx,(a[1]+b[1])/2+nz)?-1:1;
- const cols=(p,y0,y1,st,w,c,o=.3)=>{p=ccw(p);for(let i=0;i<p.length;i++){const a=p[i],b=p[(i+1)%p.length],l=d2(...a,...b);if(l<4)continue;const n=Math.round(l/st),nx=(b[1]-a[1])/l*o,nz=-(b[0]-a[0])/l*o,s=ccwOut(p,a,b,nx,nz);for(let k=0;k<=n;k++){const x=mix(a[0],b[0],k/n)+nx*s,z=mix(a[1],b[1],k/n)+nz*s;A.box(x,(y0+y1)/2,z,w,y1-y0,w,c,{ak:PAN,au:[k,1]},Math.atan2(b[0]-a[0],b[1]-a[1]))}}};
- const tw=(x,z,h,f)=>{const b=pick(x,z);if(!b)return;const g=b.g;b.y1=g+h;f(b.p,g,g+h,b)};
+ const cols=(p,y0,y1,st,w,c,o=.3)=>{p=ccw(p);for(let i=0;i<p.length;i++){const a=p[i],b=p[(i+1)%p.length],l=d2(...a,...b);if(l<4)continue;const n=Math.max(1,Math.round(l/st)),nx=(b[1]-a[1])/l*o,nz=-(b[0]-a[0])/l*o,s=ccwOut(p,a,b,nx,nz);for(let k=0;k<=n;k++){const x=mix(a[0],b[0],k/n)+nx*s,z=mix(a[1],b[1],k/n)+nz*s;A.box(x,(y0+y1)/2,z,w,y1-y0,w,c,{ak:PAN,au:[k,1]},Math.atan2(b[0]-a[0],b[1]-a[1]))}}};
+ const tw=(x,z,h,f)=>{const b=pick(x,z);if(!b)return;if(RL.ids.has(b.i)&&h!==36){SKIP.delete(b.i);return}const g=b.g;b.y1=g+h;f(b.p,g,g+h,b)};
  // 高さ180mの超高層 / 30階建ての四角い塔
  tw(-155,460,24,(p,g,t,b)=>{ext(p,g-2,t,CL(0xd9d6cc),PAN,{yb:g});const c=[b.cx,b.cz],q=[[c[0]-24,c[1]-19],[c[0]-24,c[1]+19],[c[0]+24,c[1]+19],[c[0]+24,c[1]-19]],T=g+180;ext(q,t-1,T,CL(0x7fa3ad),GL(51,1.6),{yb:g});cols(q,t,T-2,8,.7,CL(0xe9ebe8),.25);for(const y of[g+60,g+120,T-6])fins(q,y,y+.1,9,3,CL(0xdfe2e0),.4);ext(inset(q,.25),T-1,T+7,CL(0xc8cccb),SHEET);solid(q,g,T);b.y1=t});
  tw(23,464,138,(p,g,t)=>{ext(p,g-2,t,CL(0x8a7a6b),GL(52,1.7),{yb:g});cols(p,g+6,t-4,3.4,.9,CL(0xc9b9a2),.2);fins(p,g+9,t-4,3.6,1.5,CL(0xc9b9a2),.12);fins(p,t-5,t-4,9,5,CL(0xc9b9a2),.35);ext(inset(p,.3),t-1,t+6,CL(0xbdb4a6),SHEET)});
