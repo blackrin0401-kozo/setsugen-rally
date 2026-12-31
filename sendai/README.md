@@ -10,11 +10,18 @@
 - `js/main.js` 起動・ループ・保存・メニュー / `js/missions.js` 物語・レース・店・タクシー
 - `js/sim.js` 車・人・交通・警察・戦い / `js/player.js` 主人公とカメラ / `js/input.js` 操作
 - `js/city.js` 街の組み立てと道の検索 / `js/city-data.js` 地図データ（自動生成）
+- `js/sendai.js` 仙台駅（西口・東口）、ペデストリアンデッキ、駅前や市内の目印の建物。店の名前は架空
+- `a/` 人物の形と肌・服の絵、路面や壁の表面（約30MB）
 - `js/gfx.js` `js/mats.js` `js/cars.js` `js/people.js` `js/fx.js` `js/signs.js` 見た目 / `js/audio.js` 音
+
+## 画質
+設定に「軽い・標準・きれい・最高」の4段階。パソコンでは最高から始まり、重いときは自動で下がる（自分で選ぶと固定）。
+描画の順番: 影（3段）→ 色と面の向き → 陰りと映り込み → 時間平滑化 → にじみ・光の筋 → 明るさの自動調整 → 仕上げ。
 
 ## 直したあと
 - 新しい文字を使ったら `python3 tools/build_fonts.py <作業フォルダ>`
 - 何か変えたら最後に `python3 tools/build_sw.py`（これを忘れると古い版が残る）
+- 人物と表面の絵を作り直すとき `python3 -I tools/build_people.py <ara3d-data の assets> <meshoptimizer>`、`python3 -I tools/build_tex.py <aframe-enviropacks の asset>`
 - 地図を作り直すとき `python3 tools/build_city.py <作業フォルダ>`
 
 データと書体のライセンスは `LICENSES.txt`。

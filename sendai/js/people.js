@@ -39,7 +39,7 @@ export const LOOK={
  civ:()=>{const f=chance(.5),m=pick(f?FB:MB);return{f,m,ti:pick(TT_),hair:old(m)?pick([0x9a9690,0x77726c,0xb5b1aa]):pick(HR),h:f?rnd(.94,1.0):rnd(.97,1.05),umb:pick([0xffffff,0x222a3a,0xb02a3a,0x3a6a8a,0xe8d8a0]),bag:chance(.3)?pick([0x3a2415,0x181818,0x8a6840]):0}},
  cop:()=>({m:'cop',hair:0x14110f,hs:'cap',cap:0x141c30,h:rnd(1,1.05)}),riot:()=>({m:'cop',ti:0x9aa0b0,hair:0,hs:'helm',cap:0x1b2436,h:1.06}),
  gang:()=>({m:pick(['gangA','gangA','gangB']),hair:pick([0x14110f,0x14110f,0xa87a2a]),h:rnd(1,1.07)}),
- hero:()=>({m:'hero',ti:0xa89a96,hair:0x1a1310,h:1.03}),chiyo:()=>({f:1,m:'chiyo',hair:0x1c100e,h:.95}),gen:()=>({m:'gen',hair:0xb0aca4,hs:'cap',cap:0xc06a1c,h:.98}),mio:()=>({f:1,m:'mio',hair:0x3f98a2,h:.95}),himuro:()=>({m:'himuro',hair:0xd0ccc2,h:1.07}),kuro:()=>({m:'kuro',hair:0x8a8680,h:1.04}),saeki:()=>({f:1,m:'saeki',hair:0x14110f,h:.98})};
+ hero:()=>({m:'hero',ti:0x7c7a78,hair:0x1a1310,h:1.03}),chiyo:()=>({f:1,m:'chiyo',hair:0x1c100e,h:.95}),gen:()=>({m:'gen',hair:0xb0aca4,hs:'cap',cap:0xc06a1c,h:.98}),mio:()=>({f:1,m:'mio',hair:0x3f98a2,h:.95}),himuro:()=>({m:'himuro',hair:0xd0ccc2,h:1.07}),kuro:()=>({m:'kuro',hair:0x8a8680,h:1.04}),saeki:()=>({f:1,m:'saeki',hair:0x14110f,h:.98})};
 const cc=new Map,C=h=>{let c=cc.get(h);if(!c){c=new T.Color(...hex(h));cc.set(h,c)}return c};
 const root=new T.Matrix4,A=new T.Matrix4,Bm=new T.Matrix4,Cm=new T.Matrix4,tm=new T.Matrix4,q=new T.Quaternion,e=new T.Euler(0,0,0,'YXZ'),v=new T.Vector3,S=new T.Vector3(1,1,1);
 const loc=(o,p,x,y,z,rx=0,ry=0,rz=0)=>{e.set(rx,ry,rz);q.setFromEuler(e);tm.compose(v.set(x,y,z),q,S);return o.multiplyMatrices(p,tm)};
