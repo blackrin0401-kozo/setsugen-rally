@@ -91,8 +91,8 @@ export async function load(prog){
  const pt=k=>{const s=sec('p_'+k),o=[];for(let i=0;i<s.length;i+=2)o.push([s[i]/10,s[i+1]/10]);return o},R=rng(3);
  const jz=edges.filter(e=>names[e.n]==='定禅寺通');
  for(const[k,ty]of[['tree',0],['park',1],['wood',2]])for(const[x,z]of pt(k)){let ty2=ty,pg=0;if(ty===0)pg=jz.some(e=>near(e.p,x,z).d<20)?1:0;else if(ty===1)ty2=R()<.3?0:1;else ty2=R()<.45?3:2;const o={x,z,ty:ty2,s:pg?mix(1.15,1.45,R()):ty===0?mix(.8,1.15,R()):mix(.75,1.3,R()),a:R()*6.3,v:R(),pg};if(inBuilding(x,z))continue;const t=tileOf(x,z);(tt[t]||(tt[t]=[])).push(o);const g=gh(x,z);addTo(grid,x-.3,z-.3,x+.3,z+.3,{x,z,r:ty===2?.22:.28*o.s,y0:g-1,y1:g+4})}
- for(const[k,n]of[['vending_machine','vend'],['bus_stop','stop'],['bench','bench'],['post_box','post']])for(const[x,z]of pt(k)){const e=nearEdge(x,z,30);const yaw=e?Math.atan2(e.x-x,e.z-z):0;spots[n].push({x,z,yaw});addT(ts,x,z,{k:n,x,z,yaw});if(n!=='bench'){const g=gh(x,z);addTo(grid,x-.4,z-.4,x+.4,z+.4,{x,z,r:n==='vend'?.5:.22,y0:g-1,y1:g+1.8})}}
  for(const[k,o]of[['A',arcades],['T',rails]]){const s=sec(k);for(let i=0;i<s.length;){const n=s[i++],p=[];for(let j=0;j<n;j++,i+=2)p.push([s[i]/10,s[i+1]/10]);const e={p,cum:[0]};for(let j=1;j<n;j++)e.cum.push(e.cum[j-1]+d2(...p[j],...p[j-1]));e.len=e.cum[n-1];o.push(e)}}
+ for(const[k,n]of[['vending_machine','vend'],['bus_stop','stop'],['bench','bench'],['post_box','post']])for(let[x,z]of pt(k)){const e=nearEdge(x,z,30);let yaw=e?Math.atan2(e.x-x,e.z-z):0;if(n==='post')for(const a of arcades){const q=near(a.p,x,z);if(q.d<4.6){const d=q.d||1,ux=(x-q.x)/d,uz=(z-q.z)/d;x=q.x+ux*4.75;z=q.z+uz*4.75;yaw=Math.atan2(-ux,-uz);break}}spots[n].push({x,z,yaw});addT(ts,x,z,{k:n,x,z,yaw});if(n!=='bench'){const g=gh(x,z);addTo(grid,x-.4,z-.4,x+.4,z+.4,{x,z,r:n==='vend'?.5:.22,y0:g-1,y1:g+1.8})}}
  prog(.42);makePoles();makeSignals();prog(.5);await new Promise(r=>setTimeout(r));
  station();maps();prog(.6);await new Promise(r=>setTimeout(r));lightMap();M.U.uSigns.value=drawSigns();prog(.68);farLand();viaducts();landmarks();group.add(sigMesh());prog(.75)}
 const tb=[],tt=[],ts=[],tp=[],addT=(a,x,z,v)=>{const t=tileOf(x,z);if(t>=0)(a[t]||(a[t]=[])).push(v)};
@@ -118,7 +118,8 @@ function bridges(){const mk=(e,h0,h1,real,p=e.p,len=e.len)=>{const xs=p.map(q=>q
 const railG=new Geo({em:1});
 
 // 街灯と電柱
-function makePoles(){const R=rng(11);for(const e of edges){if(e.br||e.c>=7||e.len<16||KO.bare(names[e.n]))continue;const big=e.c<=4,st=big?27:36;let k=0,pv=null;for(let s=Math.min(9,e.len/2);s<e.len-6;s+=st,k++){const q=along(e,s),sg=big?(k&1?1:-1):(e.i&1?1:-1),o=(e.w/2+(big?.55:.15))*sg,x=q.x+q.dz*o,z=q.z-q.dx*o;if(inBuilding(x,z)||s<e.ra+1||s>e.len-e.rb-1){pv=null;continue}const n=nearEdge(x,z,12,f=>f!==e&&f.c<8);if(n&&n.d<n.e.w/2+.2){pv=null;continue}
+const underArc=(x,z,r)=>arcades.some(a=>near(a.p,x,z).d<r);
+function makePoles(){const R=rng(11);for(const e of edges){if(e.br||e.c>=7||e.len<16||KO.bare(names[e.n]))continue;const big=e.c<=4,st=big?27:36;let k=0,pv=null;for(let s=Math.min(9,e.len/2);s<e.len-6;s+=st,k++){const q=along(e,s),sg=big?(k&1?1:-1):(e.i&1?1:-1),o=(e.w/2+(big?.55:.15))*sg,x=q.x+q.dz*o,z=q.z-q.dx*o;if(inBuilding(x,z)||s<e.ra+1||s>e.len-e.rb-1||underArc(x,z,9)){pv=null;continue}if(pv&&[.2,.35,.5,.65,.8].some(f=>underArc(mix(pv.x,x,f),mix(pv.z,z,f),7)))pv=null;const n=nearEdge(x,z,12,f=>f!==e&&f.c<8);if(n&&n.d<n.e.w/2+.2){pv=null;continue}
   const p={x,z,y:gh(x,z),yaw:Math.atan2(-q.dz*sg,q.dx*sg),big,lamp:big||k%1===0,nb:pv};addT(tp,x,z,p);poles.push(p);addTo(grid,x-.2,z-.2,x+.2,z+.2,{x,z,r:big?.11:.17,y0:p.y-1,y1:p.y+8});pv=big?null:p}}}
 // 信号。まとまり(sg)ごとに、交差する2方向を交互に青にする
 export const clusters=new Map;
