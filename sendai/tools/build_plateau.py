@@ -219,6 +219,8 @@ if __name__=='__main__':
             break
         else:pg={'s':[],'y':0,'im':np.zeros((AT,AT,3),np.uint8),'k':len(pages)};pages.append(pg);sh=[0,h+2,0];pg['s'].append(sh);pg['y']=h+2
         y,x=sh[0]+1,sh[2]+1;sh[2]+=w+2;W[k]['at']=(pg['k'],x,y);pg['im'][y-1:y+h+1,x-1:x+w+1]=cv2.copyMakeBorder(tone(W[k]['R'],W[k]['g']).astype(np.uint8),1,1,1,1,cv2.BORDER_REPLICATE)
+    for f in os.listdir(f"{OUT}/a"):
+        if f.startswith('real_') and f.endswith('.webp'):os.remove(f"{OUT}/a/{f}")   # 前回の残りを消す
     for pg in pages:Image.fromarray(pg['im']).save(f"{OUT}/a/real_{pg['k']}.webp",quality=84,method=5);print('写真',pg['k'],pg['y'],os.path.getsize(f"{OUT}/a/real_{pg['k']}.webp")//1000,'KB')
     # 頂点: 位置(4cm) 3 + 建物番号 | 写真の位置 2 | 壁の横,高さ(2cm) 2 | 法線 3+様式 | 窓間隔,位相,階高,位相 | 壁色+種 | 窓色+0
     V=[];IX=[];grp=[];rng=np.random.default_rng(5);W=[w for w in W];CH=250
