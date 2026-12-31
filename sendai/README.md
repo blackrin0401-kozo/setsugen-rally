@@ -11,6 +11,9 @@
 - `js/sim.js` 車・人・交通・警察・戦い / `js/player.js` 主人公とカメラ / `js/input.js` 操作
 - `js/city.js` 街の組み立てと道の検索 / `js/city-data.js` 地図データ（自動生成）
 - `js/sendai.js` 仙台駅（西口・東口）、ペデストリアンデッキ、駅前や市内の目印の建物。店の名前は架空
+- `js/eki.js` 仙台駅の中（2階コンコース、3階の新幹線改札と牛たん・すしの通り、東西自由通路、改札内とホーム）。改札・ステンドグラスの位置は OpenStreetMap の座標、店と絵は架空・自作
+- `js/koku.js` 国分町（国分町通・稲荷小路・虎屋横丁の正面、看板、石だたみ、門、交番）。建物の形と道は OpenStreetMap、看板と外壁は創作
+- `js/atlas.js` 看板や表示を1枚の絵にまとめる道具
 - `a/` 人物の形と肌・服の絵、路面や壁の表面（約30MB）
 - `js/gfx.js` `js/mats.js` `js/cars.js` `js/people.js` `js/fx.js` `js/signs.js` 見た目 / `js/audio.js` 音
 

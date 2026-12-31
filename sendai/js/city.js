@@ -3,8 +3,10 @@ import {T,clamp,mix,ss,rng,Geo,hex,d2} from './util.js';
 import * as M from './mats.js';
 import {head,data} from './city-data.js';
 import {drawSigns,VS,HS} from './signs.js';
+import * as KO from './koku.js';
+import * as EK from './eki.js';
 import * as SD from './sendai.js';
-export const walks=SD.walks,taxis=SD.taxis,sdTick=SD.tick;
+export const walks=SD.walks,taxis=SD.taxis,sdTick=SD.tick,indoor=(x,y,z)=>EK.indoor({x,y:y+1.2,z});
 export const B={x0:head.b[0],z0:head.b[1],x1:head.b[2],z1:head.b[3]},TS=head.ts,NTX=(B.x1-B.x0)/TS,NTZ=(B.z1-B.z0)/TS;
 const GR=head.gr,GX=B.x0-head.pad,GZ=B.z0-head.pad,NX=head.nx,NZ=head.nz;
 export const nodes=[],edges=[],blds=[],names=head.rn,signals=[],arcades=[],rails=[],poles=[],spots={vend:[],stop:[],bench:[],post:[]};
@@ -23,7 +25,7 @@ const hAt=(d,s)=>{if(!d.hs)return mix(d.h0,d.h1,s/d.len);const f=clamp(s/d.len)*
 function deckY(x,z){let b=-1e9;for(const d of decks){if(x<d.x0||x>d.x1||z<d.z0||z>d.z1)continue;const n=near(d.p,x,z);if(n.d<d.hw)b=Math.max(b,hAt(d,n.s))}return b}
 // y の高さにいるものが立てる床。橋の下にいれば橋は無視する
 // 駅前デッキは y を渡したときだけ床になる(渡さなければ道の高さ)
-export function floorY(x,z,y){let g=gh(x,z)+(surf(x,z)===1?.14:0);if(y!==undefined){const p=SD.platY(x,z);if(p>g-.4&&y>p-1.6)return p}else y=1e9;const d=deckY(x,z);if(d>g-.4&&y>d-1.6)return d;return g}
+export function floorY(x,z,y){let g=gh(x,z)+(surf(x,z)===1?.14:0);if(y!==undefined){const p=SD.platY(x,z,y);if(p>g-.4&&y>p-1.6)return p}else y=1e9;const d=deckY(x,z);if(d>g-.4&&y>d-1.6)return d;return g}
 export const inWater=(x,z,y)=>surf(x,z)===3&&y<wl(x,z)+.2;
 // 折れ線の最寄り点。s=始点からの長さ
 export function near(p,x,z){let b={d:1e9,s:0,x:0,z:0,i:0},s=0;for(let i=0;i<p.length-1;i++){const a=p[i],c=p[i+1],dx=c[0]-a[0],dz=c[1]-a[1],l=Math.hypot(dx,dz)||1e-6,t=clamp(((x-a[0])*dx+(z-a[1])*dz)/(l*l)),X=a[0]+dx*t,Z=a[1]+dz*t,d=Math.hypot(x-X,z-Z);if(d<b.d)b={d,s:s+t*l,x:X,z:Z,i,dx:dx/l,dz:dz/l};s+=l}return b}
@@ -48,7 +50,7 @@ export function ray(x,y,z,dx,dy,dz,max,ground=true){let best=max,n=null;const L=
    for(const s of grid.get(k)||EMPTY){if(s.r){const ox=s.x-x,oz=s.z-z,t0=(ox*dx+oz*dz)/(L*L),mx=ox-dx*t0,mz=oz-dz*t0;if(t0>0&&t0<best&&mx*mx+mz*mz<s.r*s.r){const Y=y+dy*t0;if(Y<s.y1&&Y>s.y0){best=t0;n=[-dx/L,0,-dz/L]}}continue}
     const p=s.p?(s.ring||(s.ring=[...s.p,s.p[0]])):s.l;for(let i=0;i<p.length-1;i++){const ax=p[i][0]-x,az=p[i][1]-z,ex=p[i+1][0]-p[i][0],ez=p[i+1][1]-p[i][1],D=dx*ez-dz*ex;if(Math.abs(D)<1e-9)continue;const q=(ax*ez-az*ex)/D,u=(ax*dz-az*dx)/D;if(q>0&&q<best&&u>=0&&u<=1){const Y=y+dy*q;if(Y<s.y1&&Y>s.y0){best=q;const l=Math.hypot(ex,ez);n=[-ez/l,0,ex/l];if(n[0]*dx+n[2]*dz>0){n[0]*=-1;n[2]*=-1}}}}}
    if(best<t)break}}
- if(ground)for(let t=1;t<best;t+=Math.max(1,t*.04)){const pl=SD.platY(x+dx*t,z+dz*t);if(pl>-1e8&&y<pl-1&&y+dy*t>pl-1.4){best=t;n=[0,-1,0];break}const g=floorY(x+dx*t,z+dz*t,y+dy*t+1);if(y+dy*t<g){best=t;n=[0,1,0];break}}
+ if(ground)for(let t=1;t<best;t+=Math.max(1,t*.04)){const pl=SD.ceilY(x+dx*t,z+dz*t,y);if(pl<1e8&&y+dy*t>pl-1.4){best=t;n=[0,-1,0];break}const g=floorY(x+dx*t,z+dz*t,y+dy*t+1);if(y+dy*t<g){best=t;n=[0,1,0];break}}
  return{t:best,n,hit:!!n}}
 export const los=(a,b)=>{const dx=b.x-a.x,dy=b.y-a.y,dz=b.z-a.z,l=Math.hypot(dx,dy,dz)||1;return!ray(a.x,a.y,a.z,dx/l,dy/l,dz/l,l-.5,false).hit};
 
@@ -115,7 +117,7 @@ function bridges(){const mk=(e,h0,h1,real,p=e.p,len=e.len)=>{const xs=p.map(q=>q
 const railG=new Geo({em:1});
 
 // 街灯と電柱
-function makePoles(){const R=rng(11);for(const e of edges){if(e.br||e.c>=7||e.len<16)continue;const big=e.c<=4,st=big?27:36;let k=0,pv=null;for(let s=Math.min(9,e.len/2);s<e.len-6;s+=st,k++){const q=along(e,s),sg=big?(k&1?1:-1):(e.i&1?1:-1),o=(e.w/2+(big?.55:.15))*sg,x=q.x+q.dz*o,z=q.z-q.dx*o;if(inBuilding(x,z)||s<e.ra+1||s>e.len-e.rb-1){pv=null;continue}const n=nearEdge(x,z,12,f=>f!==e&&f.c<8);if(n&&n.d<n.e.w/2+.2){pv=null;continue}
+function makePoles(){const R=rng(11);for(const e of edges){if(e.br||e.c>=7||e.len<16||KO.bare(names[e.n]))continue;const big=e.c<=4,st=big?27:36;let k=0,pv=null;for(let s=Math.min(9,e.len/2);s<e.len-6;s+=st,k++){const q=along(e,s),sg=big?(k&1?1:-1):(e.i&1?1:-1),o=(e.w/2+(big?.55:.15))*sg,x=q.x+q.dz*o,z=q.z-q.dx*o;if(inBuilding(x,z)||s<e.ra+1||s>e.len-e.rb-1){pv=null;continue}const n=nearEdge(x,z,12,f=>f!==e&&f.c<8);if(n&&n.d<n.e.w/2+.2){pv=null;continue}
   const p={x,z,y:gh(x,z),yaw:Math.atan2(-q.dz*sg,q.dx*sg),big,lamp:big||k%1===0,nb:pv};addT(tp,x,z,p);poles.push(p);addTo(grid,x-.2,z-.2,x+.2,z+.2,{x,z,r:big?.11:.17,y0:p.y-1,y1:p.y+8});pv=big?null:p}}}
 // 信号。まとまり(sg)ごとに、交差する2方向を交互に青にする
 export const clusters=new Map;
@@ -131,11 +133,12 @@ let sigM;const col=new T.Color;function sigMesh(){sigM=new T.InstancedMesh(new T
 const mt=new T.Matrix4;let sigT=0;
 export function updSignals(t,x,z,dt){sigT-=dt;if(sigT>0)return;sigT=.25;let n=0;for(const s of signals){if(Math.abs(s.x-x)>240||Math.abs(s.z-z)>240||n>890)continue;const l=light(s.sg,s.ax,t);for(let k=0;k<3;k++){const o=s.arm-.42+k*.42,f=.13;mt.makeScale(1,1,.6).setPosition(s.x+s.rx*o+Math.sin(s.yaw)*f,s.y+5.35,s.z+s.rz*o+Math.cos(s.yaw)*f);sigM.setMatrixAt(n,mt);const on=k===l;col.setRGB(...(k===0?[0,1.5,1.15]:k===1?[2.2,1.2,0]:[2.6,.08,.04])).multiplyScalar(on?1.7:.03);sigM.setColorAt(n++,col)}}sigM.count=n;sigM.instanceMatrix.needsUpdate=true;if(sigM.instanceColor)sigM.instanceColor.needsUpdate=true}
 
-function station(){for(const b of blds)if(b.x0>185&&b.x1<570&&b.z0>-75&&b.z1<180&&(b.area<420||b.i===15258)&&SD.paved(b.cx,b.cz)){SD.SKIP.add(b.i);b.y1=b.y0;b.open=1}
- SD.init({gh,group,blds,add:s=>s.r?addTo(grid,s.x-s.r,s.z-s.r,s.x+s.r,s.z+s.r,s):s.p?addTo(grid,s.x0,s.z0,s.x1,s.z1,s):addTo(grid,Math.min(s.l[0][0],s.l[1][0]),Math.min(s.l[0][1],s.l[1][1]),Math.max(s.l[0][0],s.l[1][0]),Math.max(s.l[0][1],s.l[1][1]),s)});
+function station(){for(let i=rails.length;i--;)if(rails[i].len<120&&rails[i].p.some(q=>q[0]>370&&q[0]<440&&q[1]>-160&&q[1]<70))rails.splice(i,1);{const b=blds.find(b=>b.i===14407);b.y1=b.y0;b.open=1}
+ for(const b of blds)if(b.x0>185&&b.x1<570&&b.z0>-75&&b.z1<180&&(b.area<420||b.i===15258)&&SD.paved(b.cx,b.cz)){SD.SKIP.add(b.i);b.y1=b.y0;b.open=1}
+ SD.init({gh,group,blds,edges,names,along,add:s=>s.r?addTo(grid,s.x-s.r,s.z-s.r,s.x+s.r,s.z+s.r,s):s.p?addTo(grid,s.x0,s.z0,s.x1,s.z1,s):addTo(grid,Math.min(s.l[0][0],s.l[1][0]),Math.min(s.l[0][1],s.l[1][1]),Math.max(s.l[0][0],s.l[1][0]),Math.max(s.l[0][1],s.l[1][1]),s)});
  {const g=new Geo({gm:1}),l=new Geo,W=[.72,.72,.70];for(const p of SD.PAVE){const e=earcut([p]);for(const f of e.f)drape(g,e.v[f[0]],e.v[f[1]],e.v[f[2]],0,-.03)}const m=new T.Mesh(g.make(),M.pave);m.receiveShadow=true;group.add(m);const ln=(a,b,w)=>{const L=d2(...a,...b),n=Math.ceil(L/4),nx=(b[1]-a[1])/L*w/2,nz=-(b[0]-a[0])/L*w/2;for(let i=0;i<n;i++){const P=(t,s)=>{const x=mix(a[0],b[0],t)+nx*s,z=mix(a[1],b[1],t)+nz*s;return[x,gh(x,z)+.03,z]};l.quad(P(i/n,-1),P((i+1)/n,-1),P((i+1)/n,1),P(i/n,1),W)}};SD.lines.forEach(q=>ln(...q));const o=new T.Mesh(l.make(),M.paint);o.receiveShadow=true;group.add(o)}
  // デッキや新しい建物と重なる、もとの木・柱・当たり判定を片づける
- const hit=o=>SD.platY(o.x,o.z)>-1e8||inBuilding(o.x,o.z);for(const L of[tt,tp])for(const k in L)L[k]=L[k].filter(o=>o.x<100||o.x>600||o.z<-300||o.z>240||!hit(o));for(let i=poles.length;i--;){const o=poles[i];if(o.x>100&&o.x<600&&o.z>-300&&o.z<240&&hit(o))poles.splice(i,1)}
+ const hit=o=>SD.platY(o.x,o.z)>-1e8||inBuilding(o.x,o.z);for(const[x,z,r]of KO.clear)for(const L of[tt,tp]){for(const k in L)L[k]=L[k].filter(o=>d2(o.x,o.z,x,z)>r);for(const l of grid.values())for(const s of l)if(s.r&&s.r<.45&&!SD.own.has(s)&&d2(s.x,s.z,x,z)<r)s.y1=s.y0}for(const L of[tt,tp])for(const k in L)L[k]=L[k].filter(o=>o.x<100||o.x>600||o.z<-300||o.z>240||!hit(o));for(let i=poles.length;i--;){const o=poles[i];if(o.x>100&&o.x<600&&o.z>-300&&o.z<240&&hit(o))poles.splice(i,1)}
  for(const l of grid.values())for(const s of l)if(s.r&&s.r<.45&&s.x>100&&s.x<600&&s.z>-300&&s.z<240&&!s.sd&&s.y1-s.y0<10&&SD.platY(s.x,s.z)>-1e8&&!SD.own.has(s))s.y1=s.y0;
  for(const o of SD.trees){const t=tileOf(o.x,o.z);(tt[t]||(tt[t]=[])).push(o)}for(const l of SD.lamps)poles.push(l)}
 
@@ -151,7 +154,7 @@ function lightMap(){const k=.4,c=document.createElement('canvas');c.width=(B.x1-
  const warm=sp(255,205,140),cool=sp(190,220,255),gold=sp(255,170,60),neon=[sp(255,70,120),sp(80,190,255),sp(255,190,70),sp(180,90,255)];g.globalCompositeOperation='lighter';const dot=(s,x,z,r,a)=>{g.globalAlpha=a;g.drawImage(s,(x-B.x0-r)*k,(z-B.z0-r)*k,r*2*k,r*2*k)};
  for(const p of poles)if(p.lamp){const o=p.big?1.8:.6;dot(p.big?warm:cool,p.x+Math.sin(p.yaw)*o,p.z+Math.cos(p.yaw)*o,p.big?17:11,p.big?.62:.42)}
  const R=rng(8);for(const b of blds){const z=night(b.cx,b.cz);if(b.t===4&&z>.15||b.t===2&&z>.3)dot(R()<z*.42?neon[R()*4|0]:warm,b.cx,b.cz,10+Math.sqrt(b.area)*.9,.13+.12*z)}
- for(let x=190;x<566;x+=11)for(let z=-72;z<176;z+=11)if(SD.paved(x,z))dot(warm,x,z,15,.20);for(const e of arcades)for(let s=0;s<e.len;s+=9){const q=along(e,s);dot(warm,q.x,q.z,13,.62)}for(const e of JZ())for(let s=0;s<e.len;s+=9){const q=along(e,s);dot(gold,q.x,q.z,15,.2)}for(const s of spots.vend)dot(cool,s.x+Math.sin(s.yaw),s.z+Math.cos(s.yaw),4,.8);
+ for(let x=190;x<566;x+=11)for(let z=-72;z<176;z+=11)if(SD.paved(x,z))dot(warm,x,z,15,.20);for(const e of arcades)for(let s=0;s<e.len;s+=9){const q=along(e,s);dot(warm,q.x,q.z,13,.62)}for(const e of JZ())for(let s=0;s<e.len;s+=9){const q=along(e,s);dot(gold,q.x,q.z,15,.2)}for(const[x,z,k,i]of KO.glow){dot(warm,x,z,12,.22*k);dot(neon[i],x,z,11,.34*k)}for(const s of spots.vend)dot(cool,s.x+Math.sin(s.yaw),s.z+Math.cos(s.yaw),4,.8);
  const t=new T.CanvasTexture(c);t.flipY=false;t.magFilter=t.minFilter=T.LinearFilter;t.generateMipmaps=false;M.U.uLM.value=t;M.U.uLMb.value.set(B.x0,B.z0,B.x1-B.x0,B.z1-B.z0)}
 // 繁華街らしさ 0..1
 export const night=(x,z)=>Math.max(ss(330,90,Math.hypot((x+690),(z+290)*.62)),.6*ss(420,150,d2(x,z,-60,-60)),.7*ss(120,40,Math.min(...arcades.map(a=>near(a.p,x,z).d))),.35*ss(500,200,d2(x,z,520,20)));
@@ -196,7 +199,7 @@ function building(b,g,rich,sg){if(SD.SKIP.has(b.i))return;const pal=WC[b.t],c=he
  if(house){rect=obb(b.p);if(rect.a*.70>b.area)rect=null;else{const rise=Math.min(rect.w*.5*(b.t===7?.95:.52),b.h*.42);eave=b.g+b.h-rise*.9;rect.rise=rise}}
  let u=0;const zn=night(b.cx,b.cz);for(let i=0;i<n;i++){const a=b.p[i],q=b.p[(i+1)%n],l=d2(...a,...q),nx=(q[1]-a[1])/l,nz=-(q[0]-a[0])/l;let shop=0,f=null;if(rich&&(b.t===4||b.t===2||b.t===1&&zn>.2)){f=facing(b,i);if(f&&f.d&&l>3.4&&(b.t===4?1:zn>.25))shop=1}
   const y0=b.y0,V=(p,y,uu)=>g.v(p[0],y,p[1],nx,0,nz,c,{bi:[b.t,b.sd,b.h,shop],bu:[uu,y-b.g]}),A0=V(a,y0,u),B0=V(q,y0,u+l),C0=V(q,eave,u+l),D0=V(a,eave,u);g.q(A0,D0,C0,B0);u+=l;
-  if(rich&&f&&f.d&&sg)signs(b,f,shop,zn,sg,eave)}
+  if(rich&&f&&f.d&&sg&&!KO.own(b,f))signs(b,f,shop,zn,sg,eave)}
  const ex=(uu,v)=>({bi,bu:[uu,v]});
  if(!rect){const e=earcut([b.p]),id=b.p.map(p=>g.v(p[0],eave,p[1],0,1,0,c,ex(p[0],p[1])));for(const f of e.f)g.t(id[f[0]],id[f[2]],id[f[1]]);const t=e.f[0];if(t){const[a,q,r]=t.map(k=>b.p[k]);if((q[0]-a[0])*(r[1]-a[1])-(r[0]-a[0])*(q[1]-a[1])<0){const k=g.i.length-e.f.length*3;for(let i=k;i<g.i.length;i+=3)[g.i[i+1],g.i[i+2]]=[g.i[i+2],g.i[i+1]]}}}
  else{const{cx,cz,ux,uz,l,w,rise}=rect,o=b.t===7?1.3:.5,hl=l/2+o,hw=w/2+o,P=(s,t,y)=>[cx+ux*s-uz*t,y,cz+uz*s+ux*t],Y=eave-o*rise/(w/2)*.8,hip=b.sd>.45||b.t===7?Math.min(hl-.4,hw*(b.t===7?.6:.9)):0,top=eave+rise,a=P(-hl,-hw,Y),q=P(hl,-hw,Y),r=P(hl,hw,Y),s=P(-hl,hw,Y),m=P(-hl+hip,0,top),k=P(hl-hip,0,top),e=(x,y)=>ex(x,y),sl=Math.hypot(hw,rise);

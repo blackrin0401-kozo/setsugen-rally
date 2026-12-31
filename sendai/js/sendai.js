@@ -3,6 +3,8 @@
 import {T,Geo,clamp,mix,hex} from './util.js';
 import {earcut} from './city.js';
 import * as M from './mats.js';
+import * as EK from './eki.js';
+import * as KO from './koku.js';
 export const SKIP=new Set([14407,14424,13424,14394,14397]);   // ふつうの建物としては描かない番号
 export const plats=[],walks=[],trees=[],taxis=[],lamps=[],own=new Set;
 // 駅前の舗装に置きかえる範囲
@@ -11,7 +13,9 @@ export const PAVE=[[[283,-72],[330,-72],[330,132],[306,144],[239,175],[190,85],[
 export const paved=(x,z)=>x>185&&x<570&&z>-75&&z<180&&(inside(PAVE[0],x,z)||inside(PAVE[1],x,z));
 const d2=(a,b,c,d)=>Math.hypot(a-c,b-d);
 const inside=(p,x,z)=>{let c=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const a=p[i],b=p[j];if(a[1]>z!==b[1]>z&&x<(b[0]-a[0])*(z-a[1])/(b[1]-a[1])+a[0])c=!c}return c};
-export function platY(x,z){let b=-1e9;for(const d of plats)if(x>=d.x0&&x<=d.x1&&z>=d.z0&&z<=d.z1&&inside(d.p,x,z))b=Math.max(b,d.y(x,z));return b}
+// y の高さから立てる、いちばん上の床 / 頭の上にある、いちばん低い床
+export function platY(x,z,y=1e9){let b=-1e9;for(const d of plats)if(x>=d.x0&&x<=d.x1&&z>=d.z0&&z<=d.z1&&inside(d.p,x,z)){const h=d.y(x,z);if(h>b&&h<y+1.6)b=h}return b}
+export function ceilY(x,z,y){let b=1e9;for(const d of plats)if(x>=d.x0&&x<=d.x1&&z>=d.z0&&z<=d.z1&&inside(d.p,x,z)){const h=d.y(x,z);if(h>y+1&&h<b)b=h}return b}
 const DY=z=>mix(51.4,48.2,clamp((z+30)/105)),CL=hex;
 // 材質 [画像の層, 大きさm, 粗さ, 種類]
 const TILE=[8,1.4,.6,0],PAN=[6,3.6,.45,0],STU=[7,3,.7,0],DECK=[11,3.2,.6,0],SHEET=[9,3,.5,0],PLAIN=[-1,1,.55,0],MET=[-1,1,.32,3],GL=(s,w)=>[s,w,.05,1],EM=k=>[-1,k,.4,2],BR=CL(0x92563a),WHT=CL(0xe4e4de),BEI=CL(0xd9c3a0),DKM=CL(0x2b2f31),STL=CL(0xb4b9ba);
@@ -43,7 +47,7 @@ function text(s,x,y,z,w,h,yaw,{fg='#fff',bg='',depth=0,wt=900,glow=.9,day=0,font
  const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;const m=M.lit(new T.MeshStandardMaterial({map:t,roughness:.5,side:T.DoubleSide,alphaTest:bg?0:.5}),'poster'+glow+'_'+day,{d:`emi+=diffuseColor.rgb*(uNight*float(${glow.toFixed(2)})+(1.-uNight)*float(${day.toFixed(2)}));`});m.userData.g=1;const G=new T.Group,n=depth?6:1;for(let i=0;i<n;i++){const p=new T.Mesh(new T.PlaneGeometry(w,h),m);p.position.z=-depth*i/Math.max(1,n-1);p.castShadow=i===0;G.add(p)}G.position.set(x,y,z);G.rotation.y=yaw;texts.push(G);return G}
 let hands=[];
 function clock(x,y,z,r,yaw){const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');g.fillStyle='#f2f1ea';g.fillRect(0,0,256,256);g.fillStyle='#16181a';for(let i=0;i<60;i++){g.save();g.translate(128,128);g.rotate(i/60*6.2832);i%5?g.fillRect(-1.5,-116,3,8):g.fillRect(-5,-116,10,26);g.restore()}const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;const G=new T.Group;G.add(new T.Mesh(new T.PlaneGeometry(r*2,r*2),M.lit(new T.MeshStandardMaterial({map:t,roughness:.4}),'poster',{d:'emi+=diffuseColor.rgb*uNight*float(0.90);'})));const mk=(l,w)=>{const o=new T.Group,b=new T.Mesh(new T.PlaneGeometry(w,l),M.lit(new T.MeshStandardMaterial({color:0x111214,side:T.DoubleSide}),'far',{d:'lm=.6;'}));b.position.set(0,l*.42,.06);o.add(b);G.add(o);return o};const o=[mk(r*.62,r*.10),mk(r*.88,r*.07)];o[1].position.z=.05;hands.push(o);G.position.set(x,y,z);G.rotation.y=yaw;texts.push(G)}
-export function tick(t){for(const[h,m]of hands){h.rotation.z=-(t%12)/12*6.28319;m.rotation.z=-(t%1)*6.28319}}
+export function tick(t,cam){EK.tick(cam);KO.tick(cam);for(const[h,m]of hands){h.rotation.z=-(t%12)/12*6.28319;m.rotation.z=-(t%1)*6.28319}return EK.indoor(cam)}
 // 丸い角の点列
 const arc=(cx,cz,r,a0,a1,n)=>Array.from({length:n+1},(_,i)=>{const a=mix(a0,a1,i/n);return[cx+Math.sin(a)*r,cz+Math.cos(a)*r]});
 
@@ -52,22 +56,21 @@ function west(){const X=328,Z0=-62,Z1=134,TOP=70,R0=59.6,R1=65.2;
  // 茶色いタイルの長い駅舎。中ほどに帯のような大窓
  const wl=(z0,z1,y0,y1,c,k,x=X,yb)=>wall([x,z0],[x,z1],y0,y1,c,k,z0,yb);
  const ent=[[-30,8],[34,58],[92,112]];let z=Z0;for(const[a,b]of ent){wl(z,a,47,R0-1,BR,TILE,X,40);z=b}wl(z,Z1,47,R0-1,BR,TILE,X,40);
- for(const[a,b]of ent){const yf=DY((a+b)/2),h=6.4;wl(a,b,yf+h,R0-1,BR,TILE,X,40);wl(a,b,47,yf+h,CL(0x9fb4b4),GL(a+50,1.8),X+3.2,yf);for(const q of[a,b])wall([X,q],[X+3.2,q],47,yf+h,BEI,PAN);cap(rect(X,a,X+3.2,b),yf+h,WHT,EM(.5),-1);const n=Math.round((b-a)/6);for(let i=0;i<=n;i++){const q=mix(a+.7,b-.7,i/n);box(X-1.2,47.2,q-.75,X+.5,yf+h+.9,q+.75,CL(0xb9b6ae),PAN);post(X-.4,q,.8,47,yf+h)}box(X-2.6,yf+h+.4,a-.6,X+.4,yf+h+1.7,b+.6,CL(0xa9a69e),PAN);plats.push({p:rect(X-.1,a,X+3.2,b),y:(x,z)=>DY(z),x0:X-.1,x1:X+3.2,z0:a,z1:b});cap(rect(X-.1,a,X+3.2,b),(x,z)=>DY(z),CL(0xc9b8a4),DECK)}
+ for(const[a,b]of ent){const yf=DY((a+b)/2),h=6.4;wl(a,b,yf+h,R0-1,BR,TILE,X,40);EK.front(a,b,yf,h);for(const q of[a,b])wall([X,q],[X+3.2,q],47,yf+h,BEI,PAN);cap(rect(X,a,X+3.2,b),yf+h,WHT,EM(.5),-1);const n=Math.round((b-a)/6);for(let i=0;i<=n;i++){const q=mix(a+.7,b-.7,i/n);box(X-1.2,47.2,q-.75,X+.5,yf+h+.9,q+.75,CL(0xb9b6ae),PAN);post(X-.4,q,.8,47,yf+h)}box(X-2.6,yf+h+.4,a-.6,X+.4,yf+h+1.7,b+.6,CL(0xa9a69e),PAN);{const ey=EK.entY(a);plats.push({p:rect(X-.1,a,X+3.3,b),y:ey,x0:X-.1,x1:X+3.3,z0:a,z1:b});for(let i=0;i<4;i++)cap(rect(X-.1+i*.85,a,X+.75+i*.85,b),ey,CL(0xc9b8a4),DECK)}}
  // 1階 (デッキの下)
  wl(Z0,Z1,38,48.4,CL(0x5d5a55),PAN,X+.1);for(let q=Z0+6;q<Z1-8;q+=14)wl(q,q+9,41.5,46,CL(0x9fb4b4),GL(q,2.2),X-.02,41.6);
  // 帯窓とその庇
  wl(Z0+4,Z1,R0,R1,CL(0x7f9496),GL(3,1.75),X+.9,R0);wl(Z0,Z0+4,R0-1,R1+1,BR,TILE,X,40);cap(rect(X,Z0+4,X+.9,Z1),R0,DKM,MET,1);box(X-1.7,R0-1.0,Z0+3,X+.2,R0-.05,Z1+.3,DKM,MET);box(X-1.1,R1,Z0+3,X+.3,R1+.75,Z1+.3,DKM,MET);for(let q=Z0+6.5;q<Z1;q+=7)box(X+.1,R0,q-.12,X+.75,R1,q+.12,DKM,MET);
- wl(Z0,Z1,R1+.7,TOP,BR,TILE,X,40);wall([X,Z1],[372,Z1],38,TOP,BR,TILE,0,40);wall([372,Z0],[X,Z0],38,TOP,BR,TILE,0,40);wall([372,Z1],[372,-90],38,TOP,CL(0xcfc9bb),PAN,0,40);cap(rect(X,Z0,372,Z1),TOP-.9,CL(0x8d8f8c),SHEET);box(X-.12,TOP-.25,Z0,X+.5,TOP+.12,Z1,CL(0x7d4630),PLAIN);
+ wl(Z0,Z1,R1+.7,TOP,BR,TILE,X,40);wall([X,Z1],[372,Z1],38,TOP,BR,TILE,0,40);wall([372,Z0],[X,Z0],38,TOP,BR,TILE,0,40);for(const[a,b,y0,y1]of[[Z1,92.4,38,TOP],[92.4,75.9,55.4,TOP],[92.4,75.9,38,46.8],[75.9,53,38,TOP],[53,29,53.6,TOP],[53,29,38,47.4],[29,-90,38,TOP]])wall([372,a],[372,b],y0,y1,CL(0xcfc9bb),PAN,0,40);cap(rect(X,Z0,372,Z1),TOP-.9,CL(0x8d8f8c),SHEET);box(X-.12,TOP-.25,Z0,X+.5,TOP+.12,Z1,CL(0x7d4630),PLAIN);
  {const y=()=>TOP;const s=addSolid;addSolid=()=>{};rail([[X+.3,Z0+1],[X+.3,Z1-1]],y);addSolid=s}for(const[x,z0,w,h]of[[352,-40,9,3.2],[358,0,7,2.6],[350,52,12,3.6],[360,92,8,3]])box(x-w/2,TOP-1,z0-w,x+w/2,TOP-1+h,z0+w,CL(0xb9bab4),SHEET);for(const q of[-44,40,118])rod([X+8,TOP,q],[X+8,TOP+13,q],.09,STL,MET,5,.03);
  // 時計のある塔
  const TT=78;ext(rect(321,-92,346,Z0+1),38,TT,BR,TILE,{yb:40,roof:SHEET});box(320.8,TT-.2,-92.2,346.2,TT+.3,Z0+1.2,CL(0x7d4630),PLAIN);for(let k=0;k<5;k++)for(let i=0;i<3;i++)box(320.92,55+k*4,-88+i*3.4,321.1,56.2+k*4,-87+i*3.4,CL(0x1d2224),GL(k,1));
  box(320.75,68.2,-72.4,321,74.6,-66,DKM,MET);clock(320.7,71.4,-69.2,2.75,-Math.PI/2);clock(327,71.4,Z0+1.12,2.75,0);
  // 屋上の赤い文字
  const L=(s,z,w)=>text(s,X+2.2,TOP+2.5,z,w,4.3,-Math.PI/2,{fg:'#ff4a1c',depth:.45,glow:1.6,day:.32});L('仙台駅',-19,18);L('SENDAI STATION',26.5,58);for(let q=-28;q<56;q+=4)rod([X+2.7,TOP-.8,q],[X+2.7,TOP+.7,q],.07,DKM,MET,4);rod([X+2.7,TOP+.5,-29],[X+2.7,TOP+.5,56],.06,DKM,MET,4);
- solid(rect(X+3.2,Z0,372,Z1),36,TOP);z=Z0;for(const[a,b]of[...ent,[Z1,Z1]]){if(a>z)solid(rect(X,z,X+3.3,a),36,TOP);if(b>a)solid(rect(X-.05,a,X+3.3,b),36,DY(a)-1.6);z=b}solid(rect(321,-92,346,Z0+1),36,TT);
+ addSolid({p:rect(X+3.2,Z0,372,Z1),x0:X+3.2,x1:372,z0:Z0,z1:Z1,y0:36,y1:EK.F2-1.6,open:1});z=Z0;for(const[a,b]of[...ent,[Z1,Z1]]){if(a>z)solid(rect(X,z,X+3.3,a),36,TOP);if(b>a)solid(rect(X-.05,a,X+3.3,b),36,DY(a)-1.6);z=b}solid(rect(321,-92,346,Z0+1),36,TT);
  // 新幹線側と線路の上屋
- ext([[372,-90],[381,-90],[382,-76],[381,-51],[376,-27],[395,-27],[392,37],[443,39],[442,66],[440,142],[372,148]],36,58,CL(0xe6e3d8),PAN);ext([[374,40],[441,42],[438,140],[374,146]],58,63,BR,TILE);wall([443,39],[440,142],50,55,CL(0x7f9496),GL(9,2.4),0,50);
- for(const x of[400,414,428])for(const[a,b]of[[-190,30]]){for(let q=a;q<b;q+=20){box(x-3.6,54.6,q,x+3.6,54.9,q+20,CL(0xd3d6d2),SHEET);rod([x,46,q+10],[x,54.6,q+10],.2,CL(0x7c8a86),MET,6)}}
+ EK.shell({ext,wall,BR,TILE,PAN,GL,SHEET});
  ext([[306,144],[311,132],[330,133],[372,148],[370,199],[326,219],[264,227],[239,175]],36,60,CL(0xc9b39a),TILE,{yb:40});solid([[306,144],[311,132],[330,133],[372,148],[370,199],[326,219],[264,227],[239,175]],36,60);wall([306.2,143.9],[239.2,174.8],44,56,CL(0x8aa0a2),GL(31,2),0,44);text('えきなか市場',270,58,159.6,24,3,Math.PI-.43,{bg:'#7d1f16',fg:'#fff'})}
 
 // ==================== ペデストリアンデッキ ====================
@@ -118,11 +121,11 @@ function isle(a,b,w,tc=CL(0xc9c0b2)){const l=d2(...a,...b),dx=(b[0]-a[0])/l,dz=(
 // ==================== 仙台駅 東口 ====================
 function east(){const PY=45,c=[503,92],R=19;
  // 茶色いれんがの低い建物: アーチ窓が並ぶ
- const a=[494,24],b=[482,119],L=d2(...a,...b),dx=(b[0]-a[0])/L,dz=(b[1]-a[1])/L,ox=dz,oz=-dx,pt=(s,o)=>[a[0]+dx*s+ox*o,a[1]+dz*s+oz*o];const body=[pt(0,0),pt(L,0),[455,116],[461,20]];ext(body,36,52.2,CL(0xa8704e),[2,2.2,.8,0],{yb:40,roof:SHEET});ext([[460,30],[485,33],[475,112],[452,108]],52,57,CL(0xeceae2),PAN);
+ const a=[494,24],b=[482,119],L=d2(...a,...b),dx=(b[0]-a[0])/L,dz=(b[1]-a[1])/L,ox=dz,oz=-dx,pt=(s,o)=>[a[0]+dx*s+ox*o,a[1]+dz*s+oz*o];const body=[pt(0,0),pt(L,0),[455,116],[461,20]];for(const q of EK.eastBody(pt,L)){ext(q,36,52.2,CL(0xa8704e),[2,2.2,.8,0],{yb:40,roof:SHEET});solid(q,34,52)}ext([[460,30],[485,33],[480.6,81],[455,80]],52,57,CL(0xeceae2),PAN);ext([[479,100],[475,112],[452,108],[453.6,98.5]],52,57,CL(0xeceae2),PAN);
  for(let s=4;s<L-4;s+=5.2){if(s>52&&s<84)continue;for(const y of[39,46]){const w=1.5,h=y<40?3.2:2.9,f=[],q=(o,v)=>{const p=pt(s+o,.06);return[p[0],v,p[1]]};A.quad(q(-w,y),q(w,y),q(w,y+h),q(-w,y+h),CL(0x8fa3a2),[E(GL(s,1.5),0,.8),E(GL(s,1.5),3,.8),E(GL(s,1.5),3,3.5),E(GL(s,1.5),0,3.5)]);for(let i=0;i<8;i++){const g=i/8*Math.PI,k=(i+1)/8*Math.PI;A.quad(q(Math.cos(g)*w,y+h+Math.sin(g)*w*.8),q(Math.cos(k)*w,y+h+Math.sin(k)*w*.8),q(0,y+h),q(0,y+h),CL(0x8fa3a2),E(GL(s,1.5),1,2));const m=(r,o)=>{const p=pt(s+Math.cos(r)*(w+.2),.12);return[p[0],y+h+Math.sin(r)*(w*.8+.2),p[1]]};rod(m(g),m(k),.16,CL(0xdccfb8),PAN,5)}}}
  for(const y of[45,52]){const p=pt(0,.1),q=pt(L,.1);rod([p[0],y,p[1]],[q[0],y,q[1]],.28,CL(0xdccfb8),PAN,6)}
  // 丸い広場のデッキ
- const cir=arc(...c,R,0,6.28318,44).slice(0,-1);plat(cir,()=>PY,{t:1.1,fc:CL(0xeceae4),tc:CL(0xc4a58a)});const br=[pt(56,0),pt(80,0),[492,102],[494,81]];plat(br,()=>PY,{t:1.1,fc:CL(0xeceae4),tc:CL(0xc4a58a)});{const e=[pt(56,.15),pt(80,.15)];wall(...e,PY,PY+6,CL(0x9fb4b4),GL(77,1.8),0,PY);const p=strip(pt(54,3),pt(82,3),6.5);cap(p,PY+6.2,CL(0xf1f0ea),EM(.4),-1);cap(p,PY+6.6,CL(0xd9dbd8),SHEET);const q=ccw(p);for(let i=0;i<4;i++)wall(q[i],q[(i+1)%4],PY+6.2,PY+6.6,WHT,MET);for(const s of[56,68,80]){const o=pt(s,5.6);rod([o[0],PY,o[1]],[o[0],PY+6.2,o[1]],.2,WHT,MET,10);post(...o,.25,PY,PY+6)}text('仙台駅 東口',...((p)=>[p[0],PY+7.7,p[1]])(pt(68,6)),12,1.9,Math.atan2(ox,oz),{fg:'#2f9a60',depth:.2,glow:1.4,day:.35})}
+ const cir=arc(...c,R,0,6.28318,44).slice(0,-1);plat(cir,()=>PY,{t:1.1,fc:CL(0xeceae4),tc:CL(0xc4a58a)});const br=[pt(56,0),pt(80,0),[492,102],[494,81]];plat(br,()=>PY,{t:1.1,fc:CL(0xeceae4),tc:CL(0xc4a58a)});{EK.eastFront(pt);const p=strip(pt(54,3),pt(82,3),6.5);cap(p,PY+6.2,CL(0xf1f0ea),EM(.4),-1);cap(p,PY+6.6,CL(0xd9dbd8),SHEET);const q=ccw(p);for(let i=0;i<4;i++)wall(q[i],q[(i+1)%4],PY+6.2,PY+6.6,WHT,MET);for(const s of[56,68,80]){const o=pt(s,5.6);rod([o[0],PY,o[1]],[o[0],PY+6.2,o[1]],.2,WHT,MET,10);post(...o,.25,PY,PY+6)}text('仙台駅 東口',...((p)=>[p[0],PY+7.7,p[1]])(pt(68,6)),12,1.9,Math.atan2(ox,oz),{fg:'#2f9a60',depth:.2,glow:1.4,day:.35})}
  // ガラスの筒に入った2本のエスカレーター
  const T_=[[84,520.2],[104,518.2]],gap=T_.map(([z])=>Math.atan2(Math.sqrt(R*R-(z-c[1])**2),z-c[1]));for(const[z,x0]of T_){const x1=x0+20,y1=gh(x1,z)+.02;const y=stairs([x0-1.2,z],[x1,z],3.4,PY,y1,{side:0});for(const s of[-1,1])line([[x0,z+s*1.75],[(x0+x1)/2,z+s*1.75]],mix(PY,y1,.5)-.4,PY+2.6),line([[(x0+x1)/2,z+s*1.75],[x1-1,z+s*1.75]],y1-.4,mix(PY,y1,.5)+2.6);
   const n=16,ring=i=>{const x=mix(x0-.5,x1+.4,i/n),h=y(x,z);return Array.from({length:11},(_,k)=>{const t=mix(-1.75,1.75,k/10);return[x,h+.55+Math.cos(t)*2.35,z+Math.sin(t)*2.05]})};let pv=null;for(let i=0;i<=n;i++){const r=ring(i);for(let k=0;k<10;k++){rod(r[k],r[k+1],.055,CL(0xdfe4e4),MET,5);if(pv)GP.quad(pv[k],r[k],r[k+1],pv[k+1],[1,1,1])}if(pv)for(const k of[0,2,5,8,10])rod(pv[k],r[k],.035,CL(0xdfe4e4),MET,5);pv=r}for(const s of[-.85,0,.85]){rod([x0-1,PY+.95,z+s],[x1,y1+.95,z+s],.06,CL(0x16181a),PLAIN,6);A.quad([x0-1,PY+.05,z+s],[x1,y1+.05,z+s],[x1,y1+.92,z+s],[x0-1,PY+.92,z+s],CL(0x8f9698),E(MET,0,0))}
@@ -164,4 +167,9 @@ function named(blds){const pick=(x,z,R=45)=>{let b=null;for(const q of blds)if(M
  tw(-597,-516,48.8,(p,g,t)=>{ext(p,g-2,g+6,CL(0x93a8a6),GL(58,2.2),{yb:g,roof:null});ext(p,g+6,t,CL(0xefece4),PAN,{yb:g});fins(p,g+13,t-6,7,1.5,CL(0x8a9a9c),.12);fins(p,g+6,g+6.1,9,1.2,CL(0xa3182a),.8)})}
 const WTL=[8,1.2,.5,0];
 
-export function init(o){gh=o.gh;addSolid=o.add;A=new Geo({ak:4,au:2});GP=new Geo;west();deck();towers();east();named(o.blds);rims();const g=new T.Group;const m=new T.Mesh(A.make(),M.arch);m.castShadow=m.receiveShadow=true;m.frustumCulled=false;g.add(m);const p=new T.Mesh(GP.make(),M.glassPane);p.renderOrder=3;p.frustumCulled=false;g.add(p);for(const t of texts)g.add(t);o.group.add(g);A=GP=null}
+export function init(o){gh=o.gh;addSolid=o.add;A=new Geo({ak:4,au:2});GP=new Geo;west();deck();towers();east();named(o.blds);rims();EK.build(o);KO.build(o);const g=new T.Group;const m=new T.Mesh(A.make(),M.arch);m.castShadow=m.receiveShadow=true;m.frustumCulled=false;g.add(m);const p=new T.Mesh(GP.make(),M.glassPane);p.renderOrder=3;p.frustumCulled=false;g.add(p);for(const t of texts)g.add(t);o.group.add(g);A=GP=null}
+
+// 屋内や国分町のモデル(eki.js, koku.js)と共用する道具。swap で書き込み先を切りかえる
+export const swap=(a,p)=>{const o=[A,GP];A=a;GP=p;return o};
+export const geo=()=>A,pane=()=>GP;
+export {wall,cap,ext,rect,box,rod,strip,solid,line,post,rail,stairs,inside,ccw,arc,E as ku,DY,d2,TILE,PAN,STU,DECK,SHEET,PLAIN,MET,GL,EM,BR,WHT,BEI,DKM,STL};
