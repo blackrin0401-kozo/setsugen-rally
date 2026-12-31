@@ -8,7 +8,7 @@ import {frame,lb} from './eki.js';
 const C=hex,PLN=[-1,1,.5,0],MT=[-1,1,.3,3],PAVE=[1,.6,.62,6],SLT=v=>[0,v,.55,7],ROCK=v=>[0,v,.9,8],LITE=k=>[-1,k,.4,12],NEON=k=>[-1,k,.3,2],GL=K.GL;
 const ST={'国分町通':1,'稲荷小路':.92,'虎屋横丁':.95,'元鍛治丁線':.75,'本櫓丁線':.6,'七福通り':.5};
 const inZ=(x,z)=>x>-850&&x<-600&&z<-186&&z>-585;
-const mine=new Set,key=(b,x,z)=>b.i+','+x.toFixed(1)+','+z.toFixed(1);
+export const mine=new Set,key=(b,x,z)=>b.i+','+x.toFixed(1)+','+z.toFixed(1);
 export const own=(b,f)=>mine.has(key(b,f.x,f.z)),bare=n=>n==='国分町通';
 let at,B,root=null,edges=[];
 // 地図の光(街灯の明るさ)を足す点
@@ -89,7 +89,7 @@ function gaisen(b,gh){const a=b.p,R=[];let best=null;for(let i=0;i<a.length;i++)
  K.wall(f(o0,-.15),f(o1,-.15),g,g+3.4,C(0xd8dcd6),GL(12,3),0,g);for(const u of[o0,o0+r*.66,o1-r*.66,o1])lb(f,u-.06,-.24,u+.06,-.1,g,g+3.4,C(0x8a7a5a),MT);K.wall(f(cx-r*.3,-.2),f(cx+r*.3,-.2),g,g+2.5,C(0xf4e6c8),LITE(.45),0,g);for(let k=0;k<7;k++)quadF(f,cx-.55,cx+.55,-.22,g+.7+k*.25,g+.93+k*.25,cell(k*5+1),.5,.85);quadF(f,o0+.4,o1-.4,-.2,g+2.6,g+3.35,fcell(3),.5,1.05)}
 // 交番
 function koban(x,z,gh){const e=edges.filter(e=>e.c<8).map(e=>({e,n:nearP(e.p,x,z)})).sort((a,b)=>a.n.d-b.n.d)[0].n,L=Math.hypot(e.x-x,e.z-z)||1,dx=-(e.x-x)/L,dz=-(e.z-z)/L,f=frame(x-dx*2+dz*3.6,z-dz*2-dx*3.6,dx,dz),y=gh(x,z)+.12,W=7.2,c=C(0xdcd8cc);const p=lb(f,0,0,W,5,y-.6,y+5.6,c,[8,1.1,.5,0]);K.solid(p,y-1,y+5.6);K.wall(f(.5,-.04),f(4.4,-.04),y+.1,y+2.5,C(0xcfe0e0),GL(5,2.6),0,y);K.wall(f(4.8,-.04),f(6.7,-.04),y+.9,y+2.3,C(0xcfe0e0),GL(8,2),0,y);K.wall(f(.5,-.04),f(6.7,-.04),y+3.5,y+4.8,C(0x9fb0b4),GL(9,2),0,y);lb(f,-.1,-1,W+.1,0,y+2.65,y+2.95,C(0xeceae2));quadF(f,1.2,6,-1.02,y+2.98,y+3.42,txt('交番　KOBAN',420,46,{b:'#1b2f6f',f:'#fff'}),.6,.9);const q=f(3.6,-.9);B.ball(q[0],y+3.72,q[1],.24,.24,.24,C(0xff2a1a),{ak:NEON(5),au:[0,0]},12,8);lb(f,-.05,-.05,W+.05,5.05,y+5.6,y+5.85,C(0xb9b5a8))}
-const nearP=(p,x,z)=>{let b={d:1e9};for(let i=0;i<p.length-1;i++){const a=p[i],c=p[i+1],vx=c[0]-a[0],vz=c[1]-a[1],L=vx*vx+vz*vz||1,t=clamp(((x-a[0])*vx+(z-a[1])*vz)/L),X=a[0]+vx*t,Z=a[1]+vz*t,d=Math.hypot(x-X,z-Z);if(d<b.d){const l=Math.sqrt(L);b={d,x:X,z:Z,dx:vx/l,dz:vz/l}}}return b};
+export const nearP=(p,x,z)=>{let b={d:1e9};for(let i=0;i<p.length-1;i++){const a=p[i],c=p[i+1],vx=c[0]-a[0],vz=c[1]-a[1],L=vx*vx+vz*vz||1,t=clamp(((x-a[0])*vx+(z-a[1])*vz)/L),X=a[0]+vx*t,Z=a[1]+vz*t,d=Math.hypot(x-X,z-Z);if(d<b.d){const l=Math.sqrt(L);b={d,x:X,z:Z,dx:vx/l,dz:vz/l}}}return b};
 // 通りの入口の門。道をまたぐ。(x,z) 道の中心、d=道の向き
 function gate(x,z,dx,dz,hw,gh,{s,b,f,font=YUJI,style=0,h=5.6}){const F=frame(x,z,dx,dz),y=gh(x,z),L=hw*2;const col=C([0x8a1f1a,0x2b2f33,0xc8281c][style]);for(const u of[-hw,hw]){const p=F(u,0);K.rod([p[0],y-.3,p[1]],[p[0],y+h+1.3,p[1]],style===2?.2:.13,col,style===1?MT:PLN,12);K.post(p[0],p[1],.2,y-1,y+h)}
  if(style===2){lb(F,-hw-.7,-.16,hw+.7,.16,y+h+1.1,y+h+1.42,col);lb(F,-hw-.9,-.2,hw+.9,.2,y+h+1.42,y+h+1.6,C(0x1c1a1a));lb(F,-hw,-.1,hw,.1,y+h+.2,y+h+.42,col)}else{lb(F,-hw,-.13,hw,.13,y+h,y+h+1.2,col);for(const o of[-.2,.2])K.rod([F(-hw,o)[0],y+h-.08,F(-hw,o)[1]],[F(hw,o)[0],y+h-.08,F(hw,o)[1]],.03,C(0xffb84a),NEON(4.5),5)}
