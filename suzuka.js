@@ -36,9 +36,10 @@ function stand(g,x,y,z,h,len,rows,c,roof,seed){const T=GB.T,M=mat(x,y,z,0,h,0),m
  // only the faces that can be seen from the track: front and top
  const cs=Math.cos(h),sn=Math.sin(h),face=(a,b,d,u,v,t,col)=>{const o=g.p.length/3,A=a/2,put=(X,Y_,Z,ny)=>{g.p.push(x+cs*X+sn*Z,y+Y_,z-sn*X+cs*Z);g.n.push(ny?0:sn,ny,ny?0:cs);g.u.push(0,0);g.c.push(...col);g.m.push(.7,0,0,0)};
   for(const[p,q]of[[-1,-1],[1,-1],[-1,1],[1,1]])put(u+p*A,v+q*b/2,t+d/2,0);for(const[p,q]of[[-1,1],[1,1],[-1,-1],[1,-1]])put(u+p*A,v+b/2,t+q*d/2,1);for(const k of[o,o+4])g.i.push(k,k+1,k+2,k+2,k+1,k+3)};
+ const man=(u,v,t,col)=>{const o=g.p.length/3;for(const[p,q]of[[-1,-1],[1,-1],[-1,1],[1,1]]){const X=u+p*.30;g.p.push(x+cs*X+sn*t,y+v+q*.42,z-sn*X+cs*t);g.n.push(sn,0,cs);g.u.push(p,q);g.c.push(...col);g.m.push(.8,0,0,11)}g.i.push(o,o+1,o+2,o+2,o+1,o+3)};
  for(let r=0;r<rows;r++){const yy=Y+r*R;box(len,yy+5,D+.02,0,(yy-5)/2,-r*D-.4,CON,.9);
   const N=Math.round(len/4);for(let k=0;k<N;k++){if(k%6===5)continue;const col=((k/6|0)+(r>rows*.6?1:0))%2?c[1]:c[0];face(len/N*.94,.36,.42,(k+.5)/N*len-len/2,yy+.2,-r*D-.5,col)}
-  for(let k=0;k<len*(roof?.22:.34);k++){const v=q();face(.42,.72,.32,(q()-.5)*(len-1),yy+.6,-r*D-.42,v<.3?[.6,.05,.05]:v<.5?[.75,.75,.76]:v<.7?[.05,.13,.4]:v<.85?[.06,.06,.07]:[.7,.5,.08])}}
+  for(let k=0;k<len*(roof?.5:.7);k++){const v=q();man((q()-.5)*(len-1),yy+.62,-r*D-.28,v<.3?[.6,.05,.05]:v<.5?[.75,.75,.76]:v<.7?[.05,.13,.4]:v<.85?[.06,.06,.07]:[.7,.5,.08])}}
  const top=Y+rows*R,dp=rows*D;box(len,.95,.12,0,top+.4,-dp-.05,[.6,.61,.62],.5);box(len,1,.1,0,Y+.5,.1,[.72,.73,.74],.5);
  if(roof){g.add(new T.BoxGeometry(len+1,.35,dp+3),m(0,top+5.2,-dp/2-.6,.07),[.78,.79,.80],.45,.1);for(let k=0;k<=len/14;k++)box(.4,top+10,.4,k*14-len/2+(len%14)/2,(top+5)/2-2.5,-dp-1,[.55,.56,.58],.5)}}
 function landmarks(w){const T=GB.T,g=new GB,gy=(x,z)=>w.level(x,z),q=rng(77);GB.T=T;

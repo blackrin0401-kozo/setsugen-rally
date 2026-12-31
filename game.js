@@ -15,8 +15,14 @@ const FX=[['プロシージャルノイズ','雪の濃淡、轍の汚れ、氷�
 const QL=[
  {name:'軽い',px:.40e6,dpr:1.25,BLK:4,PCF:5,AOS:5,VS:7,MBS:5,SM:1024,ms:0,av:3,refl:4,mirror:2,R1:60,R2:260,R2s:420,thin:95,seg:16,hi:0,cheap:1,fall:1100,puff:.45,min:.5},
  {name:'標準',px:.62e6,dpr:1.4,BLK:5,PCF:7,AOS:7,VS:10,MBS:7,SM:1536,ms:2,av:2,refl:3,mirror:2,R1:62,R2:310,R2s:600,thin:150,seg:16,hi:0,cheap:1,fall:2200,puff:.6,min:.5},
- {name:'きれい',px:3.2e6,dpr:1.5,BLK:12,PCF:20,AOS:14,VS:26,MBS:14,SM:2048,ms:4,av:2,refl:2,mirror:1,R1:88,R2:430,R2s:720,thin:1e9,seg:32,hi:1,cheap:0,fall:4200,puff:1,min:.42}];
-const touch=matchMedia('(pointer:coarse)').matches;let qi=touch?0:2;try{const v=localStorage.getItem('setsugen-quality');if(v!==null&&QL[+v])qi=+v}catch{}let G=QL[qi];const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+ {name:'きれい',px:3.2e6,dpr:1.5,BLK:12,PCF:20,AOS:14,VS:26,MBS:14,SM:2048,ms:4,av:2,refl:2,mirror:1,R1:88,R2:430,R2s:720,thin:1e9,seg:32,hi:1,cheap:0,fall:4200,puff:1,min:.42},
+ {name:'CG',cg:1,px:2.4e6,dpr:2,BLK:14,PCF:22,AOS:16,VS:26,MBS:16,SM:3072,ms:4,av:2,refl:2,mirror:1,R1:88,R2:430,R2s:720,thin:1e9,seg:32,hi:1,cheap:0,fall:4200,puff:1,min:.5}];
+const touch=matchMedia('(pointer:coarse)').matches;
+// CG on a phone: the same picture from fewer samples, trees and pixels
+if(touch)Object.assign(QL[3],{px:1.15e6,BLK:7,PCF:10,AOS:9,VS:13,MBS:9,SM:2048,ms:2,refl:3,mirror:2,R1:66,R2:300,R2s:480,thin:140,seg:16,fall:2600,lean:1});
+let qi=touch?0:2;try{const v=localStorage.getItem('setsugen-quality');if(v!==null&&QL[+v])qi=+v;if(qi===3&&localStorage.getItem('setsugen-cg'))qi=touch?1:2}catch{} // the last start in CG never got going: step back
+let cgT=0;const cgTry=v=>{try{v?localStorage.setItem('setsugen-cg','1'):localStorage.removeItem('setsugen-cg')}catch{}};cgTry(qi===3);document.addEventListener('visibilitychange',()=>{if(document.hidden)cgTry(0)});
+let G=QL[qi];const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const V3=T.Vector3,sunDir=new V3(.62,.215,.74).normalize();
 const renderer=new T.WebGLRenderer({canvas:$('gl'),antialias:false,powerPreference:'high-performance'});
 const gl=renderer.getContext();if(!gl.getExtension('EXT_color_buffer_float')&&!gl.getExtension('EXT_color_buffer_half_float'))throw new Error('float buffer');
@@ -45,14 +51,14 @@ const fm=(fs,u,d={})=>new T.ShaderMaterial({vertexShader:S.FS_V,fragmentShader:f
 const tile=(fs,s)=>{const t=new T.WebGLRenderTarget(s,s,{depthBuffer:false,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter,magFilter:T.LinearFilter,wrapS:T.RepeatWrapping,wrapT:T.RepeatWrapping,anisotropy:G.hi?8:4});pass(fm(fs,{}),t);t.texture.rt=t;return t.texture};
 const nzT=tile(S.BAKE_NOISE,1024),nrT=tile(S.BAKE_NORMAL,1024);
 
-const A=new Array(12).fill(0),U={uF:{value:A},uSunDir:{value:sunDir},uSunCol:{value:new V3(3.35,2.10,1.30)},uTh:{value:0},uSk:{value:0},uNight:{value:0},uGhost:{value:0},uFx:{value:0},uDry:{value:0},uTrack:{value:0},uDust:{value:0},uExp:{value:1},uFog:{value:1},uSw:{value:new V3(.10,.20,.38)},uSe:{value:new V3(1,.8,.55)},uSa:{value:new V3(.035,.10,.20)},uTer:{value:new V3(5,22,1)},uPlane:{value:new T.Vector4(0,1,0,0)},uTime:{value:0},uNz:{value:nzT},uNrm:{value:nrT},uEnv:{value:null},uSkyC:{value:null},uIrr:{value:null},
+const A=new Array(12).fill(0),U={uF:{value:A},uSunDir:{value:sunDir},uSunCol:{value:new V3(3.35,2.10,1.30)},uTh:{value:0},uSk:{value:0},uNight:{value:0},uGhost:{value:0},uFx:{value:0},uDry:{value:0},uTrack:{value:0},uDust:{value:0},uExp:{value:1},uFog:{value:1},uSw:{value:new V3(.10,.20,.38)},uSe:{value:new V3(1,.8,.55)},uSa:{value:new V3(.035,.10,.20)},uTer:{value:new V3(5,22,1)},uPlane:{value:new T.Vector4(0,1,0,0)},uTime:{value:0},uNz:{value:nzT},uNrm:{value:nrT},uEnv:{value:null},uSkyC:{value:null},uIrr:{value:null},uCube:{value:null},uGc:{value:new T.Vector2},
  uShD:{value:null},uShC:{value:null},uReflT:{value:null},uShM:{value:new T.Matrix4},uReflM:{value:new T.Matrix4},uCarInv:{value:new T.Matrix4},uHLp:{value:new V3},uHLd:{value:new V3},uHL:{value:1},uReflP:{value:new T.Vector4(0,1,0,0)},uPass:{value:0},
  uMap:{value:mapT},uMapF:{value:mapF},uTrk:{value:null},uTrkC:{value:new T.Vector4(0,0,24,0)},uLod:{value:new V3},uBrake:{value:0},uLiv:{value:0},uBP:{value:-.42},uAtlas:{value:null},uDec:{value:null},uCamV:{value:new V3},uAsp:{value:1}};
 // HDR environment: the sky rendered to a float cube map, plus its diffuse convolution
 // phones: the sky is painted once, at screen sharpness, and then only looked up; it changes with the course and the time of day
-let skyRT=null;function bakeSky(){if(!G.cheap){skyRT?.dispose();skyRT=null;U.uSkyC.value=null;return}skyRT=skyRT||new T.WebGLCubeRenderTarget(768,{type:HF,generateMipmaps:false,minFilter:T.LinearFilter,depthBuffer:false});
- const sc=new T.Scene,m=new T.Mesh(new T.SphereGeometry(10,32,16),new T.ShaderMaterial({vertexShader:'varying vec3 vP;void main(){vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:S.DEFS+S.SKY_FN+'varying vec3 vP;void main(){gl_FragColor=vec4(hdrSky(normalize(vP),1.),1.);}',uniforms:U,side:T.DoubleSide,depthTest:false}));sc.add(m);U.uSkyC.value=null;const a=renderer.autoClear;renderer.autoClear=true;new T.CubeCamera(.1,50,skyRT).update(renderer,sc);renderer.autoClear=a;U.uSkyC.value=skyRT.texture;m.geometry.dispose();m.material.dispose()}
-function makeEnv(){const mk=(fs,u,s,m)=>{const c=new T.WebGLCubeRenderTarget(s,{type:HF,generateMipmaps:m,minFilter:m?T.LinearMipmapLinearFilter:T.LinearFilter}),sc=new T.Scene,b=new T.Mesh(new T.SphereGeometry(10,32,16),new T.ShaderMaterial({vertexShader:'varying vec3 vP;void main(){vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:fs,uniforms:u,side:T.DoubleSide,depthTest:false}));sc.add(b);const cc=new T.CubeCamera(.1,50,c);renderer.autoClear=true;cc.update(renderer,sc);renderer.autoClear=false;return c.texture};
+let skyRT=null;let cgOn=false;const cgD=()=>cgOn&&G.cg?{CG:1}:{};function bakeSky(){const sz=G.cg&&!G.lean?1024:768;if(skyRT&&skyRT.width!==sz){skyRT.dispose();skyRT=null}if(!G.cheap&&!G.cg){skyRT?.dispose();skyRT=null;U.uSkyC.value=null;return}skyRT=skyRT||new T.WebGLCubeRenderTarget(sz,{type:HF,generateMipmaps:false,minFilter:T.LinearFilter,depthBuffer:false});
+ const sc=new T.Scene,m=new T.Mesh(new T.SphereGeometry(10,32,16),new T.ShaderMaterial({vertexShader:'varying vec3 vP;void main(){vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:S.DEFS+S.SKY_FN+'varying vec3 vP;void main(){gl_FragColor=vec4(hdrSky(normalize(vP),1.),1.);}',defines:cgD(),uniforms:U,side:T.DoubleSide,depthTest:false}));sc.add(m);U.uSkyC.value=null;const a=renderer.autoClear;renderer.autoClear=true;new T.CubeCamera(.1,50,skyRT).update(renderer,sc);renderer.autoClear=a;U.uSkyC.value=skyRT.texture;m.geometry.dispose();m.material.dispose()}
+function makeEnv(){const mk=(fs,u,s,m)=>{const c=new T.WebGLCubeRenderTarget(s,{type:HF,generateMipmaps:m,minFilter:m?T.LinearMipmapLinearFilter:T.LinearFilter}),sc=new T.Scene,b=new T.Mesh(new T.SphereGeometry(10,32,16),new T.ShaderMaterial({vertexShader:'varying vec3 vP;void main(){vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:fs,uniforms:u,defines:cgD(),side:T.DoubleSide,depthTest:false}));sc.add(b);const cc=new T.CubeCamera(.1,50,c);renderer.autoClear=true;cc.update(renderer,sc);renderer.autoClear=false;return c.texture};
  U.uEnv.value=mk(S.DEFS+S.SKY_FN+'varying vec3 vP;void main(){gl_FragColor=vec4(hdrSky(normalize(vP),0.),1.);}',U,256,true);
  U.uIrr.value=mk(S.IRR,{uEnvSrc:{value:U.uEnv.value}},16,false);CO.env=[U.uEnv.value,U.uIrr.value]}makeEnv();bakeSky();
 
@@ -73,9 +79,9 @@ function drawAtlas(){const c=at.getContext('2d'),F='"Dela Gothic One","Hiragino 
 drawAtlas();document.fonts?.load('40px "Dela Gothic One"','雪原ラリースタート').then(drawAtlas).catch(()=>{});
 
 // ---------- meshes; each caster also carries a depth-only material ----------
-const scene=new T.Scene,mkView=()=>({cam:new T.PerspectiveCamera(58,1,.25,3200),a:0,P:new V3,Lk:new V3,v:new V3,last:new V3,i:0,shake:0,prev:false,clr:1,vp0:new T.Matrix4,rm:new T.Matrix4,rp:new T.Vector4(0,1,0,0),rn:0,refl:null,car:null}),VW=[mkView(),mkView()];let V=VW[0],cam=V.cam,split=false;const LIT=S.DEFS+S.SKY_FN+S.LIGHT,Q={BLK:G.BLK,PCF:G.PCF,SB:(2048/G.SM).toFixed(1)},litM=[],SEG={SEG:G.seg+'.'};
+const scene=new T.Scene,mkView=()=>({cam:new T.PerspectiveCamera(58,1,.25,3200),a:0,P:new V3,Lk:new V3,v:new V3,last:new V3,i:0,shake:0,prev:false,clr:1,vp0:new T.Matrix4,rm:new T.Matrix4,rp:new T.Vector4(0,1,0,0),rn:0,refl:null,car:null}),VW=[mkView(),mkView()];let V=VW[0],cam=V.cam,split=false;const LIT=S.DEFS+S.SKY_FN+S.LIGHT,Q={BLK:G.BLK,PCF:G.PCF,SB:(2048/G.SM).toFixed(2),...(G.cg?{CG:1}:{})},litM=[],SEG={SEG:G.seg+'.'};
 const casters=[],mirrorOff=[];
-const lit=(vs,fs,o={},d={},u={})=>{const m=new T.ShaderMaterial({vertexShader:S.DEFS+vs,fragmentShader:LIT+fs,uniforms:{...U,...u},defines:{...Q,...SEG,...(fs===S.OBJ_F&&G.cheap?{SOFT4:1}:{}),...((vs===S.TERRAIN_V||fs===S.SKY_F)&&G.cheap?{LITE:1}:{}),...d},...o});litM.push(m);return m};
+const lit=(vs,fs,o={},d={},u={})=>{const m=new T.ShaderMaterial({vertexShader:S.DEFS+vs,fragmentShader:LIT+fs,uniforms:{...U,...u},defines:{...Q,...SEG,...(fs===S.OBJ_F&&G.cheap?{SOFT4:1}:{}),...(fs===S.OBJ_F&&G.cg&&u.uCar?.value>0?{CUBE:1}:{}),...((vs===S.TERRAIN_V||fs===S.SKY_F)&&G.cheap||fs===S.SKY_F&&G.cg?{LITE:1}:{}),...d},...o});litM.push(m);return m};
 const dep=(vs,fs=S.DEPTH_F,o={})=>new T.ShaderMaterial({vertexShader:S.DEFS+vs,fragmentShader:fs,uniforms:U,defines:{DEPTH:1,...SEG},side:T.DoubleSide,...o});
 const add=(m,d,p=scene)=>{m.frustumCulled=false;p.add(m);if(d)casters.push([m,m.material,d]);return m};
 const sky=add(new T.Mesh(new T.SphereGeometry(2600,40,20),lit('varying vec3 vP;void main(){vP=position+cameraPosition;gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);}',S.SKY_F,{side:T.BackSide,depthWrite:false})));sky.renderOrder=5;
@@ -87,7 +93,7 @@ const matS=terr.material;let matG=null;
 const props=add(new T.Mesh(buildProps(T,w,GATES),lit(S.OBJ_V,S.OBJ_F,{side:T.DoubleSide},{},{uCar:{value:0}})),dep(S.OBJ_V));
 const treeGeo=(l,s,n)=>{const g=buildTree(T,l,s),a=new T.InstancedBufferAttribute(new Float32Array(n*4),4);a.setUsage(T.DynamicDrawUsage);g.setAttribute('iT',a);g.instanceCount=0;return g};
 const swap=(g,n)=>{for(const k of['position','normal','aT','uv'])if(n.attributes[k])g.setAttribute(k,n.attributes[k]);g.setIndex(n.index);return g};
-const tHi=treeGeo(G.hi?10:7,G.hi?20:11,700),tLo=treeGeo(G.hi?5:4,G.hi?8:6,5200),treeM=lit(S.TREE_V,S.TREE_F,{side:T.DoubleSide},G.cheap?{CHEAP:1}:{});
+const tHi=treeGeo(G.lean?11:G.cg?14:G.hi?10:7,G.lean?16:G.cg?24:G.hi?20:11,700),tLo=treeGeo(G.hi?5:4,G.hi?8:6,5200),treeM=lit(S.TREE_V,S.TREE_F,{side:T.DoubleSide},G.cheap?{CHEAP:1}:{});
 const treeD=dep(S.TREE_V,S.DEPTH_TREE_F);const tHiM=add(new T.Mesh(tHi,treeM),treeD);const farT=add(new T.Mesh(tLo,treeM));
 const leafGeo=(c,d,n)=>{const g=buildLeafTree(T,c,d),a=new T.InstancedBufferAttribute(new Float32Array(n*4),4);a.setUsage(T.DynamicDrawUsage);g.setAttribute('iT',a);g.instanceCount=0;return g},lHi=leafGeo(G.hi?95:46,G.hi?1.15:1.45,700),lLo=leafGeo(G.hi?20:9,G.hi?1.9:2.5,4200);
 const lHiM=add(new T.Mesh(lHi,treeM),treeD);const farL=add(new T.Mesh(lLo,treeM)),hills=add(new T.Mesh(new T.BufferGeometry,lit(S.FAR_V,S.FAR_F,{},G.cheap?{CHEAP:1}:{})));hills.visible=false;
@@ -125,6 +131,15 @@ const NP=900,puG=quad(NP),pP=new T.InstancedBufferAttribute(new Float32Array(NP*
 const puffs=add(new T.Mesh(puG,new T.ShaderMaterial({vertexShader:S.DEFS+S.PUFF_V,fragmentShader:S.DEFS+S.PUFF_F,uniforms:U,...blend})));puffs.renderOrder=11;
 const pool=Array.from({length:NP},()=>({t:1,l:1,x:0,y:-99,z:0,vx:0,vy:0,vz:0,s:0,g:0,a:0,r:Math.random(),k:0}));let pi=0,thin=1; // thin: a long drift must not hide the car in its own smoke
 function puff(x,y,z,vx,vy,vz,s,g,a,l,k){const p=pool[pi=(pi+1)%NP];p.t=0;p.l=l;p.x=x;p.y=y;p.z=z;p.vx=vx;p.vy=vy;p.vz=vz;p.s=s;p.g=g;p.a=a;p.y0=y-.1;p.k=k;p.r=Math.random()}
+// CG only: grass blades near the camera, and the surroundings of the car as a small cube picture for its paint and glass
+let grassM=null,cubeC=null,cubeF=0;
+function grass(){if(!G.cg||!CO.th){if(grassM)grassM.visible=false;return}if(!grassM){const g=new T.InstancedBufferGeometry,p=[],ix=[],n=touch?9000:20000,a=new Float32Array(n*4);for(let b=0;b<7;b++){const o=p.length/3,r=b/7+.03*(b%3);p.push(-1,0,r,1,0,r,-1,.5,r,1,.5,r,0,1,r);ix.push(o,o+1,o+2,o+2,o+1,o+3,o+2,o+3,o+4)}for(let i=0;i<n*4;i++)a[i]=Math.random();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('iG',new T.InstancedBufferAttribute(a,4));g.setIndex(ix);g.instanceCount=n;grassM=add(new T.Mesh(g,lit(S.GRASS_V,S.GRASS_F,{side:T.DoubleSide})));grassM.renderOrder=-.5}
+ grassM.visible=true;const e=cam.matrixWorld.elements,q=Math.hypot(e[8],e[10])||1;U.uGc.value.set(cam.position.x-e[8]/q*23,cam.position.z-e[10]/q*23)}
+function around(){if(!G.cg||split||A[4]<.5){U.uCube.value=U.uEnv.value;return}
+ if(!cubeC){const t=new T.WebGLCubeRenderTarget(touch?128:256,{type:HF,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter});cubeC=new T.CubeCamera(.4,2700,t);cubeC.coordinateSystem=renderer.coordinateSystem;cubeC.updateCoordinateSystem();cubeC.n=0}
+ const pl=U.uPlane.value.clone(),tg0=terr.geometry,vis=[car,fall,puffs,grassM].filter(m=>m?.visible);vis.forEach(m=>m.visible=false);U.uPlane.value.set(0,1,0,-1e5);U.uPass.value=1;U.uCube.value=U.uEnv.value;terr.geometry=tgS;simple(1);cubeC.position.set(c.x,car.position.y+.8,c.z);cubeC.updateMatrixWorld(true);renderer.setClearColor(0,1);
+ for(let i=0,n=cubeC.n<6?6:touch?1:2;i<n;i++){renderer.setRenderTarget(cubeC.renderTarget,cubeF);renderer.clear();renderer.render(scene,cubeC.children[cubeF]);cubeF=(cubeF+1)%6;cubeC.n++}
+ simple(0);terr.geometry=tg0;U.uPass.value=0;U.uPlane.value.copy(pl);vis.forEach(m=>m.visible=true);U.uCube.value=cubeC.renderTarget.texture}
 // tyre tracks
 const trkRT=new T.WebGLRenderTarget(1024,1024,{depthBuffer:false,minFilter:T.LinearFilter});U.uTrk.value=trkRT.texture;
 const TN=2400,kP=new Float32Array(TN*12).fill(1e5),kV=new Float32Array(TN*16),kI=[];for(let i=0;i<TN;i++){const b=i*4;kI.push(b,b+1,b+2,b+2,b+1,b+3)}
@@ -139,7 +154,7 @@ const shC=new T.OrthographicCamera(-62,62,62,-62,0,340);
 let main,av0,av1,comb,b1,b1b,b2,b2b,RW=0,RH=0,scale=1;
 const dummy=new T.DataTexture(new Uint8Array([90,110,140,255]),1,1);dummy.needsUpdate=true;
 const nf={value:new T.Vector2(cam.near,cam.far)},E=()=>({value:null}),scr={...U,tC:E(),tD:E(),tA:E(),tB1:E(),tB2:E(),uIP:{value:new T.Matrix4},uCW:{value:new T.Matrix4},uRep:{value:new T.Matrix4},uPx:{value:new T.Vector2},uD:{value:new T.Vector2},uPS:{value:1},uNF:nf,uShut:{value:1}};
-const mAV=fm(S.DEFS+S.AOVOL,scr,{AOS:G.AOS,VS:G.VS}),mAB=fm(S.DEFS+S.AVBLUR,scr),mCo=fm(S.DEFS+S.COMBINE,scr),mBr=fm(S.DEFS+S.BRIGHT,scr),mBl=fm(S.DEFS+S.BLUR,scr),mFi=fm(S.DEFS+S.FINAL,scr,{MBS:G.MBS});
+const mAV=fm(S.DEFS+S.AOVOL,scr,{AOS:G.AOS,VS:G.VS}),mAB=fm(S.DEFS+S.AVBLUR,scr),mCo=fm(S.DEFS+S.COMBINE,scr),mBr=fm(S.DEFS+S.BRIGHT,scr),mBl=fm(S.DEFS+S.BLUR,scr),mFi=fm(S.DEFS+S.FINAL,scr,{MBS:G.MBS,...(G.cg?{CG:1}:{})});
 function resize(){const W0=innerWidth||1,H0=innerHeight||1,two=split?2:1,tall=split&&H0>W0,W=tall||!split?W0:W0/2,H=tall?H0/2:H0,d0=Math.min(devicePixelRatio||1,G.dpr),d=d0*scale*Math.min(1,Math.sqrt(G.px*(split&&G.cheap?.78:1)/two/(W*H*d0*d0)));RW=Math.max(2,Math.round(W*d));RH=Math.max(2,Math.round(H*d));renderer.setSize(tall||!split?RW:RW*2,tall?RH*2:RH,false);
  for(const t of[main,VW[0].refl,VW[1].refl,av0,av1,comb,b1,b1b,b2,b2b])t&&(t.depthTexture?.dispose(),t.dispose());
  main=rt(RW,RH,{depthBuffer:true,samples:G.ms});main.depthTexture=new T.DepthTexture(RW,RH,T.UnsignedIntType);
@@ -502,6 +517,7 @@ let share=false,ownLo=false;const shP=new V3,K0=()=>split&&race?race.me.K:K;
 function drawView(dt,k){
  car.updateMatrixWorld(true);U.uCarInv.value.copy(car.matrixWorld).invert();U.uHLp.value.set(0,.72,2.15).applyMatrix4(car.matrixWorld);U.uHLd.value.set(0,-.07,1).transformDirection(car.matrixWorld);
  U.uLod.value.copy(cam.position);vp1.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);fr3.setFromProjectionMatrix(vp1);selectTerrain();const shA=share&&k===0,shB=share&&k===1;if(shA){shP.copy(VW[0].cam.position).add(VW[1].cam.position).multiplyScalar(.5);shP.r=VW[0].cam.position.distanceTo(VW[1].cam.position)/2}selectTrees(shA?shP:null);
+ grass();if(!k)around();
  // tyre tracks, top-down
  const tc=U.uTrkC.value,tx=2*tc.z/1024;tc.x=Math.round((c.x+Math.sin(V.a)*6)/tx)*tx;tc.y=Math.round((c.z+Math.cos(V.a)*6)/tx)*tx;
  renderer.setClearColor(0,1);renderer.setRenderTarget(trkRT);renderer.clear();renderer.render(kS,fsC);
@@ -512,7 +528,7 @@ function drawView(dt,k){
  U.uShM.value.multiplyMatrices(shC.projectionMatrix,shC.matrixWorldInverse);
  // ground outside the shadow map cannot cast into it
  {const b=tgS.attributes.iNode.array,e=shC.matrixWorldInverse.elements,y=car.position.y;let m=0;for(let i=0;i<tgS.instanceCount;i++){const o=i*4,x=b[o],z=b[o+1],q=b[o+2],X=x+q/2,Z=z+q/2,l=62+q*.71+14;if(Math.abs(e[0]*X+e[4]*y+e[8]*Z+e[12])>l||Math.abs(e[1]*X+e[5]*y+e[9]*Z+e[13])>l)continue;const w4=m++*4;b[w4]=x;b[w4+1]=z;b[w4+2]=q;b[w4+3]=b[o+3]}tgS.instanceCount=m}
- const vis=[sky,terr,farT,farL,hills,fall,puffs];vis.forEach(m=>m.visible=false);for(const m of chunkG.children)m.material=props0[1];terrS.visible=true;for(const k of casters)k[0].material=k[2];
+ const vis=[sky,terr,farT,farL,hills,fall,puffs];if(grassM?.visible)vis.push(grassM);vis.forEach(m=>m.visible=false);for(const m of chunkG.children)m.material=props0[1];terrS.visible=true;for(const k of casters)k[0].material=k[2];
  near((G.cheap?30:75)+(shA?20:0));if(lite)simple(1);
  renderer.setClearColor(far1,1);renderer.setRenderTarget(shRT);renderer.clear();renderer.render(scene,shC);simple(0);if(shA)selectTrees();
  for(const k of casters)k[0].material=k[1];vis.forEach(m=>m.visible=true);hills.visible=!!CO.th;for(const m of chunkG.children)m.material=props0[0];terrS.visible=false;U.uShC.value=shRT.depthTexture}renderer.setClearColor(0,1);
@@ -522,7 +538,7 @@ function drawView(dt,k){
  U.uPlane.value.set(PN.x,PN.y,PN.z,R.x);U.uReflT.value=dummy;
  // a dry road only mirrors the far shimmer, so that picture can be older
  const mir=isDry()?(split?6:Math.max(G.mirror,G.cheap?4:1)):G.mirror+(split&&G.cheap?1:0);U.uReflM.value=V.rm;if(A[6]>.005&&(V.rn+++k)%mir&&V.rm.ok){U.uReflT.value=V.refl.texture}else if(A[6]>.005){V.rm.ok=1;const e=cam.position;cam.getWorldDirection(tv);vcam.up.set(0,1,0).applyQuaternion(cam.quaternion).reflect(PN);vcam.position.copy(e).addScaledVector(PN,-2*(PN.dot(e)-R.x));tv2.copy(vcam.position).add(tv.reflect(PN));vcam.lookAt(tv2);vcam.projectionMatrix.copy(cam.projectionMatrix);vcam.projectionMatrixInverse.copy(cam.projectionMatrixInverse);vcam.updateMatrixWorld();
-  U.uReflM.value.copy(bias).multiply(vcam.projectionMatrix).multiply(vcam.matrixWorldInverse);U.uPass.value=1;near(G.cheap?0:60);if(!G.hi)simple(1);fall.visible=false;terr.visible=!!G.hi||!CO.th;renderer.setRenderTarget(V.refl);renderer.clear();renderer.render(scene,vcam);simple(0);U.uPass.value=0;fall.visible=terr.visible=true;U.uReflT.value=V.refl.texture}
+  U.uReflM.value.copy(bias).multiply(vcam.projectionMatrix).multiply(vcam.matrixWorldInverse);U.uPass.value=1;near(G.cheap?0:60);if(!G.hi)simple(1);fall.visible=false;const gv=grassM?.visible;if(gv)grassM.visible=false;terr.visible=!!G.hi||!CO.th;renderer.setRenderTarget(V.refl);renderer.clear();renderer.render(scene,vcam);simple(0);U.uPass.value=0;fall.visible=terr.visible=true;if(gv)grassM.visible=true;U.uReflT.value=V.refl.texture}
  // main HDR image
  near(430,3.1,split?14:24);cam.layers.enable(1);renderer.setRenderTarget(main);renderer.clear();renderer.render(scene,cam);
  // screen passes
@@ -553,7 +569,7 @@ function setDry(v){dry=v;try{localStorage.setItem('setsugen-dry',v?'1':'0')}catc
 // day, sunset, night: another sun, another sky, and the light of the whole scene follows from it
 const TODS=['昼','夕方','夜'];let tod=0;try{tod=clamp(+localStorage.getItem('setsugen-tod')||0,0,2)}catch{}
 function applyTod(){const o=CO,[x,y,z]=o.sun,h=Math.hypot(x,z);if(tod===1&&o.th){sunDir.set(x/h,.19,z/h).normalize();U.uSunCol.value.set(4.3,2.15,.92)}else if(tod===2){sunDir.set(x/h,.75,z/h).normalize();U.uSunCol.value.set(.13,.20,.36)}else{sunDir.set(x,y,z).normalize();U.uSunCol.value.set(...o.col)}
- U.uSk.value=tod===1?.12*o.th:o.th;U.uNight.value=tod===2?1:0;U.uExp.value=o.exp*(tod===2?o.th?2.7:1.9:tod===1&&o.th?1.04:1);U.uHL.value=tod===2?2.6:1;o.envs=o.envs||{};if(o.envs[tod])[U.uEnv.value,U.uIrr.value]=o.envs[tod];else{makeEnv();o.envs[tod]=o.env}bakeSky();applyDry();[...$('tod').children].forEach((b,i)=>b.setAttribute('aria-checked',i===tod));for(const v of VW)v.clr=1}
+ U.uSk.value=tod===1?.12*o.th:o.th;U.uNight.value=tod===2?1:0;U.uExp.value=o.exp*(tod===2?o.th?2.7:1.9:tod===1&&o.th?1.04:1);U.uHL.value=tod===2?2.6:1;o.envs=o.envs||{};cgOn=true;const ek=tod+(G.cg?3:0);if(o.envs[ek])[U.uEnv.value,U.uIrr.value]=o.envs[ek];else{makeEnv();o.envs[ek]=o.env}U.uCube.value=U.uEnv.value;bakeSky();applyDry();[...$('tod').children].forEach((b,i)=>b.setAttribute('aria-checked',i===tod));for(const v of VW)v.clr=1}
 function setTod(k){tod=k;try{localStorage.setItem('setsugen-tod',k)}catch{}applyTod()}
 $('tod').innerHTML=TODS.map(t=>`<button class="chip" role="radio">${t}</button>`).join('');$('tod').hidden=false;$('tod').onclick=e=>{const b=e.target.closest('button');if(b)setTod([...$('tod').children].indexOf(b))};
 $('road').onclick=e=>{const b=e.target.closest('button');if(b)setDry(b.id==='rDry')};
@@ -577,11 +593,11 @@ function govern(raw){if(raw>.25){acc=fc=late=0;return}acc+=raw;fc++;const lim=ca
   // still half speed at the smallest size: the phone itself holds the screen at 30 (low power mode), so give the picture back
   else if(l>.9&&ref>.028&&++slow>3){capped=true;slow=0;scale=1;top=1;resize();cool=2}}
  else{bad=0;if(capped&&ref<.022)capped=false;if(l<.012){if(++good>5&&scale<(topT>90?1:top*.95)){good=0;scale=Math.min(1,scale*1.07);resize();cool=1}}else good=0}}
-function frame(t){requestAnimationFrame(frame);if(DBG.manual)return;const raw=(t-last)/1000;last=t;if(paused)return;const dt=clamp(even(Math.max(raw,.001)),.001,.05);U.uTime.value+=dt;update(dt);loadTiles(c.x,c.z,false);loadChunks(1);draw(dt);if(mode!=='title'&&(hudT-=dt)<0){hud();hudT=.06}govern(raw)}
+function frame(t){requestAnimationFrame(frame);if(DBG.manual)return;const raw=(t-last)/1000;last=t;if(paused)return;const dt=clamp(even(Math.max(raw,.001)),.001,.05);U.uTime.value+=dt;update(dt);loadTiles(c.x,c.z,false);loadChunks(1);draw(dt);if(cgT<12&&(cgT+=Math.min(raw,1))>=12)cgTry(0);if(mode!=='title'&&(hudT-=dt)<0){hud();hudT=.06}govern(raw)}
 // switch quality without reloading
-function setQ(k){qi=k;G=QL[k];try{localStorage.setItem('setsugen-quality',k)}catch{}const D=(m,o)=>{Object.assign(m.defines,o);m.needsUpdate=true};Q.BLK=G.BLK;Q.PCF=G.PCF;Q.SB=(2048/G.SM).toFixed(1);SEG.SEG=G.seg+'.';for(const m of litM){D(m,{...Q,...SEG});if(m===treeM||m===hills.material){if(G.cheap)m.defines.CHEAP=1;else delete m.defines.CHEAP}if(m.vertexShader.endsWith(S.OBJ_V)){if(G.cheap)m.defines.SOFT4=1;else delete m.defines.SOFT4}if(m.vertexShader.endsWith(S.TERRAIN_V)||m.fragmentShader.endsWith(S.SKY_F)){if(G.cheap)m.defines.LITE=1;else delete m.defines.LITE}}D(terrS.material,SEG);D(mAV,{AOS:G.AOS,VS:G.VS});D(mFi,{MBS:G.MBS});
- const p=pgs[G.seg]||(pgs[G.seg]=patch(G.seg));swap(tg,p);swap(tgS,p);swap(tHi,buildTree(T,G.hi?10:7,G.hi?20:11));swap(tLo,buildTree(T,G.hi?5:4,G.hi?8:6));swap(lHi,buildLeafTree(T,G.hi?95:46,G.hi?1.15:1.45));swap(lLo,buildLeafTree(T,G.hi?20:9,G.hi?1.9:2.5));
- SM=G.SM;shRT.setSize(SM,SM);bakeSky();fg.instanceCount=G.fall;scale=top=1;acc=fc=late=bad=good=slow=0;capped=false;cool=2;resize();qUI();warm()}
+function setQ(k){qi=k;G=QL[k];try{localStorage.setItem('setsugen-quality',k)}catch{}const D=(m,o)=>{Object.assign(m.defines,o);m.needsUpdate=true};Q.BLK=G.BLK;Q.PCF=G.PCF;Q.SB=(2048/G.SM).toFixed(2);const fl=(m,k,v)=>{if(v)m.defines[k]=1;else delete m.defines[k]};if(G.cg)Q.CG=1;else delete Q.CG;fl(mFi,'CG',G.cg);cgTry(k===3);cgT=0;SEG.SEG=G.seg+'.';for(const m of litM){fl(m,'CG',G.cg);D(m,{...Q,...SEG});if(m.vertexShader.endsWith(S.OBJ_V))fl(m,'CUBE',G.cg&&m.uniforms.uCar.value>0);if(m===treeM||m===hills.material){if(G.cheap)m.defines.CHEAP=1;else delete m.defines.CHEAP}if(m.vertexShader.endsWith(S.OBJ_V)){if(G.cheap)m.defines.SOFT4=1;else delete m.defines.SOFT4}if(m.vertexShader.endsWith(S.TERRAIN_V)||m.fragmentShader.endsWith(S.SKY_F)){fl(m,'LITE',G.cheap||G.cg&&m.fragmentShader.endsWith(S.SKY_F))}}D(terrS.material,SEG);D(mAV,{AOS:G.AOS,VS:G.VS});D(mFi,{MBS:G.MBS});
+ const p=pgs[G.seg]||(pgs[G.seg]=patch(G.seg));swap(tg,p);swap(tgS,p);swap(tHi,buildTree(T,G.lean?11:G.cg?14:G.hi?10:7,G.lean?16:G.cg?24:G.hi?20:11));swap(tLo,buildTree(T,G.hi?5:4,G.hi?8:6));swap(lHi,buildLeafTree(T,G.lean?70:G.hi?95:46,G.lean?1.28:G.hi?1.15:1.45));swap(lLo,buildLeafTree(T,G.hi?20:9,G.hi?1.9:2.5));
+ SM=G.SM;shRT.setSize(SM,SM);{const d=shRT.depthTexture;d.dispose();d.image.width=d.image.height=SM;d.needsUpdate=true}applyTod();fg.instanceCount=G.fall;scale=top=1;acc=fc=late=bad=good=slow=0;capped=false;cool=2;resize();qUI();warm()}
 // flames and the ghost car first appear in the middle of a race: have their shaders ready before that
 function warm(){const g=new T.Group,q=new T.PlaneGeometry(1,1);g.add(new T.Mesh(q,flM),new T.Mesh(q,ghM));const a=renderer.getRenderTarget();renderer.setRenderTarget(main);try{renderer.compile(g,cam)}catch{}renderer.setRenderTarget(a);q.dispose()}
 function qUI(){$('qual').querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-checked',i===qi))}
