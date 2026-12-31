@@ -152,7 +152,12 @@ vec3 fogged(vec3 c,vec3 P){vec3 v=P-cameraPosition;float d=length(v);v/=d;d*=uFo
 
 export const HEIGHT = `
 uniform highp sampler2D uMap;uniform vec3 uTer;
-vec4 mapAt(vec2 x){vec2 u=(x+768.)/1.5-.5;ivec2 i=ivec2(floor(u+.5));vec2 f=u-vec2(i);vec2 a=.5*(.5-f)*(.5-f),b=.75-f*f,c=.5*(.5+f)*(.5+f);vec4 s=vec4(0);
+uniform float uPass;
+vec4 mapAt(vec2 x){vec2 u=(x+768.)/1.5-.5;
+#ifdef LITE
+ if(uPass>.5)return texelFetch(uMap,ivec2(floor(u+.5))&1023,0); // the small mirrored picture does not show the difference
+#endif
+ ivec2 i=ivec2(floor(u+.5));vec2 f=u-vec2(i);vec2 a=.5*(.5-f)*(.5-f),b=.75-f*f,c=.5*(.5+f)*(.5+f);vec4 s=vec4(0);
  for(int y=-1;y<2;y++)for(int z=-1;z<2;z++){vec2 w=vec2(z<0?a.x:z>0?c.x:b.x,y<0?a.y:y>0?c.y:b.y);s+=w.x*w.y*texelFetch(uMap,(i+ivec2(z,y))&1023,0);}return s;}
 float height(vec2 x){vec4 m=mapAt(x);float w=smoothstep(uTer.x,uTer.y,m.y),k=(m.y-6.2)/1.1;
  return mix(m.z,m.x,w)+exp(-k*k)*(.75+.3*sin(.31*x.x+1.7*sin(.13*x.y))*sin(.27*x.y))*(1.-.85*m.w)*uTer.z;}
@@ -339,7 +344,11 @@ void main(){if(uPass>.5&&dot(vP,uPlane.xyz)<uPlane.w)discard;
 #endif
  gl_FragColor=vec4(fogged(c,vP),uCar>.5?0.:1.);}`;
 
-export const SKY_F = `varying vec3 vP;void main(){vec3 d=normalize(vP-cameraPosition);gl_FragColor=vec4(mix(flatSky(d),hdrSky(d,1.-uPass),F_HDRI),1.);}`;
+export const SKY_F = `uniform samplerCube uSkyC;varying vec3 vP;void main(){vec3 d=normalize(vP-cameraPosition);
+#ifdef LITE
+ vec3 q=textureLod(uSkyC,d,0.).rgb;if(uPass>.5)q=min(q,8.);gl_FragColor=vec4(mix(flatSky(d),q,F_HDRI),1.);return;
+#endif
+ gl_FragColor=vec4(mix(flatSky(d),hdrSky(d,1.-uPass),F_HDRI),1.);}`;
 export const DEPTH_F = `varying vec3 vP;uniform mat4 uShM;void main(){gl_FragColor=vec4((uShM*vec4(vP,1.)).z*170.,0,0,1);}`;
 export const DEPTH_TREE_F = `uniform sampler2D uNz;varying vec3 vP,vT;varying float vR;varying vec2 vC;uniform mat4 uShM;void main(){${TREE_CUT} gl_FragColor=vec4((uShM*vec4(vP,1.)).z*170.,0,0,1);}`;
 

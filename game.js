@@ -13,7 +13,7 @@ function start(){
 const FX=[['プロシージャルノイズ','雪の濃淡、轍の汚れ、氷の模様をノイズの計算だけで描く'],['ノーマルマップ','風紋や雪の粒の凹凸が、低い朝日で浮かび上がる'],['ラフネス','氷は鋭く、雪は鈍く光る。結晶のきらめきも加わる'],['アンビエントオクルージョン','車の下や木の根元など、光の届きにくい隙間が沈む'],['HDRI','朝焼けの空全体が光源になり、影は青く、車体に空が映る'],['ソフトシャドウ','影が根元でくっきり、遠くほどぼける'],['プラナーリフレクション','凍った湖が、空と車と木々を鏡のように映す'],['サブサーフェイス','光が雪の中に染み込み、逆光の雪の縁が透ける'],['パーティクル','降る雪と、タイヤが巻き上げる雪煙'],['ボリューメトリックライト','木々の間の光の筋と、ヘッドライトの光の束'],['モーションブラー','速度に応じて景色が流れる'],['カラーグレーディング','影は青へ、光は橙へ。にじみと周辺減光で映画の色に']];
 // picture quality. px: pixel budget, k: terrain grid, mirror: draw the reflection every n frames, thin: beyond this distance keep every second tree
 const QL=[
- {name:'軽い',px:.40e6,dpr:1.25,BLK:4,PCF:5,AOS:5,VS:7,MBS:5,SM:1024,ms:0,av:3,refl:4,mirror:2,R1:60,R2:260,R2s:420,thin:95,seg:16,hi:0,cheap:1,fall:1100,puff:.45,min:.6},
+ {name:'軽い',px:.40e6,dpr:1.25,BLK:4,PCF:5,AOS:5,VS:7,MBS:5,SM:1024,ms:0,av:3,refl:4,mirror:2,R1:60,R2:260,R2s:420,thin:95,seg:16,hi:0,cheap:1,fall:1100,puff:.45,min:.5},
  {name:'標準',px:.62e6,dpr:1.4,BLK:5,PCF:7,AOS:7,VS:10,MBS:7,SM:1536,ms:2,av:2,refl:3,mirror:2,R1:62,R2:310,R2s:600,thin:150,seg:16,hi:0,cheap:1,fall:2200,puff:.6,min:.5},
  {name:'きれい',px:3.2e6,dpr:1.5,BLK:12,PCF:20,AOS:14,VS:26,MBS:14,SM:2048,ms:4,av:2,refl:2,mirror:1,R1:88,R2:430,R2s:720,thin:1e9,seg:32,hi:1,cheap:0,fall:4200,puff:1,min:.42}];
 const touch=matchMedia('(pointer:coarse)').matches;let qi=touch?0:2;try{const v=localStorage.getItem('setsugen-quality');if(v!==null&&QL[+v])qi=+v}catch{}let G=QL[qi];const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -45,13 +45,16 @@ const fm=(fs,u,d={})=>new T.ShaderMaterial({vertexShader:S.FS_V,fragmentShader:f
 const tile=(fs,s)=>{const t=new T.WebGLRenderTarget(s,s,{depthBuffer:false,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter,magFilter:T.LinearFilter,wrapS:T.RepeatWrapping,wrapT:T.RepeatWrapping,anisotropy:G.hi?8:4});pass(fm(fs,{}),t);t.texture.rt=t;return t.texture};
 const nzT=tile(S.BAKE_NOISE,1024),nrT=tile(S.BAKE_NORMAL,1024);
 
-const A=new Array(12).fill(0),U={uF:{value:A},uSunDir:{value:sunDir},uSunCol:{value:new V3(3.35,2.10,1.30)},uTh:{value:0},uSk:{value:0},uNight:{value:0},uGhost:{value:0},uFx:{value:0},uDry:{value:0},uTrack:{value:0},uDust:{value:0},uExp:{value:1},uFog:{value:1},uSw:{value:new V3(.10,.20,.38)},uSe:{value:new V3(1,.8,.55)},uSa:{value:new V3(.035,.10,.20)},uTer:{value:new V3(5,22,1)},uPlane:{value:new T.Vector4(0,1,0,0)},uTime:{value:0},uNz:{value:nzT},uNrm:{value:nrT},uEnv:{value:null},uIrr:{value:null},
+const A=new Array(12).fill(0),U={uF:{value:A},uSunDir:{value:sunDir},uSunCol:{value:new V3(3.35,2.10,1.30)},uTh:{value:0},uSk:{value:0},uNight:{value:0},uGhost:{value:0},uFx:{value:0},uDry:{value:0},uTrack:{value:0},uDust:{value:0},uExp:{value:1},uFog:{value:1},uSw:{value:new V3(.10,.20,.38)},uSe:{value:new V3(1,.8,.55)},uSa:{value:new V3(.035,.10,.20)},uTer:{value:new V3(5,22,1)},uPlane:{value:new T.Vector4(0,1,0,0)},uTime:{value:0},uNz:{value:nzT},uNrm:{value:nrT},uEnv:{value:null},uSkyC:{value:null},uIrr:{value:null},
  uShD:{value:null},uShC:{value:null},uReflT:{value:null},uShM:{value:new T.Matrix4},uReflM:{value:new T.Matrix4},uCarInv:{value:new T.Matrix4},uHLp:{value:new V3},uHLd:{value:new V3},uHL:{value:1},uReflP:{value:new T.Vector4(0,1,0,0)},uPass:{value:0},
  uMap:{value:mapT},uMapF:{value:mapF},uTrk:{value:null},uTrkC:{value:new T.Vector4(0,0,24,0)},uLod:{value:new V3},uBrake:{value:0},uLiv:{value:0},uBP:{value:-.42},uAtlas:{value:null},uDec:{value:null},uCamV:{value:new V3},uAsp:{value:1}};
 // HDR environment: the sky rendered to a float cube map, plus its diffuse convolution
+// phones: the sky is painted once, at screen sharpness, and then only looked up; it changes with the course and the time of day
+let skyRT=null;function bakeSky(){if(!G.cheap){skyRT?.dispose();skyRT=null;U.uSkyC.value=null;return}skyRT=skyRT||new T.WebGLCubeRenderTarget(768,{type:HF,generateMipmaps:false,minFilter:T.LinearFilter,depthBuffer:false});
+ const sc=new T.Scene,m=new T.Mesh(new T.SphereGeometry(10,32,16),new T.ShaderMaterial({vertexShader:'varying vec3 vP;void main(){vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:S.DEFS+S.SKY_FN+'varying vec3 vP;void main(){gl_FragColor=vec4(hdrSky(normalize(vP),1.),1.);}',uniforms:U,side:T.DoubleSide,depthTest:false}));sc.add(m);U.uSkyC.value=null;const a=renderer.autoClear;renderer.autoClear=true;new T.CubeCamera(.1,50,skyRT).update(renderer,sc);renderer.autoClear=a;U.uSkyC.value=skyRT.texture;m.geometry.dispose();m.material.dispose()}
 function makeEnv(){const mk=(fs,u,s,m)=>{const c=new T.WebGLCubeRenderTarget(s,{type:HF,generateMipmaps:m,minFilter:m?T.LinearMipmapLinearFilter:T.LinearFilter}),sc=new T.Scene,b=new T.Mesh(new T.SphereGeometry(10,32,16),new T.ShaderMaterial({vertexShader:'varying vec3 vP;void main(){vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:fs,uniforms:u,side:T.DoubleSide,depthTest:false}));sc.add(b);const cc=new T.CubeCamera(.1,50,c);renderer.autoClear=true;cc.update(renderer,sc);renderer.autoClear=false;return c.texture};
  U.uEnv.value=mk(S.DEFS+S.SKY_FN+'varying vec3 vP;void main(){gl_FragColor=vec4(hdrSky(normalize(vP),0.),1.);}',U,256,true);
- U.uIrr.value=mk(S.IRR,{uEnvSrc:{value:U.uEnv.value}},16,false);CO.env=[U.uEnv.value,U.uIrr.value]}makeEnv();
+ U.uIrr.value=mk(S.IRR,{uEnvSrc:{value:U.uEnv.value}},16,false);CO.env=[U.uEnv.value,U.uIrr.value]}makeEnv();bakeSky();
 
 // ---------- signs ----------
 const at=document.createElement('canvas');at.width=1024;at.height=1024;const atT=new T.CanvasTexture(at);atT.anisotropy=8;atT.generateMipmaps=true;atT.minFilter=T.LinearMipmapLinearFilter;U.uAtlas.value=atT;
@@ -72,7 +75,7 @@ drawAtlas();document.fonts?.load('40px "Dela Gothic One"','雪原ラリースタ
 // ---------- meshes; each caster also carries a depth-only material ----------
 const scene=new T.Scene,mkView=()=>({cam:new T.PerspectiveCamera(58,1,.25,3200),a:0,P:new V3,Lk:new V3,v:new V3,last:new V3,i:0,shake:0,prev:false,clr:1,vp0:new T.Matrix4,rm:new T.Matrix4,rp:new T.Vector4(0,1,0,0),rn:0,refl:null,car:null}),VW=[mkView(),mkView()];let V=VW[0],cam=V.cam,split=false;const LIT=S.DEFS+S.SKY_FN+S.LIGHT,Q={BLK:G.BLK,PCF:G.PCF,SB:(2048/G.SM).toFixed(1)},litM=[],SEG={SEG:G.seg+'.'};
 const casters=[],mirrorOff=[];
-const lit=(vs,fs,o={},d={},u={})=>{const m=new T.ShaderMaterial({vertexShader:S.DEFS+vs,fragmentShader:LIT+fs,uniforms:{...U,...u},defines:{...Q,...SEG,...(fs===S.OBJ_F&&G.cheap?{SOFT4:1}:{}),...d},...o});litM.push(m);return m};
+const lit=(vs,fs,o={},d={},u={})=>{const m=new T.ShaderMaterial({vertexShader:S.DEFS+vs,fragmentShader:LIT+fs,uniforms:{...U,...u},defines:{...Q,...SEG,...(fs===S.OBJ_F&&G.cheap?{SOFT4:1}:{}),...((vs===S.TERRAIN_V||fs===S.SKY_F)&&G.cheap?{LITE:1}:{}),...d},...o});litM.push(m);return m};
 const dep=(vs,fs=S.DEPTH_F,o={})=>new T.ShaderMaterial({vertexShader:S.DEFS+vs,fragmentShader:fs,uniforms:U,defines:{DEPTH:1,...SEG},side:T.DoubleSide,...o});
 const add=(m,d,p=scene)=>{m.frustumCulled=false;p.add(m);if(d)casters.push([m,m.material,d]);return m};
 const sky=add(new T.Mesh(new T.SphereGeometry(2600,40,20),lit('varying vec3 vP;void main(){vP=position+cameraPosition;gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);}',S.SKY_F,{side:T.BackSide,depthWrite:false})));sky.renderOrder=5;
@@ -457,6 +460,8 @@ function update(dt){pads();if(gpI[0]?.st&&!gpI.st)pause($('pause').hidden);gpI.s
   if(!race&&far>=(lap+1)*w.L&&gateN>=12){const nb=!demo&&(!best||tm<best);if(nb){best=tm;if(!grow){ghSave();ghLoad()}try{localStorage.setItem(bKey(),tm)}catch{}}toast(`${lap+1}周目　${fmt(tm)}`,demo?(lap?'勢いをつけた1周のお手本タイム':'止まった状態からの1周。次の周はさらに速くなります'):nb?'ベストタイム更新':`ベストまで +${(tm-best).toFixed(1)}秒`,5000);lap++;tm=0;rec=[];gateN=0;beep(990,.5)}
   if(c.df>.5)I={...I,gas:c.thr}; // sound, spray and wheelspin follow the automatic foot
   if(I.gas&&as<1.2)c.stuck+=dt;else c.stuck=0;if(c.stuck>2.2||c.d>32)place(c.idx)}
+ // the physics runs in whole steps of 1/120 s; the cars are drawn where they are after the time left over, so every frame shows an even advance. Undone at the end.
+ const eased=[];if(mode!=='count'&&ex>0){const go=q=>{eased.push(q,q.x,q.y,q.z,q.yaw);q.x+=q.vx*ex;q.y+=q.vy*ex;q.z+=q.vz*ex;q.yaw-=q.w*ex};go(c);if(race)for(const r of race.riv)go(r.c)}
  const gear=K.gears||GEARS[CO.th],gi=Math.min(gear.filter(g=>as>=g).length,gear.length-1)-1;gearN=gi+1;c.rpm+=((.22+.78*clamp((as-gear[gi]*.62)/(gear[gi+1]-gear[gi]*.62)))*(c.df>.5?.80+.26*c.thr:I.gas?1:.82)+(mode==='count'?.25*Math.abs(Math.sin(cnt*3)):0)-c.rpm)*Math.min(1,dt*9);
  if(race)for(const r of race.riv)pose(r,dt);w.hint=c.idx;
  // body motion
@@ -478,7 +483,7 @@ function update(dt){pads();if(gpI[0]?.st&&!gpI.st)pause($('pause').hidden);gpI.s
  chase(dt);if(split&&race)withCar(race.p2,()=>{toView(1);chase(dt);toView(0)});U.uCamV.value.copy(V.v);
  for(let i=0;i<12;i++){const t=cmp?0:on[i];A[i]+=clamp(t-A[i],-dt*(cmp?9:1.5),dt*1.5)}
  if(demo){const g=I.gas,b=I.brake,q=1-Math.exp(-dt*14);pd.g+=(g-pd.g)*q;pd.b+=(b-pd.b)*q;pd.s+=(I.steer-pd.s)*q;$('wh').style.transform=`rotate(${(pd.s*120).toFixed(1)}deg)`;$('pG').style.setProperty('--v',pd.g.toFixed(2));$('pB').style.setProperty('--v',pd.b.toFixed(2))}
- sound(I.gas)}
+ sound(I.gas);for(let i=0;i<eased.length;i+=5){const q=eased[i];q.x=eased[i+1];q.y=eased[i+2];q.z=eased[i+3];q.yaw=eased[i+4]}}
 
 // ---------- drawing ----------
 const PL=new V3,vcam=new T.PerspectiveCamera,bias=new T.Matrix4().set(.5,0,0,.5,0,.5,0,.5,0,0,.5,.5,0,0,0,1),vp1=new T.Matrix4,tv=new V3,tv2=new V3,far1=new T.Color(500,0,0);
@@ -538,7 +543,7 @@ function setDry(v){dry=v;try{localStorage.setItem('setsugen-dry',v?'1':'0')}catc
 // day, sunset, night: another sun, another sky, and the light of the whole scene follows from it
 const TODS=['昼','夕方','夜'];let tod=0;try{tod=clamp(+localStorage.getItem('setsugen-tod')||0,0,2)}catch{}
 function applyTod(){const o=CO,[x,y,z]=o.sun,h=Math.hypot(x,z);if(tod===1&&o.th){sunDir.set(x/h,.19,z/h).normalize();U.uSunCol.value.set(4.3,2.15,.92)}else if(tod===2){sunDir.set(x/h,.75,z/h).normalize();U.uSunCol.value.set(.13,.20,.36)}else{sunDir.set(x,y,z).normalize();U.uSunCol.value.set(...o.col)}
- U.uSk.value=tod===1?.12*o.th:o.th;U.uNight.value=tod===2?1:0;U.uExp.value=o.exp*(tod===2?o.th?2.7:1.9:tod===1&&o.th?1.04:1);U.uHL.value=tod===2?2.6:1;o.envs=o.envs||{};if(o.envs[tod])[U.uEnv.value,U.uIrr.value]=o.envs[tod];else{makeEnv();o.envs[tod]=o.env}applyDry();[...$('tod').children].forEach((b,i)=>b.setAttribute('aria-checked',i===tod));for(const v of VW)v.clr=1}
+ U.uSk.value=tod===1?.12*o.th:o.th;U.uNight.value=tod===2?1:0;U.uExp.value=o.exp*(tod===2?o.th?2.7:1.9:tod===1&&o.th?1.04:1);U.uHL.value=tod===2?2.6:1;o.envs=o.envs||{};if(o.envs[tod])[U.uEnv.value,U.uIrr.value]=o.envs[tod];else{makeEnv();o.envs[tod]=o.env}bakeSky();applyDry();[...$('tod').children].forEach((b,i)=>b.setAttribute('aria-checked',i===tod));for(const v of VW)v.clr=1}
 function setTod(k){tod=k;try{localStorage.setItem('setsugen-tod',k)}catch{}applyTod()}
 $('tod').innerHTML=TODS.map(t=>`<button class="chip" role="radio">${t}</button>`).join('');$('tod').hidden=false;$('tod').onclick=e=>{const b=e.target.closest('button');if(b)setTod([...$('tod').children].indexOf(b))};
 $('road').onclick=e=>{const b=e.target.closest('button');if(b)setDry(b.id==='rDry')};
@@ -552,15 +557,25 @@ function useCourse(k){CO=COURSES[k];const o=CO;w=o.w||(o.w=o.build());GATES=mkGa
  place(TP());loadChunks(99);pick(CARS.indexOf(K),1)}
 COURSES[0].props=props.geometry;
 const DBG={auto:false,manual:false};let last=0,acc=0,fc=0,hudT=0,cool=2;
-function frame(t){requestAnimationFrame(frame);if(DBG.manual)return;const raw=(t-last)/1000;last=t;if(paused)return;const dt=clamp(raw,.001,.05);U.uTime.value+=dt;update(dt);loadTiles(c.x,c.z,false);loadChunks(1);draw(dt);if(mode!=='title'&&(hudT-=dt)<0){hud();hudT=.06}
- // keep the frame rate up by trading resolution
- if(raw<.25){acc+=raw;fc++}if(acc>1.5){const ms=acc/fc*1000;acc=fc=0;if(--cool<0){if(ms>21&&scale>G.min){scale=Math.max(G.min,scale*clamp(17/ms,.7,.92));resize();cool=1}else if(ms<14&&scale<1){scale=Math.min(1,scale*1.08);resize();cool=5}}}}
+// even time steps: the browser's clock is rounded and jumpy, the screen is not, so the time of a frame is taken as whole screen refreshes; what that leaves out is paid back slowly
+let ref=1/60,owe=0;const hist=[];
+function even(raw){hist.push(raw);if(hist.length>=30){const q0=hist.sort((a,b)=>a-b)[8],near=hist.filter(v=>Math.abs(v/q0-1)<.25),q=near.reduce((a,b)=>a+b,0)/near.length;hist.length=0;ref=Math.abs(q/ref-1)>.2?q:mix(ref,q,.2)}const n=Math.max(1,Math.round(raw/ref));let d=n*ref;if(raw>.1||Math.abs(raw-d)>ref*.4)d=raw;owe=clamp(owe+raw-d,-.02,.02);const e=owe*.08;owe-=e;return d+e}
+// keep the frame rate up by trading resolution: counts the frames that came late, since an average hides them. top: the size that proved too much a moment ago
+let late=0,bad=0,good=0,top=1,topT=0,slow=0,capped=false;
+function govern(raw){if(raw>.25){acc=fc=late=0;return}acc+=raw;fc++;const lim=capped?ref:1/60;if(raw>lim*1.45)late++;if(acc<1)return;const l=late/fc,T=acc;acc=fc=late=0;topT+=T;if(cool>0){cool--;return}
+ if(l>.05){good=0;if(scale>G.min){if(++bad>1||l>.2){bad=0;top=scale*.97;topT=0;scale=Math.max(G.min,scale*(l>.4?.78:.88));resize();cool=1}}
+  // still half speed at the smallest size: the phone itself holds the screen at 30 (low power mode), so give the picture back
+  else if(l>.9&&ref>.028&&++slow>3){capped=true;slow=0;scale=1;top=1;resize();cool=2}}
+ else{bad=0;if(capped&&ref<.022)capped=false;if(l<.012){if(++good>5&&scale<(topT>90?1:top*.95)){good=0;scale=Math.min(1,scale*1.07);resize();cool=1}}else good=0}}
+function frame(t){requestAnimationFrame(frame);if(DBG.manual)return;const raw=(t-last)/1000;last=t;if(paused)return;const dt=clamp(even(Math.max(raw,.001)),.001,.05);U.uTime.value+=dt;update(dt);loadTiles(c.x,c.z,false);loadChunks(1);draw(dt);if(mode!=='title'&&(hudT-=dt)<0){hud();hudT=.06}govern(raw)}
 // switch quality without reloading
-function setQ(k){qi=k;G=QL[k];try{localStorage.setItem('setsugen-quality',k)}catch{}const D=(m,o)=>{Object.assign(m.defines,o);m.needsUpdate=true};Q.BLK=G.BLK;Q.PCF=G.PCF;Q.SB=(2048/G.SM).toFixed(1);SEG.SEG=G.seg+'.';for(const m of litM){D(m,{...Q,...SEG});if(m===treeM||m===hills.material){if(G.cheap)m.defines.CHEAP=1;else delete m.defines.CHEAP}if(m.vertexShader.endsWith(S.OBJ_V)){if(G.cheap)m.defines.SOFT4=1;else delete m.defines.SOFT4}}D(terrS.material,SEG);D(mAV,{AOS:G.AOS,VS:G.VS});D(mFi,{MBS:G.MBS});
+function setQ(k){qi=k;G=QL[k];try{localStorage.setItem('setsugen-quality',k)}catch{}const D=(m,o)=>{Object.assign(m.defines,o);m.needsUpdate=true};Q.BLK=G.BLK;Q.PCF=G.PCF;Q.SB=(2048/G.SM).toFixed(1);SEG.SEG=G.seg+'.';for(const m of litM){D(m,{...Q,...SEG});if(m===treeM||m===hills.material){if(G.cheap)m.defines.CHEAP=1;else delete m.defines.CHEAP}if(m.vertexShader.endsWith(S.OBJ_V)){if(G.cheap)m.defines.SOFT4=1;else delete m.defines.SOFT4}if(m.vertexShader.endsWith(S.TERRAIN_V)||m.fragmentShader.endsWith(S.SKY_F)){if(G.cheap)m.defines.LITE=1;else delete m.defines.LITE}}D(terrS.material,SEG);D(mAV,{AOS:G.AOS,VS:G.VS});D(mFi,{MBS:G.MBS});
  const p=pgs[G.seg]||(pgs[G.seg]=patch(G.seg));swap(tg,p);swap(tgS,p);swap(tHi,buildTree(T,G.hi?10:7,G.hi?20:11));swap(tLo,buildTree(T,G.hi?5:4,G.hi?8:6));swap(lHi,buildLeafTree(T,G.hi?95:46,G.hi?1.15:1.45));swap(lLo,buildLeafTree(T,G.hi?20:9,G.hi?1.9:2.5));
- SM=G.SM;shRT.setSize(SM,SM);fg.instanceCount=G.fall;scale=1;acc=fc=0;cool=2;resize();qUI()}
+ SM=G.SM;shRT.setSize(SM,SM);bakeSky();fg.instanceCount=G.fall;scale=top=1;acc=fc=late=bad=good=slow=0;capped=false;cool=2;resize();qUI();warm()}
+// flames and the ghost car first appear in the middle of a race: have their shaders ready before that
+function warm(){const g=new T.Group,q=new T.PlaneGeometry(1,1);g.add(new T.Mesh(q,flM),new T.Mesh(q,ghM));const a=renderer.getRenderTarget();renderer.setRenderTarget(main);try{renderer.compile(g,cam)}catch{}renderer.setRenderTarget(a);q.dispose()}
 function qUI(){$('qual').querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-checked',i===qi))}
-$('qual').insertAdjacentHTML('beforeend',QL.map(q=>`<button class="chip" role="radio">${q.name}</button>`).join(''));$('qual').onclick=e=>{const b=e.target.closest('button');if(b){const k=[...$('qual').querySelectorAll('button')].indexOf(b);if(k!==qi)setQ(k)}};qUI();
-window.__rally={get ghost(){return ghMesh},get gh(){return gh},NET,inp2,get split(){return split},setTod,get tod(){return tod},setView,results,home,beginRace,get race(){return race},LEVELS,standing,proS,plan,lateral,results,audioNew(){ac=null;audio();return au},safeSpeed,ADV,get over(){return over},setDry,get dry(){return dry},get au(){return au},sound,setQ,get scale(){return scale},chooseCourse,COURSES,loadTiles,loadChunks,chunks,get CO(){return CO},makePro,get K(){return K},pick,CARS,DBG,A,on,U,get c(){return c},get w(){return w},place,begin,step,auto,update,draw,hud,inp,get GATES(){return GATES},renderer,get demo(){return demo},get mode(){return mode},set mode(v){mode=v},get far(){return far},get tm(){return tm},get lap(){return lap},shRT};
+$('qual').insertAdjacentHTML('beforeend',QL.map(q=>`<button class="chip" role="radio">${q.name}</button>`).join(''));$('qual').onclick=e=>{const b=e.target.closest('button');if(b){const k=[...$('qual').querySelectorAll('button')].indexOf(b);if(k!==qi)setQ(k)}};qUI();setTimeout(warm,400);
+window.__rally={get scl(){return scale},set scl(v){scale=v},pace:even,govern,get ref(){return ref},view:()=>({car,cam,scene,parts:{sky,terr,farT,farL,hills,fall,puffs,chunkG,props}}),get ghost(){return ghMesh},get gh(){return gh},NET,inp2,get split(){return split},setTod,get tod(){return tod},setView,results,home,beginRace,get race(){return race},LEVELS,standing,proS,plan,lateral,results,audioNew(){ac=null;audio();return au},safeSpeed,ADV,get over(){return over},setDry,get dry(){return dry},get au(){return au},sound,setQ,get scale(){return scale},chooseCourse,COURSES,loadTiles,loadChunks,chunks,get CO(){return CO},makePro,get K(){return K},pick,CARS,DBG,A,on,U,get c(){return c},get w(){return w},place,begin,step,auto,update,draw,hud,inp,get GATES(){return GATES},renderer,get demo(){return demo},get mode(){return mode},set mode(v){mode=v},get far(){return far},get tm(){return tm},get lap(){return lap},shRT};
 ui();{let i=0;try{const k=COURSES.findIndex(o=>o.id===localStorage.getItem('setsugen-course'));if(k>0&&!location.hash)setTimeout(()=>chooseCourse(k),60)}catch{}place(40);try{i=CARS.findIndex(k=>k.id===localStorage.getItem('setsugen-car'))}catch{}pick(Math.max(i,0))}applyTod();for(const b of['goRace','goDuo','goStep','goAll','goPro'])$(b).disabled=false;$('goRace').textContent='CPUとレース';setInterval(()=>{if(NET.on){NET.beat();if(mode==='title')roomUI()}},500);requestAnimationFrame(t=>{last=t;frame(t)});
 }
