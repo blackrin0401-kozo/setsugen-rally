@@ -8,7 +8,7 @@ export const U={uTime:{value:0},uNight:{value:0},uWet:{value:0},uSnow:{value:0},
  const t=new T.DataTexture(d,N,N);t.wrapS=t.wrapT=T.RepeatWrapping;t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipmapLinearFilter;t.generateMipmaps=true;t.anisotropy=4;t.needsUpdate=true;U.uNoise.value=t}
 // 重ね画像を読む。1枚の大きな画像を 1024px ずつ切り出して層にする
 export async function loadTex(size=1024){const get=async(f,srgb)=>{const b=await createImageBitmap(await(await fetch(f)).blob(),{premultiplyAlpha:'none',colorSpaceConversion:'none'}),nx=4,ny=b.height/1024,c=document.createElement('canvas');c.width=c.height=size;const g=c.getContext('2d',{willReadFrequently:true}),d=new Uint8Array(size*size*4*nx*ny);g.imageSmoothingQuality='high';for(let k=0;k<nx*ny;k++){g.drawImage(b,k%nx*1024,(k/nx|0)*1024,1024,1024,0,0,size,size);d.set(g.getImageData(0,0,size,size).data,k*size*size*4)}b.close();const t=new T.DataArrayTexture(d,size,size,nx*ny);t.wrapS=t.wrapT=T.RepeatWrapping;t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipmapLinearFilter;t.generateMipmaps=true;t.anisotropy=8;if(srgb)t.colorSpace=T.SRGBColorSpace;t.needsUpdate=true;return t};
- const v='?1',[a,b]=await Promise.all([get('a/t_c.webp'+v,1),get('a/t_n.webp'+v,0)]);U.uTC.value=a;U.uTN.value=b}
+ const v='',[a,b]=await Promise.all([get('a/t_c.webp'+v,1),get('a/t_n.webp'+v,0)]);U.uTC.value=a;U.uTN.value=b}
 export const LN=14;
 export const GOUT='layout(location=1) out highp vec4 gB;\n';
 export const FOGF=`vec3 fogc(vec3 d){float y=clamp(d.y,0.,1.);vec3 c=mix(uHor,uSky,pow(y,.6)*.75);float s=max(dot(d,uSun),0.);return c+uSunC*(pow(s,5.)*.045+pow(s,40.)*.09);}
