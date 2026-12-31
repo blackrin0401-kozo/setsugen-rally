@@ -88,7 +88,7 @@ function sky(){const m=new T.ShaderMaterial({uniforms:{...U,...skyU},side:T.Back
   float f=smoothstep(.015,.13,v.y);c=mix(c,c*Tm+L,f);}
  gl_FragColor=vec4(c,1.);}`});dome=new T.Mesh(new T.SphereGeometry(10,32,20),m);dome.frustumCulled=false;dome.renderOrder=-10;scene.add(dome)}
 // 時刻ごとの色: 空の上, 地平線, 太陽, 太陽の強さ, 天空光
-const K=[[0,0x050a18,0x14182a,0x8fa8d8,.10,.20],[4.6,0x070d1f,0x1d2236,0x8fa8d8,.10,.21],[5.6,0x24406e,0xc87a52,0xff8a4a,.7,.42],[6.6,0x3d74b4,0xf0b27c,0xffb06a,2.1,.72],[8.5,0x2f77c9,0xb9d3e4,0xffe2ba,3.2,.98],[12,0x2168c4,0xa9cbe4,0xfff1dc,3.7,1.1],[14.8,0x2a6cc0,0xb9cfde,0xffe6c0,3.4,1.0],[16.1,0x3f6cae,0xf2c08a,0xffb468,2.6,.78],[17,0x3a4a86,0xf08448,0xff7a34,1.3,.52],[17.8,0x141f48,0x8a4a5c,0xff6a50,.25,.32],[18.8,0x070d20,0x231f36,0x8fa8d8,.09,.21],[24,0x050a18,0x14182a,0x8fa8d8,.10,.20]].map(k=>[k[0],...[1,2,3].map(i=>new T.Color(...hex(k[i]))),k[4],k[5]]);
+const K=[[0,0x050a18,0x14182a,0x8fa8d8,.10,.20],[4.6,0x070d1f,0x1d2236,0x8fa8d8,.10,.21],[5.6,0x24406e,0xc87a52,0xff8a4a,.7,.42],[6.6,0x3d74b4,0xf0b27c,0xffb06a,2.1,.72],[8.5,0x2f77c9,0xb9d3e4,0xffe2ba,3.2,.98],[12,0x2168c4,0xa9cbe4,0xfff1dc,3.7,1.1],[14.8,0x2a6cc0,0xb9cfde,0xffe6c0,3.4,1.0],[16.1,0x4472ac,0xf2c08a,0xffb468,2.6,.78],[17,0x46608f,0xe89a60,0xff7a34,1.3,.52],[17.8,0x1b2b4c,0x8a5a56,0xff6a50,.25,.32],[18.8,0x070d20,0x231f36,0x8fa8d8,.09,.21],[24,0x050a18,0x14182a,0x8fa8d8,.10,.20]].map(k=>[k[0],...[1,2,3].map(i=>new T.Color(...hex(k[i]))),k[4],k[5]]);
 export const env={t:15.2,day:1,cloud:.15,wet:0,rain:0,snow:0,sn:0,want:'晴れ',pag:0,pagT:0};
 const WX={'晴れ':{c:.12,r:0,s:0},'くもり':{c:.75,r:0,s:0},'雨':{c:.95,r:1,s:0},'雪':{c:.85,r:0,s:1}};
 const c1=new T.Color,c2=new T.Color,gr=new T.Color(.30,.32,.35);let flash=0;
