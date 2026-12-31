@@ -76,7 +76,9 @@ export const laneOff=(e,k)=>{const l=lanes(e);return l.two?(e.c>4?e.w*.23:e.w/2-
 
 // ---------- 読み込み ----------
 export let mapCv,satCv;
+let farB;
 export async function load(prog){
+ const fb=fetch('a/far.bin').then(r=>r.arrayBuffer());
  const bin=Uint8Array.from(atob(data),c=>c.charCodeAt(0));A=new Int16Array(await new Response(new Blob([bin]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer());prog(.12);
  const un=k=>{const s=sec(k),o=new Float32Array(NX*NZ);for(let j=0;j<NZ;j++){let v=0;for(let i=0;i<NX;i++){v+=s[j*NX+i];o[j*NX+i]=v/100}}return o};H=un('H');W=un('W');
  let a=sec('N');for(let i=0;i<a.length;i+=3)nodes.push({x:a[i]/10,z:a[i+1]/10,sg:a[i+2],e:[],i:i/3});
@@ -95,7 +97,7 @@ export async function load(prog){
  for(const[k,o]of[['A',arcades],['T',rails]]){const s=sec(k);for(let i=0;i<s.length;){const n=s[i++],p=[];for(let j=0;j<n;j++,i+=2)p.push([s[i]/10,s[i+1]/10]);const e={p,cum:[0]};for(let j=1;j<n;j++)e.cum.push(e.cum[j-1]+d2(...p[j],...p[j-1]));e.len=e.cum[n-1];o.push(e)}}
  for(const[k,n]of[['vending_machine','vend'],['bus_stop','stop'],['bench','bench'],['post_box','post']])for(let[x,z]of pt(k)){const e=nearEdge(x,z,30);let yaw=e?Math.atan2(e.x-x,e.z-z):0;if(n==='post')for(const a of arcades){const q=near(a.p,x,z);if(q.d<4.6){const d=q.d||1,ux=(x-q.x)/d,uz=(z-q.z)/d;x=q.x+ux*4.75;z=q.z+uz*4.75;yaw=Math.atan2(-ux,-uz);break}}spots[n].push({x,z,yaw});addT(ts,x,z,{k:n,x,z,yaw});if(n!=='bench'){const g=gh(x,z);addTo(grid,x-.4,z-.4,x+.4,z+.4,{x,z,r:n==='vend'?.5:.22,y0:g-1,y1:g+1.8})}}
  prog(.42);makePoles();makeSignals();prog(.5);await new Promise(r=>setTimeout(r));
- station();maps();prog(.6);await new Promise(r=>setTimeout(r));lightMap();M.U.uSigns.value=drawSigns();prog(.68);farLand();viaducts();landmarks();group.add(sigMesh());prog(.75)}
+ station();maps();prog(.6);await new Promise(r=>setTimeout(r));lightMap();M.U.uSigns.value=drawSigns();prog(.68);farB=await fb;farLand();farB=null;viaducts();landmarks();group.add(sigMesh());prog(.75)}
 const tb=[],tt=[],ts=[],tp=[],addT=(a,x,z,v)=>{const t=tileOf(x,z);if(t>=0)(a[t]||(a[t]=[])).push(v)};
 export const JZ=()=>edges.filter(e=>names[e.n]==='定禅寺通');
 
@@ -164,8 +166,15 @@ function lightMap(){const k=.4,c=document.createElement('canvas');c.width=(B.x1-
 // 繁華街らしさ 0..1
 export const night=(x,z)=>Math.max(ss(330,90,Math.hypot((x+690),(z+290)*.62)),.6*ss(420,150,d2(x,z,-60,-60)),.7*ss(120,40,Math.min(...arcades.map(a=>near(a.p,x,z).d))),.35*ss(500,200,d2(x,z,520,20)));
 function farLand(){const g=new T.PlaneGeometry(1,1,NX-1,NZ-1),p=g.attributes.position,u=g.attributes.uv;for(let j=0;j<NZ;j++)for(let i=0;i<NX;i++){const k=j*NX+i,x=GX+i*GR,z=GZ+j*GR;p.setXYZ(k,x,H[k]-1.1-ss(0,.1,Math.max(B.x0-x,x-B.x1,B.z0-z,z-B.z1)/1000)*0,z);u.setXY(k,(x-B.x0)/(B.x1-B.x0),1-(z-B.z0)/(B.z1-B.z0))}g.computeVertexNormals();const t=new T.CanvasTexture(satCv);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;const m=M.lit(new T.MeshStandardMaterial({map:t,roughness:.95,polygonOffset:true,polygonOffsetFactor:3,polygonOffsetUnits:10}),'far',{d:'lm=.6;'});const o=new T.Mesh(g,m);o.receiveShadow=false;group.add(o);
- // 範囲の外は、霞む丘
- const s=new Geo;const c=hex(0x4d5238);for(let r=0;r<3;r++){let pv=null;for(let i=0;i<=80;i++){const a=i/80*Math.PI*2,R=[2900,3500,4300][r],x=100+Math.sin(a)*R*1.1,z=Math.cos(a)*R*.85,h=(20+[30,90,220][r]*ss(.2,-.9,Math.sin(a))+18*Math.sin(a*7+r)+12*Math.sin(a*13+r*2)),q=[[x,-20,z],[x,Math.max(10,h),z]];if(pv)s.quad(pv[0],q[0],q[1],pv[1],c);pv=q}}for(const[a,b,e,f]of[[-6e3,-6e3,B.x0-95,6e3],[B.x1+95,-6e3,6e3,6e3],[B.x0-95,-6e3,B.x1+95,B.z0-95],[B.x0-95,B.z1+95,B.x1+95,6e3]])s.quad([a,9,f],[e,9,f],[e,9,b],[a,9,b],hex(0x6a675c));const m2=new T.Mesh(s.make(),M.lit(new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:1}),'hill',{}));m2.frustumCulled=false;group.add(m2)}
+ // 範囲の外: 実際の標高と土地の種類から作った、周囲およそ35kmの山・平野・海 (tools/build_far.py)
+ const n=new DataView(farB).getUint32(0,true),f=JSON.parse(new TextDecoder().decode(new Uint8Array(farB,4,n))),{an,rn,q,c,h}=f,P=new Float32Array(an*rn*3),K=new Float32Array(an*rn*3),V=new DataView(farB,4+n),I=[],col=[0x77756f,0x39452c,0x857a50,0x6c7040,0x2f4a58,0x7d7668].map(v=>hex(v));
+ for(let r=0,o=0;r<rn;r++){const s_=r?q**r:.992;for(let a=0;a<an;a++){const t=a/an*Math.PI*2,ux=Math.sin(t),uz=Math.cos(t),k=s_/Math.max(Math.abs(ux)/h[0],Math.abs(uz)/h[1]),x=c[0]+ux*k,z=c[1]+uz*k,d=Math.hypot(x,z),y0=V.getInt16(o+a*2,true)/4,cl=V.getUint8(o+an*2+a),i=r*an+a,e=tri(H,x,z),y=mix(e-(r?1.2:2.2),y0,ss(0,7,r))-d*d/1.48e7,C_=col[cl],sn=ss(1050,1450,y0)*.8,v=.88+.24*((Math.sin(a*12.9+r*78.2)*43758.5)%1);P.set([x,y,z],i*3);K.set([0,1,2].map(m=>mix(C_[m]*v,.8,sn)),i*3)}o+=an*3}
+ for(let r=0;r<rn-1;r++)for(let a=0;a<an;a++){const A=r*an+a,B_=r*an+(a+1)%an,C_=A+an,D=B_+an;I.push(A,C_,B_,B_,C_,D)}
+ const g2=new T.BufferGeometry;g2.setAttribute('position',new T.BufferAttribute(P,3));g2.setAttribute('color',new T.BufferAttribute(K,3));g2.setIndex(I);g2.computeVertexNormals();
+ const m2=new T.Mesh(g2,M.lit(new T.MeshStandardMaterial({vertexColors:true,roughness:.96}),'hill',{d:`lm=.0;float ds=distance(vW,cameraPosition);vec3 b=diffuseColor.rgb;float gr=smoothstep(.02,.07,abs(b.r-b.g))+step(b.g,b.r),ur=1.-smoothstep(.0,.02,abs(b.r-b.b)-.012);
+  vec2 q=vW.xz/17.,id=floor(q);float r=h21(id),n=texture2D(uNoise,vW.xz*.0021).r,n2=texture2D(uNoise,vW.xz*.017).r;float fd=1.-smoothstep(900.,3800.,ds);
+  vec3 u=mix(vec3(.10,.10,.105),mix(vec3(.33,.32,.30),vec3(.17,.12,.10),step(.6,r)),bx(fract(q),vec2(.14),vec2(.86),vec2(.05))*step(.16,r));
+  diffuseColor.rgb=mix(b*(.72+.56*n)*(.8+.4*n2),u*(.75+.5*n),ur*fd*.85);emi=vec3(1.,.74,.42)*uNight*ur*step(.80,h21(id+7.))*bx(fract(q),vec2(.35),vec2(.65),vec2(.1))*(1.-smoothstep(2500.,9000.,ds))*.55;`}));m2.frustumCulled=false;group.add(m2)}
 // 高架の線路。貨物駅のあたりだけ地上に下りる
 export const railY=[];
 function viaducts(){const yard=(x,z)=>Math.max(ss(1500,1750,x)*ss(-1000,-1080,z),ss(2150,2300,x)*ss(200,300,z)*ss(1000,850,z)),c=hex(0xa3a19a),d=hex(0x55534e),rl=hex(0x7a6b5d);
@@ -213,7 +222,7 @@ function building(b,g,rich,sg){if(SD.SKIP.has(b.i))return;if(RL.ids.has(b.i)){if
   if(b.n&&b.t===7){}}
  // 屋上の設備
  if(rich&&!house&&b.h>9&&b.area>60){const R=rng(b.i),k=1+(b.area>300)+(b.area>900),gc=hex(0xb9bcbb);for(let i=0;i<k;i++){const x=b.cx+(R()-.5)*(b.x1-b.x0)*.4,z=b.cz+(R()-.5)*(b.z1-b.z0)*.4;if(!inside(b.p,x,z)||!inside(b.p,x+2,z+2)||!inside(b.p,x-2,z-2))continue;const w=mix(2.2,4.5,R()),h=mix(1.4,3.4,R());g.box(x,eave+h/2,z,w,h,w*.8,gc,{bi:[5,.1,0,0],bu:[0,0]},rect?0:Math.atan2(b.p[1][0]-b.p[0][0],b.p[1][1]-b.p[0][1]),'u')}}}
-function obb(p){let best=null;for(let i=0;i<p.length;i++){const a=p[i],b=p[(i+1)%p.length],l=d2(...a,...b);if(l<1)continue;const ux=(b[0]-a[0])/l,uz=(b[1]-a[1])/l;let s0=1e9,s1=-1e9,t0=1e9,t1=-1e9;for(const q of p){const s=q[0]*ux+q[1]*uz,t=-q[0]*uz+q[1]*ux;s0=Math.min(s0,s);s1=Math.max(s1,s);t0=Math.min(t0,t);t1=Math.max(t1,t)}const ar=(s1-s0)*(t1-t0);if(!best||ar<best.a)best={a:ar,ux,uz,s0,s1,t0,t1}}const{ux,uz,s0,s1,t0,t1}=best,s=(s0+s1)/2,t=(t0+t1)/2,cx=s*ux-t*uz,cz=s*uz+t*ux,l=s1-s0,w=t1-t0;return l>=w?{a:best.a,cx,cz,ux,uz,l,w}:{a:best.a,cx,cz,ux:-uz,uz:ux,l:w,w:l}}
+function obb(p){let best=null,lm=0;for(let i=0;i<p.length;i++)lm=Math.max(lm,d2(...p[i],...p[(i+1)%p.length]));for(let i=0;i<p.length;i++){const a=p[i],b=p[(i+1)%p.length],l=d2(...a,...b);if(l<Math.min(1,lm*.9))continue;const ux=(b[0]-a[0])/l,uz=(b[1]-a[1])/l;let s0=1e9,s1=-1e9,t0=1e9,t1=-1e9;for(const q of p){const s=q[0]*ux+q[1]*uz,t=-q[0]*uz+q[1]*ux;s0=Math.min(s0,s);s1=Math.max(s1,s);t0=Math.min(t0,t);t1=Math.max(t1,t)}const ar=(s1-s0)*(t1-t0);if(!best||ar<best.a)best={a:ar,ux,uz,s0,s1,t0,t1}}const{ux,uz,s0,s1,t0,t1}=best,s=(s0+s1)/2,t=(t0+t1)/2,cx=s*ux-t*uz,cz=s*uz+t*ux,l=s1-s0,w=t1-t0;return l>=w?{a:best.a,cx,cz,ux,uz,l,w}:{a:best.a,cx,cz,ux:-uz,uz:ux,l:w,w:l}}
 // 看板: 縦の袖看板、店の上の横看板、屋上広告
 function signs(b,f,shop,zn,g,top){const R=rng(b.i*31+(f.x*7|0)),yaw=Math.atan2(f.nx,f.nz),tx=f.nz,tz=-f.nx,C=[1,1,1],K=hex(0x2a2c2e),blank=[.999,.999];
  const board=(x,y,z,w,h,a,uv,fl,two)=>{const c=Math.cos(a),s=Math.sin(a),P=(o,v,d)=>[x+c*o+s*d,y+v,z-s*o+c*d],[u0,v0,u1,v1]=uv,E=(u,v)=>({su:[u,v],sf:fl});g.quad(P(-w/2,-h/2,.09),P(w/2,-h/2,.09),P(w/2,h/2,.09),P(-w/2,h/2,.09),C,[E(u0,v0),E(u1,v0),E(u1,v1),E(u0,v1)]);if(two)g.quad(P(w/2,-h/2,-.09),P(-w/2,-h/2,-.09),P(-w/2,h/2,-.09),P(w/2,h/2,-.09),C,[E(u0,v0),E(u1,v0),E(u1,v1),E(u0,v1)])};

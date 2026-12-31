@@ -40,7 +40,7 @@ const CSM=`
 vec2 vog(int i,float n,float a){float r=sqrt((float(i)+.5)/n),t=float(i)*2.39996+a;return vec2(cos(t),sin(t))*r;}
 float shp(sampler2D m,vec3 c,float px,float rng,float wid,float a){float bl=0.,bn=0.;float sr=clamp(1.1/wid,px*2.,.03)*uSoft;for(int i=0;i<8;i++){float d=unpackRGBAToDepth(texture2D(m,c.xy+vog(i,8.,a)*sr));if(d<c.z){bl+=d;bn+=1.;}}if(bn<.5)return 1.;float pen=clamp((c.z-bl/bn)*rng*.030/wid,px*1.1,sr),s=0.;for(int i=0;i<14;i++)s+=step(c.z,unpackRGBAToDepth(texture2D(m,c.xy+vog(i,14.,a+1.7)*pen)));return s/14.;}
 float edg(vec3 c){vec2 q=abs(c.xy-.5);return max(q.x,q.y);}
-float csm(){float a=fract(52.9829*fract(dot(gl_FragCoord.xy+uFr*5.588,vec2(.06711056,.00583715))))*6.2832;vec3 c=vDirectionalShadowCoord[0].xyz;float e=edg(c);float s=1.,k=1.-smoothstep(.42,.485,e);if(k>0.)s=shp(directionalShadowMap[0],c-vec3(0.,0.,.00025),1./directionalLightShadows[0].shadowMapSize.x,SR,SW0,a);if(k<1.){vec3 d=vDirectionalShadowCoord[1].xyz;float e2=edg(d),k2=1.-smoothstep(.43,.49,e2),t=1.;if(k2>0.)t=shp(directionalShadowMap[1],d-vec3(0.,0.,.0005),1./directionalLightShadows[1].shadowMapSize.x,SR,SW1,a);if(k2<1.){vec3 f=vDirectionalShadowCoord[2].xyz;float k3=1.-smoothstep(.44,.49,edg(f)),v=1.;if(k3>0.){v=0.;float px=1.6/directionalLightShadows[2].shadowMapSize.x;for(int i=0;i<8;i++)v+=step(f.z-.0011,unpackRGBAToDepth(texture2D(directionalShadowMap[2],f.xy+vog(i,8.,a)*px)));v*=.125;}t=mix(mix(1.,v,k3),t,k2);}s=mix(t,s,k);}return s;}
+float csm(){float a=fract(52.9829*fract(dot(gl_FragCoord.xy+uFr*5.588,vec2(.06711056,.00583715))))*6.2832;vec3 c=vDirectionalShadowCoord[0].xyz;float e=edg(c);float s=1.,k=1.-smoothstep(.42,.485,e);if(k>0.)s=shp(directionalShadowMap[0],c-vec3(0.,0.,.00025),1./directionalLightShadows[0].shadowMapSize.x,SR,SW0,a);if(k<1.){vec3 d=vDirectionalShadowCoord[1].xyz;float e2=edg(d),k2=1.-smoothstep(.43,.49,e2),t=1.;if(k2>0.)t=shp(directionalShadowMap[1],d-vec3(0.,0.,.0005),1./directionalLightShadows[1].shadowMapSize.x,SR,SW1,a);if(k2<1.){vec3 f=vDirectionalShadowCoord[2].xyz;float k3=1.-smoothstep(.44,.49,edg(f)),v=1.;if(k3>0.){v=0.;float px=1.6/directionalLightShadows[2].shadowMapSize.x;for(int i=0;i<8;i++)v+=step(f.z-.0006,unpackRGBAToDepth(texture2D(directionalShadowMap[2],f.xy+vog(i,8.,a)*px)));v*=.125;if(f.z>.998)v=1.;}t=mix(mix(1.,v,k3),t,k2);}s=mix(t,s,k);}return s;}
 #else
 float csm(){return 1.;}
 #endif
@@ -104,7 +104,7 @@ const GROUND=`
  else if(k<5.5){c=mix(tex(4.,p/3.).rgb*vec3(.8,.72,.6),tex(3.,p/2.6).rgb*vec3(.9,.8,.6),smoothstep(.45,.7,n2)*.7)*(.5+.6*n);tn=texN(4.,p/3.);}
  else if(k<6.5){float b=smoothstep(.4,.6,n);c=mix(tex(3.,p/2.2).rgb,tex(3.,p.yx/3.1+.3).rgb,b)*mix(vec3(1.),vec3(1.25,1.05,.75),n2*.6)*(.55+.6*n);tn=texN(3.,p/2.2);}
  else if(k<8.5){vec2 q=p/3.2;c=tex(11.,q).rgb*(.86+.25*n);tn=texN(11.,q);pd=smoothstep(.6,.8,texture2D(uNoise,p*.09).r)*.7;}
- else{float b=smoothstep(.42,.58,n2);c=mix(tex(0.,p*.22).rgb*1.55,tex(5.,p/3.).rgb*.8,b*.5)*(.65+.5*n);tn=texN(0.,p*.22);}
+ else{float a=texture2D(uNoise,p*.0043+.17).r,b=smoothstep(.46,.60,a+.10*(n2-.5)),g=smoothstep(.60,.70,texture2D(uNoise,p*.0061+.53).r+.06*(n2-.5));vec3 t5=tex(5.,p/3.).rgb;t5=mix(t5,vec3(dot(t5,vec3(.333))),.55);c=mix(tex(0.,p*.22).rgb*1.45*(.86+.22*n2),t5*.78,b*.85);c=mix(c,tex(3.,p/2.4).rgb*vec3(1.05,.95,.72)*.62,g*.55);c*=.78+.32*n;tn=mix(texN(0.,p*.22),texN(5.,p/3.),b);}
  rough=tn.z;float fd=1.-smoothstep(18.,90.,ds);Nw=normalize(vec3(tn.x*nk*fd,1.,tn.y*nk*fd)+Ng-vec3(0.,1.,0.));
  if(wet>.01){float pud=pd*smoothstep(0.,.8,wet)*step(.98,Ng.y);c*=1.-.42*wet;rough=mix(rough,mix(.34,.05,pud),wet*(k<4.?1.:.5));vec2 rp=vec2(texture2D(uNoise,p*1.3+uTime*.31).r-.5,texture2D(uNoise,p*1.3-uTime*.27).r-.5)*.05;Nw=normalize(mix(Nw,vec3(rp.x,1.,rp.y),max(pud,.0)*wet));Nw=normalize(mix(Nw,vec3(0.,1.,0.),wet*.45));c=mix(c,c*.55,pud*wet);}
  }
@@ -118,7 +118,7 @@ export const paint=lit(L({polygonOffset:true,polygonOffsetFactor:-1.5,polygonOff
 // 建物: bi = 種類, 乱数, 高さ, 店 / bu = 壁の横位置と高さ(m)
 const WALLD=`
  float ty=floor(vB.x+.5),sd=vB.y,H=vB.z;vec3 c=diffuseColor.rgb;vec2 u=vU;float dn=texture2D(uNoise,vec2(u.x*.021+sd*7.,u.y*.03)).r,ds=distance(vW,cameraPosition),fd=1.-smoothstep(25.,110.,ds);
- if(Ng.y>.35){ // 屋根
+ if(Ng.y>.35){lm=.14; // 屋根
   if(ty<.5||ty>6.5&&ty<7.5){vec2 q=vec2(u.x/.27,u.y/.30);vec2 f=fract(q);float a=sin(f.x*6.283);c*=.7+.45*smoothstep(0.,.25,f.y)*(.85+.3*h21(floor(q)));vec3 T=normalize(cross(vec3(0.,1.,0.),Ng)+1e-5);Nw=normalize(Ng+T*cos(f.x*6.283)*.45*fd-cross(Ng,T)*(f.y<.12?.6:0.)*fd);rough=.42;}
   else{vec2 q=vW.xz/3.;vec3 t=tex(9.,q).rgb;c=mix(vec3(.30,.31,.30),vec3(.24,.30,.27),step(.6,sd))*t*(.6+.7*texture2D(uNoise,vW.xz*.05).r);vec3 tn=texN(9.,q);Nw=normalize(vec3(tn.x*fd,1.,tn.y*fd));rough=.88;float pd=smoothstep(.55,.7,texture2D(uNoise,vW.xz*.08).r)*uWet;rough=mix(rough,.08,pd);c*=1.-.35*uWet;}
  }else{
@@ -127,7 +127,7 @@ const WALLD=`
   vec2 q=vec2(u.x/fw+sd*3.,u.y/fh),id=floor(q),f=fract(q),w=fwidth(q)*.7+.004;float r=h21(id+sd*91.),r2=h21(id*1.7+sd*37.),blur=clamp(max(w.x,w.y)*2.2-.35,0.,1.),win=0.,top=step(H-.6,u.y),fr=0.;
   vec4 W=vec4(0.);float rec=.16;float lit_=step(r,uLit*(ty<1.5?.62:ty>5.5?.2:.5));vec3 warm=mix(vec3(1.,.70,.38),vec3(.86,.93,1.),step(ty<1.5?.72:.35,r2));
   // 仕上げ: タイル, 吹付け, コンクリート
-  float fin=fract(sd*7.31);float ly=ty<.5?7.:ty<1.5?(fin<.68?8.:7.):ty<2.5?(fin<.5?8.:fin<.8?6.:7.):ty<4.5?(fin<.55?8.:fin<.8?7.:6.):ty>5.5?6.:7.,sc=ly>7.5?1.2:ly<6.5?3.6:3.;vec2 tp=vec2(u.x,-u.y)/sc;vec3 tn=texN(ly,tp);vec3 tc=tex(ly,tp).rgb;float bal=0.,in_=0.;
+  float fin=fract(sd*7.31);float ly=ty<.5?7.:ty<1.5?(fin<.68?8.:7.):ty<2.5?(fin<.5?8.:fin<.8?6.:7.):ty<4.5?(fin<.55?8.:fin<.8?7.:6.):ty>5.5?6.:7.,sc=ly>7.5?1.2:ly<6.5?3.6:3.;vec2 tp=vec2(u.x,-u.y)/sc;vec3 tn=texN(ly,tp);if(ly>6.5&&ly<7.5)tn.xy*=.4;vec3 tc=tex(ly,tp).rgb;float bal=0.,in_=0.;
   c*=.86+.26*dn;
   if(ty<.5){W=vec4(.3,.32,.72,.78)*step(.38,r2);float s=fract(u.y/.24);if(fin>.4){c*=.9+.1*smoothstep(.04,.12,s);tn=vec3(0.,s<.1?-.5:0.,.75);tc=vec3(.95);}rec=.09;}
   else if(ty<1.5){if(sd>.62)W=vec4(.25,.3,.75,.74);else{W=vec4(.10,.02,.92,.80);bal=1.;rec=1.25;}}
@@ -167,7 +167,7 @@ const WALLD=`
    else if(ty<5.5||ty>7.5){float dr=W.w-(W.w-W.y)*step(.35,r)*r2*.95;cu=step(dr,f2.y);cc=vec3(.66,.66,.63)*(.7+.3*step(.3,fract(f2.y*fh*22.)));}
    cu=min(cu,1.);gl=mix(rm*.10,cc*.30,cu);e=mix(rm*warm*1.15,cc*warm*.62,cu)*lit_;in_=1.;
   }
-  if(blur>0.&&shop<.5){float av=ty>2.5&&ty<3.5?.9:bal>.5?.42:avc*.92;float wv=av*(1.-top);if(bal>.5)c*=mix(1.,.82,blur);win=mix(win,wv,blur);gl=mix(gl,vec3(.055,.06,.065),blur);e=mix(e,warm*.42*mix(1.,.6+.8*r,1.-blur),blur);e*=mix(1.,uLit*(ty<1.5?.62:.5)/max(lit_,.02),blur*step(.5,lit_));if(lit_<.5)e=mix(e,warm*.42*uLit*.5,blur);}
+  if(blur>0.&&shop<.5){float av=ty>2.5&&ty<3.5?.9:bal>.5?.42:avc*.92;float wv=av*(1.-top);if(bal>.5)c*=mix(1.,.82,blur);win=mix(win,wv,blur);gl=mix(gl,vec3(.055,.06,.065),blur);e=mix(e,warm*.42*mix(1.,.6+.8*r,1.-blur),blur);e*=mix(1.,uLit*(ty<1.5?.62:.5)/max(lit_,.02),blur*step(.5,lit_));if(lit_<.5)e=mix(e,warm*.42*uLit*.5,blur);e*=mix(1.,.12+1.25*pow(h21(floor(q/vec2(3.,2.))+sd*7.),2.),blur);}
   // ガラス: 1枚ごとにわずかに傾く
   vec3 Gn=Ng+(T*(r-.5)+vec3(0.,(r2-.5),0.))*.012*(1.-blur)+T*(texture2D(uNoise,u*.13).r-.5)*.02;
   if(ty>2.5&&ty<3.5&&shop<.5)gl*=vec3(.55,.75,.8);
@@ -182,7 +182,7 @@ export const wall=lit(L(),'wall',{vdecl:'attribute vec4 bi;attribute vec2 bu;fla
 // bi = 様式(0窓なし 1窓 2横長の窓 3ガラス 4縦長の窓 -1屋根), 乱数, 高さ, 店 / rk = 窓間隔,位相,階高,位相 / rv = 写真の位置 / rd = 窓の色, 隠れた面
 const REALD=(()=>{let s=WALLD;const r=(a,b)=>{if(!s.includes(a))throw Error('real: '+a);s=s.replace(a,()=>b)};
  r('float ty=floor(vB.x+.5),sd=vB.y,H=vB.z;','float st=floor(vB.x+.5),ty=st>1.5&&st<2.5?2.:st>2.5&&st<3.5?3.:4.,sd=vB.y,H=vB.z,pres=1.;vec3 ph=texture2D(uReal,vR).rgb;const vec3 LW=vec3(.3,.59,.11);');
- r('if(Ng.y>.35){','if(st<-.5){c=ph*(.8+.4*texture2D(uNoise,vW.xz*.35).r)*mix(1.,.75+.5*texture2D(uNoise,vW.xz*2.1).r,fd);rough=.88;Nw=Ng;float pd=smoothstep(.55,.7,texture2D(uNoise,vW.xz*.08).r)*uWet*step(.9,Ng.y);rough=mix(rough,.1,pd);c*=1.-.35*uWet;}else if(Ng.y>.35){');
+ r('if(Ng.y>.35){','if(st<-.5){lm=.14;c=ph*(.8+.4*texture2D(uNoise,vW.xz*.35).r)*mix(1.,.75+.5*texture2D(uNoise,vW.xz*2.1).r,fd);rough=.88;Nw=Ng;float pd=smoothstep(.55,.7,texture2D(uNoise,vW.xz*.08).r)*uWet*step(.9,Ng.y);rough=mix(rough,.1,pd);c*=1.-.35*uWet;}else if(Ng.y>.35){');
  r('fw*=.88+.3*fract(sd*13.7);','fh=vP.z;fw=vP.x;');
  r('vec2 q=vec2(u.x/fw+sd*3.,u.y/fh)','vec2 q=vec2(u.x/fw-vP.y,u.y/fh-vP.w)');
  r('float avc=',`W=st<.5||st<1.5?vec4(.2,.25,.8,.78):st<2.5?vec4(-.1,.3,1.1,.8):st<3.5?W:vec4(.24,-.1,.76,1.1);if(fw>4.2&&st<1.5)W.xz=vec2(.12,.88);
