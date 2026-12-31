@@ -13,7 +13,7 @@ from PIL import Image
 from concurrent.futures import ProcessPoolExecutor
 Image.MAX_IMAGE_PIXELS=None
 KX=111320*math.cos(math.radians(38.2605));DX,DZ=.63,.23          # 地図とのずれ(中央値)
-OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..');AREA=(-2500,-1800,2700,1800)
+OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..');AREA=(-3000,-2300,3200,2300)
 PPM,RPM,AT=3.4,2.45,4096                                           # 写真の細かさ(画素/m) 壁, 屋根 / 1枚の大きさ
 KEEP={14407,14424,13424,14394,14397,15258,11618}                  # 駅まわりなど、手で作った建物
 
@@ -52,7 +52,7 @@ def stage1(f):
         T=np.concatenate([p[0] for p in P[i]]);x,y,z=T[...,0],T[...,1],T[...,2]
         if x.max()<AREA[0] or x.min()>AREA[2] or z.max()<AREA[1] or z.min()>AREA[3]:continue
         g=outline(T)
-        if g:out.append(dict(f=f,i=i,p=g,z0=y.min(),h=y.max()-y.min(),mh=bt['bldg:measuredHeight'][i] if isinstance(bt['bldg:measuredHeight'],list) else None,tex=any(p[1] for p in P[i]),name=(bt.get('gml:name')or[None]*n)[i] or '',id=bt['gml_id'][i],cls=(bt.get('bldg:class')or[None]*n)[i]))
+        if g and AREA[0]<g.centroid.x<AREA[2] and AREA[1]<g.centroid.y<AREA[3] and max(map(abs,g.bounds))<3270:out.append(dict(f=f,i=i,p=g,z0=y.min(),h=y.max()-y.min(),mh=bt['bldg:measuredHeight'][i] if isinstance(bt['bldg:measuredHeight'],list) else None,tex=any(p[1] for p in P[i]),name=(bt.get('gml:name')or[None]*n)[i] or '',id=bt['gml_id'][i],cls=(bt.get('bldg:class')or[None]*n)[i]))
     return out
 
 # ---------- 写真の壁を正面向きに直し、窓の並びを読む ----------

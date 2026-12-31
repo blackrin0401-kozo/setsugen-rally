@@ -1,6 +1,6 @@
 # 杜都無頼（もりのみやこ ぶらい）
 
-仙台の中心部（約5.2km×3.6km）を実際の地図から起こした、オリジナルのオープンワールド・アクションゲーム。
+仙台の中心部（約6.2km×4.6km）を実際の地図から起こした、オリジナルのオープンワールド・アクションゲーム。
 人物・店・団体・車はすべて架空。ブラウザだけで動く。
 
 ## 動かす
@@ -32,4 +32,4 @@
 データと書体のライセンスは `LICENSES.txt`。
 
 ## 街の範囲を変えるとき
-`tools/build_city.py` と `tools/build_plateau.py` の範囲（今は東西5.2km・南北3.6km、`X0,X1,Z0,Z1` と `AREA`。200mで割り切れる大きさにする）を変え、build_city.py には PLATEAU をかける前の `city-data.js`、build_plateau.py の3つ目には広げる前の完成品を渡す。今までの建物は番号も形も変わらず、外側だけが足される。
+`tools/build_city.py` と `tools/build_plateau.py` の範囲（今は東西6.2km・南北4.6km、`X0,X1,Z0,Z1` と `AREA`。200mで割り切れる大きさにする）を変え、build_city.py には PLATEAU をかける前の `city-data.js`、build_plateau.py の3つ目には広げる前の完成品を渡す。今までの建物は番号も形も変わらず、外側だけが足される。
