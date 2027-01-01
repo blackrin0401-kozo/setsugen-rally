@@ -41,6 +41,7 @@
 - `a/people.bin` `a/real.bin` や人物の画像を作り直したら、`python3 tools/pack_bin.py` で縮める（読む側は `js/util.js` の `bin()`。済みのファイルは飛ばす）
 - 軽さのための決まり: 画面側へ渡した絵と形は控えを捨てる（`once()` と `Geo.make()`。あとから配列を読まない）／映りこみの撮影は2〜3枚に1面で、層1の小物は写さない／描く順は手前から、空は最後／パソコンの初めの画質は「きれい」で、遅いときは画素数→画質の順に自動で下げる
 - 運転の決まり（`js/sim.js` の `phys` と `walls` の `me`）: 自分の車だけ、ハンドルの切り具合がタイヤの限界までの割合になる。浅く当たった壁には沿って進む。速いほどハンドルはゆっくり切れる（`js/input.js`）。視点は車に付いていき、短いバックでは後ろへ回らない（`js/player.js`）
+- 歩く人の決まり（`js/sim.js` の `foot` `walkNext` `mayCross`）: 車道でない所だけを歩き、角は回る。渡るのは横断歩道か細い道の口で、車側の信号が赤になり、近づく車がいないときだけ。逃げている人は別
 - 地図を作り直すとき `python3 tools/build_city.py <作業フォルダ>`。先に `python3 -I tools/build_ground.py <PLATEAU の b3dm> <作業フォルダ>/ground.npy` を動かしておくと、建物の足もとの高さ（約8.5万棟）から地面を作る
 - 地図を作り直したら `python3 -I tools/build_use.py <作業フォルダ>` で建物の用途も作り直す（屋根の色は `python3 -I tools/build_roof.py <写真のフォルダ>` でできる `roof.npy` を2つ目に渡す）
 - 続けて `python3 -I tools/build_air.py <写真のフォルダ> <Overture の land.parquet>` で地面と木も作り直す（街路樹と森の木は `city-data.js` の並び順で対応しているため）

@@ -28,6 +28,7 @@ const tri=(F,x,z)=>{x=clamp((x-GX)/GR,0,NX-1.001);z=clamp((z-GZ)/GR,0,NZ-1.001);
 export const gh=(x,z)=>tri(H,x,z),wl=(x,z)=>tri(W,x,z);
 export const tileOf=(x,z)=>{const i=Math.floor((x-B.x0)/TS),j=Math.floor((z-B.z0)/TS);return i<0||j<0||i>=NTX||j>=NTZ?-1:j*NTX+i};
 const chunks=new Map,RS=400;
+export const ready=(x,z)=>!!chunks.get(tileOf(x,z))?.ras;
 export function surf(x,z){const t=tileOf(x,z),c=chunks.get(t);if(!c||!c.ras)return 9;const i=Math.floor((x-c.x0)/TS*RS),j=Math.floor((z-c.z0)/TS*RS);return c.ras[clamp(j,0,RS-1)*RS+clamp(i,0,RS-1)]}
 export const decks=[];
 const hAt=(d,s)=>{if(!d.hs)return mix(d.h0,d.h1,s/d.len);const f=clamp(s/d.len)*(d.hs.length-1),i=Math.min(d.hs.length-2,f|0);return mix(d.hs[i],d.hs[i+1],f-i)};
