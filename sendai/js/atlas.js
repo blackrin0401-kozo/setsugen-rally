@@ -1,5 +1,5 @@
 // 看板や表示をまとめて1枚の絵にする。add() で場所を取り、板は Geo にためて一度に描く
-import {T,Geo} from './util.js';
+import {T,Geo,once} from './util.js';
 import * as M from './mats.js';
 export const ZEN='"Zen Kaku Gothic New","Noto Sans JP",sans-serif',DELA='"Dela Gothic One","Zen Kaku Gothic New",sans-serif',YUJI='"Yuji Boku","Zen Kaku Gothic New",serif';
 export class Atlas{
@@ -10,7 +10,7 @@ export class Atlas{
  // a(見る人の左)→b(右) の板。day/night=明るさ
  quad(a,b,y0,y1,uv,day=.5,night=.9,back=0){const e=(u,v)=>({uv:[u,v],gl:[day,night]}),W=[1,1,1];this.geo.quad([a[0],y0,a[1]],[b[0],y0,b[1]],[b[0],y1,b[1]],[a[0],y1,a[1]],W,[e(uv[0],uv[1]),e(uv[2],uv[1]),e(uv[2],uv[3]),e(uv[0],uv[3])]);if(back)this.quad(b,a,y0,y1,uv,day,night)}
  // 平らな板(テーブルや床の絵)
- mesh(){const t=new T.CanvasTexture(this.c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;const m=new T.Mesh(this.geo.make(),M.lit(new T.MeshStandardMaterial({map:t,roughness:.42}),'atlas',{vdecl:'attribute vec2 gl;varying vec2 vG;',vert:'vG=gl;',decl:'varying vec2 vG;',d:'emi+=diffuseColor.rgb*mix(vG.x,vG.y,uNight);diffuseColor.rgb*=.8;lm=.4;'}));m.frustumCulled=false;this.geo=null;return m}
+ mesh(){const t=once(new T.CanvasTexture(this.c));t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;const m=new T.Mesh(this.geo.make(),M.lit(new T.MeshStandardMaterial({map:t,roughness:.42}),'atlas',{vdecl:'attribute vec2 gl;varying vec2 vG;',vert:'vG=gl;',decl:'varying vec2 vG;',d:'emi+=diffuseColor.rgb*mix(vG.x,vG.y,uNight);diffuseColor.rgb*=.8;lm=.4;'}));m.frustumCulled=false;this.geo=null;return m}
 }
 // よく使う絵: 地の色 b、文字 f。vert=縦書き、sub=小さい副題、bar=上下の帯
 export const board=(s,{b='#fff',f='#111',font=ZEN,sub='',vert=0,bar='',frame=0,wt=900,al=0}={})=>(g,w,h)=>{if(font===DELA)wt=400;g.fillStyle=b;g.fillRect(0,0,w,h);if(bar){g.fillStyle=bar;vert?g.fillRect(0,0,w,h*.035):g.fillRect(0,h*.88,w,h*.12)}if(frame){g.strokeStyle=f;g.lineWidth=Math.max(2,Math.min(w,h)*.035);g.strokeRect(w*.02+2,h*.03+2,w*.96-4,h*.94-4)}g.fillStyle=f;
