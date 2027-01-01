@@ -9,7 +9,7 @@ export const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z),d2=(x,z,u,v)=>{x-=u;z-=v;re
 export const $=id=>document.getElementById(id);
 export const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
 // 画面側へ渡し終えた絵と形は、こちらの控えを捨てる (同じ物を2重に持たない)
-const freeA=function(){this.array=null};
+const freeA=function(){if(!self.__keep)this.array=null};
 export const once=t=>{t.onUpdate=()=>{t.onUpdate=null;const i=t.image;if(i.close)i.close();else if(i.getContext)i.width=i.height=1;else if(i.data)i.data=null};return t};
 // tools/pack_bin.py で縮めたファイルを読む
 export async function bin(f){const z=await(await fetch(f)).arrayBuffer();const b=new Uint8Array(new Uint8Array(z,0,2).join()==='31,139'?await new Response(new Blob([z]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer():z);if(b[0]!==80||b[1]!==75||b[2]!==48||b[3]!==49)return b.buffer;
