@@ -1,0 +1,21 @@
+// Engine voices made from real recordings. Each loop holds a whole number of engine cycles at one engine speed;
+// it is played faster or slower to follow the engine, and neighbouring loops are blended by engine speed.
+import {LOOPS} from './snd-data.js';
+// idle and top: engine speed at the ends of the rev counter; g: loudness of each loop; bov: sigh of the turbos when the throttle shuts
+const CAR={gt3:{idle:900,top:8800,g:[1,1,1],lo:1500,hi:8200},f40:{idle:950,top:7700,g:[1.05,1,1,.8],lo:1200,hi:7200,bov:1}};
+export const hasRec=id=>!!CAR[id];
+export const CREDIT='エンジン音の素材:「2019 NEW Porsche 911 GT3 RS in Lizard Green - HARD Driving SOUND」Supercars67、「Ferrari F40 - Burnout and Sounds」Car Trends(いずれもYouTube、<a href="https://commons.wikimedia.org/wiki/File:Porsche_911_GT3_RS_-_engine_and_exhaust_sound_(YouTube_1t2wz1iLHJ4).opus" target="_blank" rel="noopener">Wikimedia Commons 1</a>・<a href="https://commons.wikimedia.org/wiki/File:Ferrari_F40_-_engine_and_exhaust_sound_(YouTube_yfF5gtwxBzY).opus" target="_blank" rel="noopener">2</a>、<a href="https://creativecommons.org/licenses/by/3.0/deed.ja" target="_blank" rel="noopener">CC BY 3.0</a>)。短く切り出し、音の高さをそろえて使っています。';
+const bufs={};
+function load(ac,id){return bufs[id]||(bufs[id]=LOOPS[id].map(([rpm,s])=>{const b=atob(s),B=ac.createBuffer(1,b.length,22050),d=B.getChannelData(0);
+ for(let i=0;i<b.length;i++){let v=b.charCodeAt(i);if(v>127)v-=256;v/=127;d[i]=Math.sign(v)*(256**Math.abs(v)-1)/255*2.4}return{rpm,B}}))}
+// out: where the voice goes; noise: a buffer of white noise
+export function recVoice(ac,out,id,noise){const C=CAR[id],L=load(ac,id),f=ac.createBiquadFilter(),low=ac.createBiquadFilter(),all=ac.createGain();f.type='lowpass';f.Q.value=.5;f.frequency.value=3000;low.type='lowshelf';low.frequency.value=180;low.gain.value=0;all.gain.value=1;f.connect(low).connect(all).connect(out);
+ const V=L.map(({rpm,B})=>{const s=ac.createBufferSource(),v=ac.createGain();s.buffer=B;s.loop=true;v.gain.value=0;s.connect(v).connect(f);s.start(0,Math.random()*B.duration);return{s,v,rpm}});let w=null,pg=0,boost=0;
+ if(C.bov){const s=ac.createBufferSource(),b=ac.createBiquadFilter(),v=ac.createGain();s.buffer=noise;s.loop=true;b.type='bandpass';b.frequency.value=3200;b.Q.value=.9;v.gain.value=0;s.connect(b).connect(v).connect(out);s.start();w={s,b,v}}
+ return{id,set(r,gas,t){const n=C.idle+(C.top-C.idle)*Math.min(Math.max(r,0),1.04);let k=V.length-1;for(let i=0;i<V.length-1;i++)if(n<V[i+1].rpm){k=i;break}const a=V[k],b=V[k+1],x=b&&n>a.rpm?Math.min(1,Math.log(n/a.rpm)/Math.log(b.rpm/a.rpm)):0;
+  V.forEach((q,i)=>{q.s.playbackRate.setTargetAtTime(n/q.rpm,t,.025);q.v.gain.setTargetAtTime((i===k?Math.cos(x*1.5708):i===k+1?Math.sin(x*1.5708):0)*C.g[i],t,.03)});
+  // shut throttle: duller and softer; pulling hard: bright
+  f.frequency.setTargetAtTime(mixf(C.lo,C.hi,gas)*(.45+.55*r),t,.05);low.gain.setTargetAtTime(gas*4*(1-r),t,.08);all.gain.setTargetAtTime(.45+.27*gas,t,.04);
+  if(w){boost+=((gas>.5&&r>.45?1:0)-boost)*.03;if(pg>.5&&gas<.5&&boost>.4){const u=ac.currentTime;w.v.gain.cancelScheduledValues(u);w.v.gain.setValueAtTime(.55*boost,u);w.v.gain.exponentialRampToValueAtTime(.001,u+.38);w.b.frequency.setValueAtTime(3800,u);w.b.frequency.exponentialRampToValueAtTime(1500,u+.36);boost=0}pg=gas}},
+  stop(){const t=ac.currentTime;all.gain.cancelScheduledValues(t);all.gain.setTargetAtTime(0,t,.03);for(const q of V)q.s.stop(t+.25);w?.s.stop(t+.25);setTimeout(()=>all.disconnect(),400)}}}
+const mixf=(a,b,x)=>a+(b-a)*Math.min(1,Math.max(0,x));
