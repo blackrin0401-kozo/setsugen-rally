@@ -12,7 +12,7 @@ import pyarrow.parquet as pq
 D=sys.argv[1];OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','js','city-data.js')
 random.seed(1)
 LON,LAT=140.878,38.2605;KX=111320*math.cos(math.radians(LAT));KZ=111000
-X0,X1,Z0,Z1=-3000,3200,-2300,2300;TS=200;GR=20;PAD=100      # 遊べる範囲, タイル, 標高の格子
+X0,X1,Z0,Z1=-4600,3200,-2300,2300;TS=200;GR=20;PAD=100      # 遊べる範囲, タイル, 標高の格子
 P=lambda t:pq.read_table(f'{D}/{t}.parquet').to_pylist()
 nm=lambda n:(n or {}).get('primary') if n else None
 class Cells:                          # 大きな図形を100mのマスに分けて、近くだけを調べる
@@ -31,7 +31,7 @@ class Cells:                          # 大きな図形を100mのマスに分け
 tf=lambda g:shapely.transform(g,lambda a:np.c_[(a[:,0]-LON)*KX,-(a[:,1]-LAT)*KZ])
 def lonlat(x,z):return LON+x/KX,LAT-z/KZ
 def readcity(f):
-    t=open(f).read();import re;h=json.loads(re.search(r'export const head=(.*?);\n',t).group(1));a=np.frombuffer(zlib.decompress(base64.b64decode(re.search(r'data="(.*?)"',t).group(1))),'<i2')
+    t=open(f).read();import re;h=json.loads(re.search(r'export const head=(.*?);\n',t).group(1));a=np.frombuffer(zlib.decompress(base64.b64decode(re.search(r'data="(.*?)"',t).group(1))),'<i4' if h.get('i4') else '<i2')
     return h,{k:a[o:o+n].tolist() for k,(o,n) in h['sec'].items()}
 OLD=readcity(sys.argv[2]) if len(sys.argv)>2 else None
 if OLD:assert 'real' not in OLD[0],'build_plateau.py にかける前のデータを渡してください'
@@ -242,7 +242,7 @@ raw=[]
 for x in P('building'):
     g=fix(tf(wkb.loads(x['geometry'])));
     for p in polys(g):
-        if p.area<14 or not AREA.contains(p.centroid) or max(map(abs,p.bounds))>3270 or x['class'] in('roof','carport','garage','shed') or x['is_underground']:continue
+        if p.area<14 or not AREA.contains(p.centroid) or x['class'] in('roof','carport','garage','shed') or x['is_underground']:continue
         raw.append((Polygon(p.exterior),x,p))
 T=STRtree([r[0] for r in raw])
 def clear(g):                       # 道の中心から建物までの余裕
@@ -305,6 +305,7 @@ for p,x,orig in raw:
     q=max(q,key=lambda k:k.area);xy=list(shapely.geometry.polygon.orient(Polygon(q.exterior)).exterior.coords)[:-1]
     if len(xy)<3 or len(xy)>220:continue
     HB.append(dict(p=xy,t=t,h=ht,n=n,c=q.centroid,poly=q))
+json.dump([[[list(map(float,v)) for v in p.exterior.coords[:-1]],x['num_floors'],x['height'],x['class'],nm(x['names'])] for p,x,o in raw],open(f'{D}/osm_b.json','w'),ensure_ascii=False)   # build_plateau.py が、測量のあとに建て替わった建物を見つけるのに使う
 print('buildings',len(HB),collections.Counter(b['t'] for b in HB),'verts',sum(len(b['p']) for b in HB))
 
 HO=[]
@@ -426,8 +427,8 @@ print('signal nodes',len(sg),'clusters',len(ids))
 # ---------- 書き出し ----------
 sec={};blob=bytearray()
 def put(name,arr):
-    a=np.asarray(arr,dtype='<i2');global blob
-    sec[name]=[len(blob)//2,len(a)];blob+=a.tobytes()
+    a=np.asarray(arr,dtype='<i4');global blob
+    sec[name]=[len(blob)//4,len(a)];blob+=a.tobytes()
 q=lambda v:int(round(v*10))
 def delta(a2):                       # 行ごとの差分にすると圧縮がよく効く
     a2=np.round(a2*100).astype(int);return np.diff(a2,axis=1,prepend=0).reshape(-1)
@@ -470,7 +471,7 @@ def lines(L_):
             c=list(r.simplify(.4).coords);o.append(len(c));o+=[q(w) for p in c for w in p]
     return o
 put('A',lines([shapely.line_merge(shapely.union_all([g for g,_ in arc]))]));put('T',lines([shapely.line_merge(shapely.union_all([g for g,_ in rails]))]))
-head=dict(b=[X0,Z0,X1,Z1],ts=TS,gr=GR,pad=PAD,nx=nx,nz=nz,n0=OLD[0].get('n0',len(HO)) if OLD else len(HB),sec=sec,rn=RN,bn=names)
+head=dict(i4=1,b=[X0,Z0,X1,Z1],ts=TS,gr=GR,pad=PAD,nx=nx,nz=nz,n0=OLD[0].get('n0',len(HO)) if OLD else len(HB),sec=sec,rn=RN,bn=names)
 z=zlib.compress(bytes(blob),9);txt=base64.b64encode(z).decode()
 open(OUT,'w').write('// 自動生成: tools/build_city.py  地図 © OpenStreetMap contributors, Overture Maps Foundation (ODbL) / 建物の一部 Microsoft ほか / 標高 Terrain Tiles (AWS)\nexport const head='+json.dumps(head,ensure_ascii=False,separators=(',',':'))+';\nexport const data="'+txt+'";\n')
 print('out',os.path.getsize(OUT),'raw',len(blob),{k:v[1]*2 for k,v in sec.items()},'edges',len(edges),'nodes',len(used),'bridges',sum(e['br'] for e in edges))

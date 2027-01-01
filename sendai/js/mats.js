@@ -120,14 +120,14 @@ const WALLD=`
  float ty=floor(vB.x+.5),sd=vB.y,H=vB.z;vec3 c=diffuseColor.rgb;vec2 u=vU;float dn=texture2D(uNoise,vec2(u.x*.021+sd*7.,u.y*.03)).r,ds=distance(vW,cameraPosition),fd=1.-smoothstep(25.,110.,ds);
  if(Ng.y>.35){lm=.14; // 屋根
   if(ty<.5||ty>6.5&&ty<7.5){vec2 q=vec2(u.x/.27,u.y/.30);vec2 f=fract(q);float a=sin(f.x*6.283);c*=.7+.45*smoothstep(0.,.25,f.y)*(.85+.3*h21(floor(q)));vec3 T=normalize(cross(vec3(0.,1.,0.),Ng)+1e-5);Nw=normalize(Ng+T*cos(f.x*6.283)*.45*fd-cross(Ng,T)*(f.y<.12?.6:0.)*fd);rough=.42;}
-  else{vec2 q=vW.xz/3.;vec3 t=tex(9.,q).rgb;c=mix(vec3(.30,.31,.30),vec3(.24,.30,.27),step(.6,sd))*t*(.6+.7*texture2D(uNoise,vW.xz*.05).r);vec3 tn=texN(9.,q);Nw=normalize(vec3(tn.x*fd,1.,tn.y*fd));rough=.88;float pd=smoothstep(.55,.7,texture2D(uNoise,vW.xz*.08).r)*uWet;rough=mix(rough,.08,pd);c*=1.-.35*uWet;}
+  else{vec2 q=vW.xz/3.;vec3 t=tex(9.,q).rgb;c=(vB.w>1.5?c*mix(vec3(1.),t*1.9,.55)*(.72+.5*texture2D(uNoise,vW.xz*.05).r):mix(vec3(.30,.31,.30),vec3(.24,.30,.27),step(.6,sd))*t*(.6+.7*texture2D(uNoise,vW.xz*.05).r));vec3 tn=texN(9.,q);Nw=normalize(vec3(tn.x*fd,1.,tn.y*fd));rough=.88;float pd=smoothstep(.55,.7,texture2D(uNoise,vW.xz*.08).r)*uWet;rough=mix(rough,.08,pd);c*=1.-.35*uWet;}
  }else{
   vec3 T=vec3(-Ng.z,0.,Ng.x);vec3 ry=vec3(dot(V,T),V.y,max(dot(V,-Ng),.04));vec3 sr=vec3(dot(uSun,T),uSun.y,max(dot(uSun,Ng),.02));
-  float fh=ty<.5?2.9:ty<1.5?3.:ty>4.5&&ty<5.5?5.:3.5,fw=ty<.5?3.4:ty<1.5?3.2:ty<2.5?1.7:ty<3.5?1.5:ty<4.5?2.5:ty<5.5?6.:2.9;fw*=.88+.3*fract(sd*13.7);
+  float fh=ty<.5?2.9:ty<1.5?3.:ty>4.5&&ty<5.5?5.:ty>9.5&&ty<10.5?3.1:ty>11.5?3.05:3.5,fw=ty<.5?3.4:ty<1.5?3.2:ty<2.5?1.7:ty<3.5?1.5:ty<4.5?2.5:ty<5.5?6.:ty>9.5&&ty<10.5?5.4:ty>11.5?3.:2.9;fw*=.88+.3*fract(sd*13.7);
   vec2 q=vec2(u.x/fw+sd*3.,u.y/fh),id=floor(q),f=fract(q),w=fwidth(q)*.7+.004;float r=h21(id+sd*91.),r2=h21(id*1.7+sd*37.),blur=clamp(max(w.x,w.y)*2.2-.35,0.,1.),win=0.,top=step(H-.6,u.y),fr=0.;
   vec4 W=vec4(0.);float rec=.16;float lit_=step(r,uLit*(ty<1.5?.62:ty>5.5?.2:.5));vec3 warm=mix(vec3(1.,.70,.38),vec3(.86,.93,1.),step(ty<1.5?.72:.35,r2));
   // 仕上げ: タイル, 吹付け, コンクリート
-  float fin=fract(sd*7.31);float ly=ty<.5?7.:ty<1.5?(fin<.68?8.:7.):ty<2.5?(fin<.5?8.:fin<.8?6.:7.):ty<4.5?(fin<.55?8.:fin<.8?7.:6.):ty>5.5?6.:7.,sc=ly>7.5?1.2:ly<6.5?3.6:3.;vec2 tp=vec2(u.x,-u.y)/sc;vec3 tn=texN(ly,tp);if(ly>6.5&&ly<7.5)tn.xy*=.4;vec3 tc=tex(ly,tp).rgb;float bal=0.,in_=0.;
+  float fin=fract(sd*7.31);float ly=ty<.5?7.:ty<1.5?(fin<.68?8.:7.):ty<2.5?(fin<.5?8.:fin<.8?6.:7.):ty<4.5?(fin<.55?8.:fin<.8?7.:6.):ty>5.5&&ty<10.5?6.:ty>11.5&&fin<.5?8.:7.,sc=ly>7.5?1.2:ly<6.5?3.6:3.;vec2 tp=vec2(u.x,-u.y)/sc;vec3 tn=texN(ly,tp);if(ly>6.5&&ly<7.5)tn.xy*=.4;vec3 tc=tex(ly,tp).rgb;float bal=0.,in_=0.;
   c*=.86+.26*dn;
   if(ty<.5){W=vec4(.3,.32,.72,.78)*step(.38,r2);float s=fract(u.y/.24);if(fin>.4){c*=.9+.1*smoothstep(.04,.12,s);tn=vec3(0.,s<.1?-.22:0.,.75);tc=vec3(.95);}rec=.09;float tw=fract(sd*23.7);if(H>5.4&&tw>.42){float lo=1.-step(3.05,u.y);c*=mix(vec3(1.),tw>.8?vec3(.42,.33,.27):tw>.62?vec3(.50,.54,.58):vec3(.78,.66,.54),lo);float bl=smoothstep(.10,.07,abs(u.y-3.05));c=mix(c,tw>.62?vec3(.62,.60,.56):vec3(.20,.16,.13),bl);}}
   else if(ty<1.5){if(sd>.62)W=vec4(.25,.3,.75,.74);else{W=vec4(.10,.02,.92,.80);bal=1.;rec=1.25;}}
@@ -137,18 +137,23 @@ const WALLD=`
   else if(ty<5.5){float s=fract(u.x/.32);tn=vec3(cos(s*6.283)*.7,0.,.5);tc=vec3(.9+.1*sin(s*6.283));W=vec4(.15,.62,.85,.82)*step(.4,r2);rec=.1;}
   else if(ty<6.5)W=vec4(.08,.28,.92,.80);
   else if(ty<7.5){float po=bx(vec2(fract(u.x/1.9),.5),vec2(.08,0.),vec2(.92,1.),w);c=mix(vec3(.13,.07,.04),mix(vec3(.62,.58,.5),vec3(.2,.11,.06),step(u.y,1.3)),po);}
-  else W=vec4(.04,.16,.96,.84);
+  else if(ty<9.5)W=vec4(.04,.16,.96,.84);
+  else if(ty<10.5)W=vec4(-.1,.34,1.1,.92);
+  else if(ty<11.5){float s=fract(u.x/1.);tn=vec3(s<.03?-.5:s>.97?.5:0.,0.,.62);tc=vec3(s<.03||s>.97?.72:.93);c*=1.-.10*step(u.y,.5);}
+  else W=vec4(.27,.30,.73,.80);
   float avc=(W.z-W.x)*(W.w-W.y);win=bx(f,W.xy,W.zw,w)*(1.-top);
   if(bal>.5){win=bx(f,vec2(-.1,.36),vec2(1.1,.97),w)*(1.-top);}
+  if(ty>9.5&&ty<10.5){float col_=1.-bx(f,vec2(.06,-.1),vec2(.94,1.1),w),o=bx(f,W.xy,W.zw,w)*(1.-top)*(1.-col_);vec2 h2=f+ry.xy/ry.z*1.6/vec2(fw,fh);float car=step(.35,h21(floor(vec2(q.x+ry.x/ry.z*.3,id.y))+7.))*bx(vec2(fract(h2.x*2.),h2.y),vec2(.1,-.4),vec2(.9,.42),vec2(.03));c=mix(c,mix(vec3(.05,.05,.052),vec3(.16,.16,.17)*(.6+h21(id+3.)),car)+vec3(.05)*smoothstep(.7,.92,f.y),o);emi+=o*vec3(.85,.92,1.)*uNight*(.05+.22*smoothstep(.72,.90,f.y));W=vec4(0.);win=0.;avc=0.;}
+  if(ty>10.5&&ty<11.5){win=0.;avc=0.;}
   c*=mix(vec3(1.),tc/.88,mix(.35,1.,fd));vec3 No=Ng+(T*tn.x-vec3(0.,tn.y,0.))*fd*.9;rough=mix(.8,tn.z,.8);
   c*=mix(vec3(1.),vec3(.80,.78,.74),smoothstep(.45,.75,texture2D(uNoise,vec2(u.x*.9,u.y*.045+sd)).r)*(ty<.5?.22:ty<4.5?.55:.3));c*=.72+.28*smoothstep(0.,1.6,u.y);
-  float ao=1.;vec3 gl=vec3(0.),e=vec3(0.);float shop=vB.w*step(u.y,3.7);
-  if(shop>.5){vec2 s=vec2(fract(u.x/3.6+sd),u.y/3.7);float hid=floor(u.x/3.6+sd),hh=h21(vec2(hid,sd*50.));win=bx(s,vec2(.05,.05),vec2(.95,.70),vec2(.006));float bd=bx(s,vec2(.0,.74),vec2(1.,.97),vec2(.006));vec3 bc=hh<.2?vec3(.05,.09,.22):hh<.36?vec3(.04,.17,.11):hh<.5?vec3(.42,.06,.04):hh<.64?vec3(.75,.70,.58):hh<.8?vec3(.16,.09,.05):vec3(.06,.06,.07);c=mix(c*.75,bc*.6,bd);float open=step(.18,h21(vec2(hid,sd*9.)));rough=mix(rough,.35,bd);
+  float ao=1.;vec3 gl=vec3(0.),e=vec3(0.);float shop=min(vB.w,1.)*step(u.y,3.7),sk=floor((vB.w-1.)*10.+.5),so=step(9.5,sk);sk-=so*10.;
+  if(shop>.5){vec2 s=vec2(fract(u.x/3.6+sd),u.y/3.7);float hid=floor(u.x/3.6+sd),hh=h21(vec2(hid,sd*50.));win=bx(s,vec2(.05,.05),vec2(.95,.70),vec2(.006));float bd=bx(s,vec2(.0,.74),vec2(1.,.97),vec2(.006));vec3 bc=hh<.2?vec3(.05,.09,.22):hh<.36?vec3(.04,.17,.11):hh<.5?vec3(.42,.06,.04):hh<.64?vec3(.75,.70,.58):hh<.8?vec3(.16,.09,.05):vec3(.06,.06,.07);c=mix(c*mix(.75,1.,so),bc*.6,bd*(1.-so));float open=step(sk>.5?.05:.18,h21(vec2(hid,sd*9.)));if(sk>.5)hh=sk<1.5?.75+hh*.24:sk<2.5?.36+hh*.35:.02+.28*hh;rough=mix(rough,.35,bd);
    vec2 fr2=abs(fract(vec2(s.x*3.,s.y))-.5);fr=max(step(.485,fr2.x),bx(s,vec2(.05,.52),vec2(.95,.54),vec2(.003)));
    if(open<.5){c=mix(c,vec3(.42,.43,.44)*(.7+.3*abs(sin(u.y*32.))),win);No=mix(No,Ng+vec3(0.,cos(u.y*64.)*.5*fd,0.),win);rough=mix(rough,.45,win);win=0.;}
-   else{vec2 sz=vec2(3.42,2.95),pp=vec2((s.x-.05)*3.6,u.y-.15);vec3 rm=room(pp,sz,5.5,ry,hh+hid*.37,1.);vec3 hit=vec3(pp,0.)+ry*(1.1/ry.z);float sh=0.;vec3 it=vec3(0.);for(int i=0;i<3;i++){float z=.35+float(i)*1.25;vec3 h=vec3(pp,0.)+ry*(z/ry.z);float tp=.95+.42*float(i);if(h.y<tp&&h.y>.06&&h.x>.12&&h.x<3.3&&abs(h.x-1.7-.5*float(i-1))>.28*step(float(i),1.5)){vec2 g=vec2(h.x/.085,h.y/.31);float grp=h21(vec2(floor(g.x/4.),floor(g.y))+vec2(sd*77.+float(i)*9.,hid)),a=h21(floor(g)+grp*9.);vec2 b=fract(g);float ht=.42+.38*grp;it=vec3(.20,.19,.18);if(b.y<.07)it=vec3(.62,.60,.56);else if(b.y<.07+ht&&abs(b.x-.5)<.36+.12*grp){vec3 pc=.5+.5*cos(6.283*(grp*3.1+vec3(0.,.33,.67)));pc=mix(vec3(dot(pc,vec3(.4))),pc,.55)*(.55+.6*fract(grp*17.));float lb=step(.22,b.y)*step(b.y,.22+ht*.4);it=mix(pc,vec3(.86,.84,.78),lb*step(.4,fract(grp*5.)));it*=.65+.5*(1.-abs(b.x-.5)*1.6)+.1*a;}it*=.95-.16*float(i);sh=1.;break;}}
+   else{vec2 sz=vec2(3.42,2.95),pp=vec2((s.x-.05)*3.6,u.y-.15);vec3 rm=room(pp,sz,5.5,ry,hh+hid*.37,1.);vec3 hit=vec3(pp,0.)+ry*(1.1/ry.z);float sh=0.;vec3 it=vec3(0.);for(int i=0;i<3;i++){float z=.35+float(i)*1.25;vec3 h=vec3(pp,0.)+ry*(z/ry.z);float tp=.95+.42*float(i);if(sk>1.5){if(sk>2.5&&i>0)break;tp=sk>2.5?1.05:.78;if(h.y<tp&&h.y>.05&&(sk>2.5?abs(h.x-2.3)<.85:abs(fract(h.x/1.5+.2*float(i))-.5)<.27)){it=h.y>tp-.07?vec3(.40,.26,.15):sk>2.5?vec3(.62,.60,.56):vec3(.10,.07,.05);sh=1.;break;}continue;}if(h.y<tp&&h.y>.06&&h.x>.12&&h.x<3.3&&abs(h.x-1.7-.5*float(i-1))>.28*step(float(i),1.5)){vec2 g=vec2(h.x/.085,h.y/.31);float grp=h21(vec2(floor(g.x/4.),floor(g.y))+vec2(sd*77.+float(i)*9.,hid)),a=h21(floor(g)+grp*9.);vec2 b=fract(g);float ht=.42+.38*grp;it=vec3(.20,.19,.18);if(b.y<.07)it=vec3(.62,.60,.56);else if(b.y<.07+ht&&abs(b.x-.5)<.36+.12*grp){vec3 pc=.5+.5*cos(6.283*(grp*3.1+vec3(0.,.33,.67)));pc=mix(vec3(dot(pc,vec3(.4))),pc,.55)*(.55+.6*fract(grp*17.));float lb=step(.22,b.y)*step(b.y,.22+ht*.4);it=mix(pc,vec3(.86,.84,.78),lb*step(.4,fract(grp*5.)));it*=.65+.5*(1.-abs(b.x-.5)*1.6)+.1*a;}it*=.95-.16*float(i);sh=1.;break;}}
     if(hh>.33&&hh<.72){rm*=vec3(1.05,.72,.45);it*=vec3(1.,.72,.5);}rm=mix(rm,it,sh);warm=mix(vec3(1.,.80,.56),vec3(.96,.98,1.),step(.5,hh));e=rm*warm*mix(.42,1.25,uNight);gl=vec3(0.);in_=1.;lit_=1.;}
-   emi+=bc*bd*uNight*1.3*open;c=mix(c,vec3(.12,.12,.13),fr*win);win*=1.-fr;ao=mix(1.,.8,win);
+   emi+=bc*bd*uNight*1.3*open*(1.-so);c=mix(c,vec3(.12,.12,.13),fr*win);win*=1.-fr;ao=mix(1.,.8,win);
   }else if(win>.001&&blur<.99){
    vec2 cs=vec2(fw,fh);vec3 rr=ry;vec2 f2=f+ry.xy/ry.z*rec/cs;float inx=1.,sx;
    if(bal>.5){ // バルコニー: 腰壁の向こうの奥の壁と掃き出し窓, 隣との仕切り, 軒天井
@@ -191,7 +196,7 @@ const REALD=(()=>{let s=WALLD;const r=(a,b)=>{if(!s.includes(a))throw Error('rea
   float avc=pres*`);
  r('win=bx(f,W.xy,W.zw,w)*(1.-top);','win=pres*bx(f,W.xy,W.zw,w)*(1.-top);');
  r('float av=ty>2.5&&ty<3.5?.9:','float av=ty>2.5&&ty<3.5?.9*pres:');
- r('metal=max(metal,gFl*.22);','if(st>-.5){float fr_=smoothstep(45.,190.,ds)*(1.-vB.w*step(u.y,3.7))*.92;c=mix(c,ph,fr_);rough=mix(rough,mix(.75,.3,gFl),fr_);gFl*=1.-.55*fr_;}metal=max(metal,gFl*.22);');
+ r('metal=max(metal,gFl*.22);','if(st>-.5){float fr_=smoothstep(45.,190.,ds)*(1.-min(vB.w,1.)*step(u.y,3.7))*.92;c=mix(c,ph,fr_);rough=mix(rough,mix(.75,.3,gFl),fr_);gFl*=1.-.55*fr_;}metal=max(metal,gFl*.22);');
  return s})();
 export const real=tex=>{const m=L();m.u={uReal:{value:tex},uRp:{value:3.4/4096}};return lit(m,'real',{vdecl:'attribute vec4 bi;attribute vec2 bu;attribute vec4 rk;attribute vec2 rv;attribute vec4 rd;flat varying vec4 vB;varying vec2 vU;flat varying vec4 vP;varying vec2 vR;flat varying vec4 vD;',vert:'vB=bi;vU=bu;vP=rk;vR=rv;vD=rd;',decl:'uniform sampler2D uReal;uniform float uRp;flat varying vec4 vB;varying vec2 vU;flat varying vec4 vP;varying vec2 vR;flat varying vec4 vD;',d:REALD})};
 // 手で組んだ建築用: ak = 質感の層, 1枚の大きさ(m), 粗さ, 種類(0面 1ガラス壁 2発光 3金属 4半透明ふうの屋根 5時計などの白い面) / au = 面の上の位置(m)

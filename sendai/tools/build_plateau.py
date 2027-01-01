@@ -1,5 +1,5 @@
 """国土交通省 PLATEAU「3D都市モデル 仙台市(2024年度)」から、建物を実物の形にする。build_city.py のあとに1回だけ動かす。
-使い方: python3 build_plateau.py <3D Tiles(b3dm)のフォルダー> <元の city-data.js> [広げる前の完成した city-data.js]
+使い方: python3 build_plateau.py <3D Tiles(b3dm)のフォルダー> <元の city-data.js> [広げる前の完成した city-data.js] [build_city.py が書く osm_b.json]
     3つ目を渡すと、後ろに足した建物の番号も前と同じにそろえる(看板や店の並びが変わらない)
  1. 建物の輪郭と高さを実測に差し替える (番号は変えない。地図にない建物は後ろに足す)
  2. 中心部(LOD2)は立体の形を a/real.bin に、壁と屋根の写真を正面向きに直して a/real_*.webp に詰める
@@ -13,7 +13,7 @@ from PIL import Image
 from concurrent.futures import ProcessPoolExecutor
 Image.MAX_IMAGE_PIXELS=None
 KX=111320*math.cos(math.radians(38.2605));DX,DZ=.63,.23          # 地図とのずれ(中央値)
-OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..');AREA=(-3000,-2300,3200,2300)
+OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..');AREA=(-4600,-2300,3200,2300)
 PPM,RPM,AT=3.4,2.45,4096                                           # 写真の細かさ(画素/m) 壁, 屋根 / 1枚の大きさ
 KEEP={14407,14424,13424,14394,14397,15258,11618}                  # 駅まわりなど、手で作った建物
 
@@ -52,7 +52,7 @@ def stage1(f):
         T=np.concatenate([p[0] for p in P[i]]);x,y,z=T[...,0],T[...,1],T[...,2]
         if x.max()<AREA[0] or x.min()>AREA[2] or z.max()<AREA[1] or z.min()>AREA[3]:continue
         g=outline(T)
-        if g and AREA[0]<g.centroid.x<AREA[2] and AREA[1]<g.centroid.y<AREA[3] and max(map(abs,g.bounds))<3270:out.append(dict(f=f,i=i,p=g,z0=y.min(),h=y.max()-y.min(),mh=bt['bldg:measuredHeight'][i] if isinstance(bt['bldg:measuredHeight'],list) else None,tex=any(p[1] for p in P[i]),name=(bt.get('gml:name')or[None]*n)[i] or '',id=bt['gml_id'][i],cls=(bt.get('bldg:class')or[None]*n)[i]))
+        if g and AREA[0]<g.centroid.x<AREA[2] and AREA[1]<g.centroid.y<AREA[3]:out.append(dict(f=f,i=i,p=g,z0=y.min(),h=y.max()-y.min(),mh=bt['bldg:measuredHeight'][i] if isinstance(bt['bldg:measuredHeight'],list) else None,tex=any(p[1] for p in P[i]),name=(bt.get('gml:name')or[None]*n)[i] or '',id=bt['gml_id'][i],cls=(bt.get('bldg:class')or[None]*n)[i]))
     return out
 
 # ---------- 写真の壁を正面向きに直し、窓の並びを読む ----------
@@ -148,7 +148,7 @@ if __name__=='__main__':
     S=list(S.values());print('実測の建物',len(S),'立体',sum(r['tex'] for r in S))
     # ---- 街のデータを開く ----
     src=open(sys.argv[2]).read();head=json.loads(re.search(r'export const head=(.*?);\n',src).group(1));assert 'real' not in head,'もう差し替え済みです。build_city.py からやり直してください'
-    A=np.frombuffer(zlib.decompress(base64.b64decode(re.search(r'data="(.*?)"',src).group(1))),'<i2');sec={k:A[o:o+n].tolist() for k,(o,n) in head['sec'].items()}
+    A=np.frombuffer(zlib.decompress(base64.b64decode(re.search(r'data="(.*?)"',src).group(1))),'<i4' if head.get('i4') else '<i2');sec={k:A[o:o+n].tolist() for k,(o,n) in head['sec'].items()}
     B=[];a=sec['B'];i=0
     while i<len(a):
         n,t,h=a[i:i+3];i+=3;d=np.array(a[i:i+2*n]).reshape(-1,2).cumsum(0)/10;i+=2*n;B.append([d,t,h/10])
@@ -160,6 +160,17 @@ if __name__=='__main__':
     while i<len(a):n=a[i];rd.append(LineString(np.array(a[i+1:i+1+2*n]).reshape(-1,2)/10).buffer(4.6,cap_style='flat'));i+=1+2*n
     RT=STRtree(rd);OP=[Polygon(b[0]).buffer(0) for b in B];OT=STRtree(OP);ST=STRtree([r['p'] for r in S])
     keepU=shapely.union_all([OP[k] for k in KEEP]).buffer(1)
+    # 測量(2017年)のあとに建て替わった建物: 地図の階数が、測った高さよりずっと高い。測量のほうを捨てて地図の形を使う
+    if len(sys.argv)>4:
+        gone=set();NW=[]
+        for p,fl,ht,cl,nm_ in json.load(open(sys.argv[4])):
+            if not fl or fl<4 or cl in('parking','roof'):continue
+            g=Polygon(p).buffer(0);
+            if g.area<180:continue
+            q=[int(k) for k in ST.query(g,'intersects')];q=[(k,S[k]['p'].intersection(g).area) for k in q];q=[(k,a) for k,a in q if a>.5*S[k]['p'].area]
+            cov=sum(a for _,a in q)/g.area;top=max([(S[k]['mh'] if S[k]['mh'] and 0<S[k]['mh']<200 else S[k]['h']) for k,a in q if a>.12*g.area] or [0])
+            if cov>.1 and top<fl*3*.6 and fl*3-top>7:NW.append((fl,round(top),nm_));gone|={k for k,_ in q};j=max(OT.query(g,'intersects'),key=lambda j:OP[j].intersection(g).area,default=None);B[j][2]=max(B[j][2],ht or fl*3.2+1) if j is not None else 0
+        print('建て替わった建物',len(NW),[n for n in NW if n[2]][:40]);S=[r for k,r in enumerate(S) if k not in gone];ST=STRtree([r['p'] for r in S])
     names=head['bn'];used={};dead=set();real={};add=[];cnt=collections.Counter()
     def clean(p,lim=.35):
         q=[rd[j] for j in RT.query(p,'intersects')]
@@ -196,7 +207,7 @@ if __name__=='__main__':
     B+=add
     for j in dead:names.pop(str(j),None);B[j]=[B[j][0][:3],9,0]
     if len(sys.argv)>3:
-        N0=head['n0'];t=open(sys.argv[3]).read();h=json.loads(re.search(r'export const head=(.*?);\n',t).group(1));a=np.frombuffer(zlib.decompress(base64.b64decode(re.search(r'data="(.*?)"',t).group(1))),'<i2')[h['sec']['B'][0]:][:h['sec']['B'][1]].tolist();PB=[];i=0
+        N0=head['n0'];t=open(sys.argv[3]).read();h=json.loads(re.search(r'export const head=(.*?);\n',t).group(1));a=np.frombuffer(zlib.decompress(base64.b64decode(re.search(r'data="(.*?)"',t).group(1))),'<i4' if h.get('i4') else '<i2')[h['sec']['B'][0]:][:h['sec']['B'][1]].tolist();PB=[];i=0
         while i<len(a):n,ty,ht=a[i:i+3];i+=3;PB.append((np.array(a[i:i+2*n]).reshape(-1,2).cumsum(0)/10,ty));i+=2*n
         pk=list(range(N0,len(PB)));PT=STRtree([Polygon(PB[k][0]).centroid for k in pk]);mp={j:j for j in range(N0)};tk=set()
         for j in range(N0,len(B)):
@@ -267,6 +278,6 @@ if __name__=='__main__':
         for x,z in p:X,Z=q(x),q(z);o+=[X-lx,Z-lz];lx,lz=X,Z
     sec['B']=o;blob=[];hs={}
     for k,v in sec.items():hs[k]=[sum(len(x) for x in blob),len(v)];blob.append(v)
-    arr=np.array([x for v in blob for x in v]);assert abs(arr).max()<32768;head['sec']=hs;head['real']=1;head['bn']=names
+    arr=np.array([x for v in blob for x in v]);head['sec']=hs;head['real']=1;head['bn']=names
     first=src.split('\n')[0]+' / 建物の形・高さ・写真 国土交通省 PLATEAU 3D都市モデル 仙台市(2024年度)を加工'
-    open(OUT+'/js/city-data.js','w').write(first+'\nexport const head='+json.dumps(head,ensure_ascii=False,separators=(',',':'))+';\nexport const data="'+base64.b64encode(zlib.compress(arr.astype('<i2').tobytes(),9)).decode()+'";\n');print('街',os.path.getsize(OUT+'/js/city-data.js')//1000,'KB')
+    open(OUT+'/js/city-data.js','w').write(first+'\nexport const head='+json.dumps(head,ensure_ascii=False,separators=(',',':'))+';\nexport const data="'+base64.b64encode(zlib.compress(arr.astype('<i4').tobytes(),9)).decode()+'";\n');print('街',os.path.getsize(OUT+'/js/city-data.js')//1000,'KB')

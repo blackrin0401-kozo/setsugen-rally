@@ -2,7 +2,9 @@
 import {T,clamp,mix,ss,rng,Geo,hex,d2} from './util.js';
 import * as M from './mats.js';
 import {head,data} from './city-data.js';
-import {drawSigns,VS,HS} from './signs.js';
+import {drawSigns,VS,HS,signOf} from './signs.js';
+import * as KD from './kind.js';
+import * as MI from './mise.js';
 import * as KO from './koku.js';
 import * as ME from './meisho.js';
 import * as NW from './niwa.js';
@@ -80,8 +82,8 @@ export const laneOff=(e,k)=>{const l=lanes(e);return l.two?(e.c>4?e.w*.23:e.w/2-
 export let mapCv,satCv;
 let farB;
 export async function load(prog){
- const fb=fetch('a/far.bin').then(r=>r.arrayBuffer());
- const bin=Uint8Array.from(atob(data),c=>c.charCodeAt(0));A=new Int16Array(await new Response(new Blob([bin]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer());prog(.12);
+ await KD.load();const fb=fetch('a/far.bin').then(r=>r.arrayBuffer());
+ const bin=Uint8Array.from(atob(data),c=>c.charCodeAt(0));A=new(head.i4?Int32Array:Int16Array)(await new Response(new Blob([bin]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer());prog(.12);
  const un=k=>{const s=sec(k),o=new Float32Array(NX*NZ);for(let j=0;j<NZ;j++){let v=0;for(let i=0;i<NX;i++){v+=s[j*NX+i];o[j*NX+i]=v/100}}return o};H=un('H');W=un('W');
  let a=sec('N');for(let i=0;i<a.length;i+=3)nodes.push({x:a[i]/10,z:a[i+1]/10,sg:a[i+2],e:[],i:i/3});
  a=sec('E');for(let i=0;i<a.length;){const e={a:a[i],b:a[i+1],c:a[i+2],ow:!!(a[i+3]&1),br:!!(a[i+3]&2),w:a[i+4]/10,s:a[i+5]/10,n:a[i+6],p:[],i:edges.length},n=a[i+7];i+=8;for(let k=0;k<n;k++,i+=2)e.p.push([a[i]/10,a[i+1]/10]);e.cum=[0];for(let k=1;k<n;k++)e.cum.push(e.cum[k-1]+d2(...e.p[k],...e.p[k-1]));e.len=e.cum[n-1];if(e.len<.2)continue;edges.push(e);nodes[e.a].e.push(e);nodes[e.b].e.push(e);
@@ -90,7 +92,7 @@ export async function load(prog){
  bridges();prog(.2);
  a=sec('B');for(let i=0,k=0;i<a.length;k++){const n=a[i],t=a[i+1],h=a[i+2]/10;i+=3;if(t===9){i+=n*2;continue}const p=[];let x=0,z=0;for(let j=0;j<n;j++,i+=2){x+=a[i];z+=a[i+1];p.push([x/10,z/10])}
   let ar=0,x0=1e9,z0=1e9,x1=-1e9,z1=-1e9,lo=1e9,hi=-1e9;for(let j=0;j<n;j++){const u=p[j],v=p[(j+1)%n];ar+=u[0]*v[1]-v[0]*u[1];x0=Math.min(x0,u[0]);x1=Math.max(x1,u[0]);z0=Math.min(z0,u[1]);z1=Math.max(z1,u[1]);const g=gh(...u);lo=Math.min(lo,g);hi=Math.max(hi,g)}if(ar<0)p.reverse();
-  const b={p,t,h,y0:lo-.4,g:mix(lo,hi,.5),x0,z0,x1,z1,area:Math.abs(ar)/2,cx:(x0+x1)/2,cz:(z0+z1)/2,sd:(k*.61803)%1,i:k,n:head.bn[k]};b.y1=b.g+h;blds.push(b);addTo(grid,x0,z0,x1,z1,b);const tl=tileOf(b.cx,b.cz);(tb[tl]||(tb[tl]=[])).push(b)}
+  const b={p,t,h,y0:lo-.4,g:mix(lo,hi,.5),x0,z0,x1,z1,area:Math.abs(ar)/2,cx:(x0+x1)/2,cz:(z0+z1)/2,sd:(k*.61803)%1,i:k,n:head.bn[k]};b.y1=b.g+h;KD.apply(b);blds.push(b);addTo(grid,x0,z0,x1,z1,b);const tl=tileOf(b.cx,b.cz);(tb[tl]||(tb[tl]=[])).push(b)}
  prog(.32);await new Promise(r=>setTimeout(r));
  a=sec('P');for(let i=0;i<a.length;){const t=a[i],k=a[i+1],nr=a[i+2],rs=[];i+=3;for(let r=0;r<nr;r++){const n=a[i++],q=[];let x=0,z=0;for(let j=0;j<n;j++,i+=2){x+=a[i];z+=a[i+1];q.push([x/10,z/10])}rs.push(q)}(polys[t]||(polys[t]=[])).push({k,rs})}
  const pt=k=>{const s=sec('p_'+k),o=[];for(let i=0;i<s.length;i+=2)o.push([s[i]/10,s[i+1]/10]);return o},R=rng(3);
@@ -143,8 +145,9 @@ export function updSignals(t,x,z,dt){sigT-=dt;if(sigT>0)return;sigT=.25;let n=0;
 function station(){for(let i=rails.length;i--;)if(rails[i].len<120&&rails[i].p.some(q=>q[0]>370&&q[0]<440&&q[1]>-160&&q[1]<70))rails.splice(i,1);{const b=blds.find(b=>b.i===14407);b.y1=b.y0;b.open=1}
  for(const b of blds)if(b.x0>185&&b.x1<570&&b.z0>-75&&b.z1<180&&(b.area<420||b.i===15258)&&SD.paved(b.cx,b.cz)){SD.SKIP.add(b.i);b.y1=b.y0;b.open=1}
  SD.init({at,gh,group,blds,edges,names,along,arcades,add:s=>s.r?addTo(grid,s.x-s.r,s.z-s.r,s.x+s.r,s.z+s.r,s):s.p?addTo(grid,s.x0,s.z0,s.x1,s.z1,s):addTo(grid,Math.min(s.l[0][0],s.l[1][0]),Math.min(s.l[0][1],s.l[1][1]),Math.max(s.l[0][0],s.l[1][0]),Math.max(s.l[0][1],s.l[1][1]),s)});
+ self.MI_=MI.build(blds,{gh,inBuilding,nearEdge,group,skip:SD.SKIP,real:RL.ids,own:(b,f)=>KO.own(b,f),grid:(x,z,r,y0,y1)=>addTo(grid,x-r,z-r,x+r,z+r,{x,z,r,y0,y1})});
  // 実物の立体。道に面した壁の1階だけ店の構えにする
- RL.build(blds,b=>{const o=[];for(let i=0;i<b.p.length;i++){const a=b.p[i],c=b.p[(i+1)%b.p.length],l=d2(...a,...c);if(l<2.6)continue;const nx=(c[1]-a[1])/l,nz=-(c[0]-a[0])/l,x=(a[0]+c[0])/2,z=(a[1]+c[1])/2,e=nearEdge(x+nx*3,z+nz*3,16),A=arcades.some(k=>near(k.p,x+nx*3,z+nz*3).d<7);if((A||e&&e.d<e.e.w/2+(e.e.s||0)+4&&(e.x-x)*nx+(e.z-z)*nz>0)&&(b.t===4||b.t===2||A))o.push({x,z,nx,nz})}return o},SD.SKIP,group);
+ RL.build(blds,b=>{const o=[];for(let i=0;i<b.p.length;i++){const a=b.p[i],c=b.p[(i+1)%b.p.length],l=d2(...a,...c);if(l<2.6)continue;const nx=(c[1]-a[1])/l,nz=-(c[0]-a[0])/l,x=(a[0]+c[0])/2,z=(a[1]+c[1])/2,e=nearEdge(x+nx*3,z+nz*3,16),A=arcades.some(k=>near(k.p,x+nx*3,z+nz*3).d<7);if((A||e&&e.d<e.e.w/2+(e.e.s||0)+4&&(e.x-x)*nx+(e.z-z)*nz>0)&&(b.fr1||(b.t===4||b.t===2)&&night(x,z)>.3||A))o.push({x,z,nx,nz})}return o},SD.SKIP,group);
  {const g=new Geo({gm:1}),l=new Geo,W=[.72,.72,.70];for(const p of SD.PAVE){const e=earcut([p]);for(const f of e.f)drape(g,e.v[f[0]],e.v[f[1]],e.v[f[2]],0,-.03)}const m=new T.Mesh(g.make(),M.pave);m.receiveShadow=true;group.add(m);const ln=(a,b,w)=>{const L=d2(...a,...b),n=Math.ceil(L/4),nx=(b[1]-a[1])/L*w/2,nz=-(b[0]-a[0])/L*w/2;for(let i=0;i<n;i++){const P=(t,s)=>{const x=mix(a[0],b[0],t)+nx*s,z=mix(a[1],b[1],t)+nz*s;return[x,gh(x,z)+.03,z]};l.quad(P(i/n,-1),P((i+1)/n,-1),P((i+1)/n,1),P(i/n,1),W)}};SD.lines.forEach(q=>ln(...q));const o=new T.Mesh(l.make(),M.paint);o.receiveShadow=true;group.add(o)}
  // デッキや新しい建物と重なる、もとの木・柱・当たり判定を片づける
  const hit=o=>SD.platY(o.x,o.z)>-1e8||inBuilding(o.x,o.z);for(const[x,z,r]of[...KO.clear,...ME.clear])for(const L of[tt,tp]){for(const k in L)L[k]=L[k].filter(o=>d2(o.x,o.z,x,z)>r);for(const l of grid.values())for(const s of l)if(s.r&&s.r<.45&&!SD.own.has(s)&&d2(s.x,s.z,x,z)<r)s.y1=s.y0}for(const L of[tt,tp])for(const k in L)L[k]=L[k].filter(o=>o.x<100||o.x>600||o.z<-300||o.z>240||!hit(o));for(let i=poles.length;i--;){const o=poles[i];if(o.x>100&&o.x<600&&o.z>-300&&o.z<240&&hit(o))poles.splice(i,1)}
@@ -213,13 +216,13 @@ function raster(c,ps){const r=c.ras=new Uint8Array(RS*RS).fill(9),k=RS/TS;for(co
 
 const WC={0:[0xe8e2d4,0xd9cdb8,0xcfd2d0,0xb9a78e,0xf0ece2,0x9d8f7f,0xc7b49a,0x8a8f90,0xe3d5bf],1:[0xcdb9a0,0xb08d74,0xe3ddd0,0x9c6f57,0xd8d5cf,0xbfae9b,0x8d7565,0xe9e6df],2:[0xc9cbc9,0xa9adaf,0x8b8f92,0xd9d4c8,0xb7a892,0x6f767b],3:[0x5d6b74,0x4f5b63,0x76858c,0x8d9696],4:[0xd3cdc2,0xb6a894,0xa3a5a4,0x8c7768,0xe0dcd4,0x756a62,0xc2b2a2,0x5f6467],5:[0xb9bdbd,0x9fa6a5,0xc9c4b6,0x7d8a90],6:[0xe2dccb,0xd3c7af,0xcfd0cb],7:[0xd8d0bf],8:[0xc9c2b4]},RC=[0x3d4347,0x4a3f3a,0x54473f,0x2f3b47,0x5e4338,0x46524d,0x353535,0x6a5a4c];
 const facing=(b,i)=>{const a=b.p[i],c=b.p[(i+1)%b.p.length],l=d2(...a,...c);if(l<2.6)return null;const nx=(c[1]-a[1])/l,nz=-(c[0]-a[0])/l,x=(a[0]+c[0])/2,z=(a[1]+c[1])/2;for(const d of[1.2,2.6,4.2]){const s=surf(x+nx*d,z+nz*d);if(s<3)return{l,nx,nz,x,z,d,s}}return{l,nx,nz,x,z,d:0,s:9}};
-function building(b,g,rich,sg){if(SD.SKIP.has(b.i))return;if(RL.ids.has(b.i)){if(rich&&sg){const zn=night(b.cx,b.cz);for(let i=0;i<b.p.length;i++){const f=facing(b,i);if(f&&f.d&&f.l>3.4&&!KO.own(b,f))signs(b,f,zn>.2||b.t===4?1:0,zn,sg,b.g+b.h)}}return}const pal=WC[b.t],c=hex(pal[b.sd*997%pal.length|0]),n=b.p.length,bi=[b.t,b.sd,b.h,0];let eave=b.g+b.h,house=(b.t===0||b.t===7)&&b.h<16,rc=hex(RC[b.sd*733%RC.length|0]);let rect=null;
+function building(b,g,rich,sg){if(SD.SKIP.has(b.i))return;if(RL.ids.has(b.i)){if(rich&&sg){const zn=night(b.cx,b.cz);for(let i=0;i<b.p.length;i++){const f=facing(b,i);if(f&&f.d&&f.l>3.4&&!KO.own(b,f))b.solo||signs(b,f,b.fr1||zn>.2?1:0,zn,sg,b.g+b.h)}}return}const pal=WC[b.t],c=b.wc||hex(pal[b.sd*997%pal.length|0]),n=b.p.length,wt=b.wt??b.t,bi=[wt,b.sd,b.h,b.rc?2:0];let eave=b.g+b.h,house=(b.t===0||b.t===7)&&b.h<16,rc=b.rc||hex(RC[b.sd*733%RC.length|0]);let rect=null;
  if(house){rect=obb(b.p);if(rect.a*.70>b.area)rect=null;else{const rise=Math.min(rect.w*.5*(b.t===7?.95:.52),b.h*.42);eave=b.g+b.h-rise*.9;rect.rise=rise}}
- let u=0;const zn=night(b.cx,b.cz);for(let i=0;i<n;i++){const a=b.p[i],q=b.p[(i+1)%n],l=d2(...a,...q),nx=(q[1]-a[1])/l,nz=-(q[0]-a[0])/l;let shop=0,f=null;if(rich&&(b.t===4||b.t===2||b.t===1&&zn>.2)){f=facing(b,i);if(f&&f.d&&l>3.4&&(b.t===4?1:zn>.25))shop=1}
-  const y0=b.y0,V=(p,y,uu)=>g.v(p[0],y,p[1],nx,0,nz,c,{bi:[b.t,b.sd,b.h,shop],bu:[uu,y-b.g]}),A0=V(a,y0,u),B0=V(q,y0,u+l),C0=V(q,eave,u+l),D0=V(a,eave,u);g.q(A0,D0,C0,B0);u+=l;
-  if(rich&&f&&f.d&&sg&&!KO.own(b,f))signs(b,f,shop,zn,sg,eave)}
+ let u=0;const zn=night(b.cx,b.cz);for(let i=0;i<n;i++){const a=b.p[i],q=b.p[(i+1)%n],l=d2(...a,...q),nx=(q[1]-a[1])/l,nz=-(q[0]-a[0])/l;let shop=0,f=null;if(rich&&(b.fr1||b.t===4||b.t===2||b.t===1&&zn>.2)){f=facing(b,i);if(f&&l>3.4&&(b.fr1&&(f.d||b.solo&&b.area>230&&NW.front(b)?.a===a)||f.d&&!b.solo&&zn>.3&&wt!==10&&wt!==6&&b.k!==KD.K.給油所))shop=b.sv||1}
+  const y0=b.y0,V=(p,y,uu)=>g.v(p[0],y,p[1],nx,0,nz,c,{bi:[wt,b.sd,b.h,shop],bu:[uu,y-b.g]}),A0=V(a,y0,u),B0=V(q,y0,u+l),C0=V(q,eave,u+l),D0=V(a,eave,u);g.q(A0,D0,C0,B0);u+=l;
+  if(rich&&f&&f.d&&sg&&!b.solo&&!KO.own(b,f))signs(b,f,shop,zn,sg,eave)}
  const ex=(uu,v)=>({bi,bu:[uu,v]});
- if(!rect){const e=earcut([b.p]),id=b.p.map(p=>g.v(p[0],eave,p[1],0,1,0,c,ex(p[0],p[1])));for(const f of e.f)g.t(id[f[0]],id[f[2]],id[f[1]]);const t=e.f[0];if(t){const[a,q,r]=t.map(k=>b.p[k]);if((q[0]-a[0])*(r[1]-a[1])-(r[0]-a[0])*(q[1]-a[1])<0){const k=g.i.length-e.f.length*3;for(let i=k;i<g.i.length;i+=3)[g.i[i+1],g.i[i+2]]=[g.i[i+2],g.i[i+1]]}}}
+ if(!rect){const e=earcut([b.p]),id=b.p.map(p=>g.v(p[0],eave,p[1],0,1,0,b.rc||c,ex(p[0],p[1])));for(const f of e.f)g.t(id[f[0]],id[f[2]],id[f[1]]);const t=e.f[0];if(t){const[a,q,r]=t.map(k=>b.p[k]);if((q[0]-a[0])*(r[1]-a[1])-(r[0]-a[0])*(q[1]-a[1])<0){const k=g.i.length-e.f.length*3;for(let i=k;i<g.i.length;i+=3)[g.i[i+1],g.i[i+2]]=[g.i[i+2],g.i[i+1]]}}}
  else{const{cx,cz,ux,uz,l,w,rise}=rect,o=b.t===7?1.3:.5,hl=l/2+o,hw=w/2+o,P=(s,t,y)=>[cx+ux*s-uz*t,y,cz+uz*s+ux*t],Y=eave-o*rise/(w/2)*.8,hip=b.sd>.45||b.t===7?Math.min(hl-.4,hw*(b.t===7?.6:.9)):0,top=eave+rise,a=P(-hl,-hw,Y),q=P(hl,-hw,Y),r=P(hl,hw,Y),s=P(-hl,hw,Y),m=P(-hl+hip,0,top),k=P(hl-hip,0,top),e=(x,y)=>ex(x,y),sl=Math.hypot(hw,rise);
   g.quad(s,r,k,m,rc,[e(0,0),e(2*hl,0),e(2*hl-hip,sl),e(hip,sl)]);g.quad(q,a,m,k,rc,[e(0,0),e(2*hl,0),e(2*hl-hip,sl),e(hip,sl)]);
   if(hip){g.quad(r,q,k,k,rc,[e(0,0),e(2*hw,0),e(hw,sl),e(hw,sl)]);g.quad(a,s,m,m,rc,[e(0,0),e(2*hw,0),e(hw,sl),e(hw,sl)])}else{const G=(p,q_,t_)=>{g.quad(p,q_,t_,t_,c,[0,1,2,3].map(()=>({bi:[5,b.sd,0,0],bu:[0,0]})))};G(P(hl-o,w/2,eave),P(hl-o,-w/2,eave),P(hl-o,0,eave+rise*(w/2)/hw*1.02));G(P(-hl+o,-w/2,eave),P(-hl+o,w/2,eave),P(-hl+o,0,eave+rise*(w/2)/hw*1.02))}
@@ -230,9 +233,10 @@ function obb(p){let best=null,lm=0;for(let i=0;i<p.length;i++)lm=Math.max(lm,d2(
 // 看板: 縦の袖看板、店の上の横看板、屋上広告
 function signs(b,f,shop,zn,g,top){const R=rng(b.i*31+(f.x*7|0)),yaw=Math.atan2(f.nx,f.nz),tx=f.nz,tz=-f.nx,C=[1,1,1],K=hex(0x2a2c2e),blank=[.999,.999];
  const board=(x,y,z,w,h,a,uv,fl,two)=>{const c=Math.cos(a),s=Math.sin(a),P=(o,v,d)=>[x+c*o+s*d,y+v,z-s*o+c*d],[u0,v0,u1,v1]=uv,E=(u,v)=>({su:[u,v],sf:fl});g.quad(P(-w/2,-h/2,.09),P(w/2,-h/2,.09),P(w/2,h/2,.09),P(-w/2,h/2,.09),C,[E(u0,v0),E(u1,v0),E(u1,v1),E(u0,v1)]);if(two)g.quad(P(w/2,-h/2,-.09),P(-w/2,-h/2,-.09),P(-w/2,h/2,-.09),P(w/2,h/2,-.09),C,[E(u0,v0),E(u1,v0),E(u1,v1),E(u0,v1)])};
- if(shop&&b.t===4||shop&&zn>.4){const n=Math.floor(f.l/4.2);for(let i=0;i<n;i++)if(R()<.7+zn*.4){const o=(i+.5-n/2)*f.l/n;board(f.x+tx*o+f.nx*.12,b.g+3.18,f.z+tz*o+f.nz*.12,Math.min(3.7,f.l/n-.3),.92,yaw,HS(R()*32|0),R()*.92)}}
- const m=(b.t===4||zn>.4&&b.h<48&&(b.t===2||b.t===1))&&f.d&&zn>.12?Math.round(zn*4.2*R()+zn*1.6):0;for(let i=0;i<m;i++){const h=mix(2.6,5.2,R()),y=b.g+4.4+R()*Math.max(.1,Math.min(top-b.g-5.4-h,14))+h/2;if(y+h/2>top+1)continue;const o=(R()<.5?-1:1)*(f.l/2-.35)*(i<2?1:R());board(f.x+tx*o+f.nx*.75,y,f.z+tz*o+f.nz*.75,1.05,h,yaw+Math.PI/2,VS(R()*32|0),R(),1)}
- if(zn>.45&&b.h>17&&b.h<48&&f.l>11&&R()<.3){const w=Math.min(f.l*.8,14);board(f.x-f.nx*1,top+w*.14+.6,f.z-f.nz*1,w,w*.25,yaw,HS(R()*32|0),R()*.92,1)}}
+ const pickS=(i,v)=>{const l=b.ten||(b.fr1?[b.k]:null);if(l)for(let j=0;j<l.length;j++){const q=signOf(l[(i+j)%l.length],v,R());if(q>=0)return q}return-1},vs=i=>{const q=pickS(i,1);return q>=0?q:zn>.3?R()*64|0:27};
+ if(shop){const n=Math.floor(f.l/4.2),nt=b.ten?b.ten.length:1;for(let i=0;i<n;i++)if(zn>.3?R()<.7+zn*.4:i<nt+1){const q0=pickS(i,0);if(q0<0&&(zn<.3||b.k&&b.fr1))continue;const o=(i+.5-n/2)*f.l/n;board(f.x+tx*o+f.nx*.12,b.g+3.18,f.z+tz*o+f.nz*.12,Math.min(3.7,f.l/n-.3),.92,yaw,HS(q0>=0?q0:R()*64|0),R()*.92)}}
+ const tn=b.ten,m=b.h>7&&f.d&&(tn&&(b.t===4||b.t===2||zn>.3)?Math.min(tn.length,1+Math.floor(f.l/7)+Math.round(zn*4)):zn>.4&&b.h<48&&!b.wt&&(b.t===4||b.t===2||b.t===1)?Math.round(zn*2.4*R()+zn):0);for(let i=0;i<m;i++){const h=mix(2.6,5.2,R()),y=b.g+4.4+R()*Math.max(.1,Math.min(top-b.g-5.4-h,14))+h/2;if(y+h/2>top+1)continue;const o=(R()<.5?-1:1)*(f.l/2-.35)*(i<2?1:R());board(f.x+tx*o+f.nx*.75,y,f.z+tz*o+f.nz*.75,1.05,h,yaw+Math.PI/2,VS(vs(i)),R(),1)}
+ if(zn>.45&&b.h>17&&b.h<48&&f.l>11&&R()<.3){const w=Math.min(f.l*.8,14);board(f.x-f.nx*1,top+w*.14+.6,f.z-f.nz*1,w,w*.25,yaw,HS((q=>q>=0?q:R()*64|0)(pickS(0,0))),R()*.92,1)}}
 
 function marks(g,e){// 白線・横断歩道・停止線
  const w=[.72,.72,.70],y=[.72,.45,.08],wt=e.w/2,l=lanes(e),strip=(s0,s1,o,hw,c)=>{const n=Math.max(1,Math.ceil((s1-s0)/5));let pv=null;for(let i=0;i<=n;i++){const q=along(e,mix(s0,s1,i/n)),a=[q.x+q.dz*(o+hw),q.z-q.dx*(o+hw)],b=[q.x+q.dz*(o-hw),q.z-q.dx*(o-hw)],D=deckOf(e,mix(s0,s1,i/n)),A3=[a[0],Math.max(gh(...a),D)+.03,a[1]],B3=[b[0],Math.max(gh(...b),D)+.03,b[1]];if(pv)g.quad(pv[1],B3,A3,pv[0],c);pv=[A3,B3]}};
@@ -293,7 +297,7 @@ function*build(c){const t=c.id,ps=polys[t]||[],out=new T.Group;raster(c,ps);yiel
 const wireMat=M.mrt(new T.LineBasicMaterial({color:0x08090a}));
 const te=[];function tileEdges(t){if(!te.length)for(const e of edges){const q=along(e,e.len/2),k=tileOf(q.x,q.z);(te[k]||(te[k]=[])).push(e)}return te[t]||[]}
 const drop=o=>{group.remove(o);o.traverse(m=>{if(m.isInstancedMesh)m.dispose();else if(m.geometry)m.geometry.dispose()})};
-function low(c){const g=new Geo({bi:4,bu:2});for(const b of tb[c.id]||[])if(b.h>14)building(b,g,0);c.lo=new T.Group;if(g.count){const m=new T.Mesh(g.make(),M.wall);c.lo.add(m)}group.add(c.lo)}
+function low(c){const g=new Geo({bi:4,bu:2});for(const b of tb[c.id]||[])if(b.h>4.5||b.area>120)building(b,g,0);c.lo=new T.Group;if(g.count){const m=new T.Mesh(g.make(),M.wall);c.lo.add(m)}group.add(c.lo)}
 let job=null,busy=null;
 // 近いタイルから順に、1フレームにつき ms ミリ秒まで組み立てる
 export function stream(x,z,ms){if(!TG.length)treeGeos();const t0=performance.now();let want=[];for(let j=0;j<NTZ;j++)for(let i=0;i<NTX;i++){const id=j*NTX+i,x0=B.x0+i*TS,z0=B.z0+j*TS,d=Math.hypot(Math.max(x0-x,0,x-x0-TS),Math.max(z0-z,0,z-z0-TS));let c=chunks.get(id);if(!c)chunks.set(id,c={id,x0,z0,near:[],t0:[],t1:[]});c.d=d;

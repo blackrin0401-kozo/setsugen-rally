@@ -4,7 +4,7 @@ import {Geo,mix,rng,hex} from './util.js';
 import * as C from './city.js';
 const E={em:0},d2=(a,b,c,d)=>Math.hypot(a-c,b-d);
 const DOOR=[0x4a2f22,0x2f3336,0x6b4a34,0x39443f,0x7a7d7c,0x5a2e2a].map(v=>hex(v)),ALU=hex(0x8e9294),BRZ=hex(0x4a4440),CON=hex(0x9a978f),BLK=hex(0xaaa79e),WHT=hex(0xd9d6ce),GRN=[0x35502a,0x43602f,0x2c4528,0x54642f].map(v=>hex(v));
-export const isHouse=b=>(b.t===0||b.t===7)&&b.h<13&&b.area>32&&b.area<420;
+export const isHouse=b=>(b.t===0||b.t===7)&&!b.fr1&&b.h<13&&b.area>32&&b.area<420;
 // 葉のかたまり: 葉の絵を貼った板を、だ円の表面に散らす
 function bush(lg,x,y,z,rx,ry,rz,c,R,ya=0,sz=.24){const n=Math.max(7,Math.round((rx*ry+rz*ry+rx*rz)*62)),C=Math.cos(ya),S=Math.sin(ya);for(let i=0;i<n;i++){const v=1-1.85*(i+R())/n,h=Math.sqrt(Math.max(0,1-v*v)),a=i*2.4+R(),p=.86+R()*.2,lx=Math.sign(Math.sin(a))*Math.abs(Math.sin(a))**.6*h**.5*rx*p,lz=Math.sign(Math.cos(a))*Math.abs(Math.cos(a))**.6*h**.5*rz*p,X=x+lx*C+lz*S,Z=z-lx*S+lz*C,Y=y+v*ry*p,b=R()*6.28,t=(R()-.5)*2,u=[Math.cos(b),0,-Math.sin(b)],w=[Math.sin(b)*Math.sin(t),Math.cos(t),Math.cos(b)*Math.sin(t)],k=(.62+.38*(v+1)/2)*(.85+R()*.3),q=c.map(o=>o*k),nx=(X-x)/rx,ny=v+.5,nz=(Z-z)/rz,l=Math.hypot(nx,ny,nz)||1,s=sz*(.8+R()*.5);lg.q(...[[-1,-1],[1,-1],[1,1],[-1,1]].map(([i,j])=>lg.v(X+(u[0]*i+w[0]*j)*s,Y+(u[1]*i+w[1]*j)*s,Z+(u[2]*i+w[2]*j)*s,nx/l,ny/l,nz/l,q,{em:0,lu:[(i+1)/2,(j+1)/2]})))}}
 const bad=(x,z,b)=>{const q=C.inBuilding(x,z);return q&&q!==b};

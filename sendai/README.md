@@ -1,6 +1,6 @@
 # 杜都無頼（もりのみやこ ぶらい）
 
-仙台の中心部（約6.2km×4.6km）を実際の地図から起こした、オリジナルのオープンワールド・アクションゲーム。
+仙台の中心部（約7.8km×4.6km）を実際の地図から起こした、オリジナルのオープンワールド・アクションゲーム。
 人物・店・団体・車はすべて架空。ブラウザだけで動く。
 
 ## 動かす
@@ -16,6 +16,8 @@
 - `js/real.js` と `tools/build_plateau.py` 実物の建物。国土交通省 PLATEAU 3D都市モデル（仙台市 2024年度）の輪郭・高さ・立体・壁の写真を使う。遠くは写真、近くは写真から読んだ色・階の高さ・窓の間隔で描き直す。`build_city.py` のあとに1回動かす
 - `js/meisho.js` 名所（宮城球場、大崎八幡宮、東照宮、瑞鳳殿、薬師堂、榴岡天満宮、愛宕神社、護国神社、仙台城の石垣と脇櫓）。位置と外形は地図どおり、細部は自作モデル。訪れると「名所めぐり」に記録される（`js/missions.js` の `SIGHT`）
 - `js/niwa.js` 住宅地の細部（玄関・ひさし・ベランダ・室外機・塀・生け垣）。家の位置と外形は地図どおり、細部は創作。近くの家だけ作る
+- `js/kind.js` `js/use-data.js` と `tools/build_use.py` 建物1棟ごとの用途（コンビニ・スーパー・学校・病院など約50種）と壁の色。用途は OpenStreetMap と Overture Maps の店・施設の位置から決める。壁の色は OpenStreetMap にあればその色、なければ PLATEAU の写真から用途別に集めた実際の壁の色の見本から選ぶ
+- `js/mise.js` 店と施設の外まわり（看板の帯、柱看板、給油所、学校の時計、大学・病院の館名板）。位置と用途は地図どおり。公共の施設は実名、店の名前は架空
 - `js/place.js` 町名とその位置（自動生成）
 - `js/arcade.js` アーケード街（ハピナ名掛丁・クリスロード・マーブルロードおおまち・ぶらんど～む一番町・サンモール一番町・一番町四丁目）の屋根・床・店先と三瀧山不動院。通りの位置は OpenStreetMap、店は架空
 - `js/atlas.js` 看板や表示を1枚の絵にまとめる道具
@@ -31,9 +33,10 @@
 - 何か変えたら最後に `python3 tools/build_sw.py`（これを忘れると古い版が残る）
 - 人物と表面の絵を作り直すとき `python3 -I tools/build_people.py <ara3d-data の assets> <meshoptimizer>`、`python3 -I tools/build_tex.py <aframe-enviropacks の asset>`
 - 地図を作り直すとき `python3 tools/build_city.py <作業フォルダ>`。先に `python3 -I tools/build_ground.py <PLATEAU の b3dm> <作業フォルダ>/ground.npy` を動かしておくと、建物の足もとの高さ（約8.5万棟）から地面を作る
+- 地図を作り直したら `python3 -I tools/build_use.py <作業フォルダ>` で建物の用途も作り直す
 - 街の外の山・平野・海を作り直すとき `python3 tools/build_far.py <作業フォルダ>`
 
 データと書体のライセンスは `LICENSES.txt`。
 
 ## 街の範囲を変えるとき
-`tools/build_city.py` と `tools/build_plateau.py` の範囲（今は東西6.2km・南北4.6km、`X0,X1,Z0,Z1` と `AREA`。200mで割り切れる大きさにする）を変え、build_city.py には PLATEAU をかける前の `city-data.js`、build_plateau.py の3つ目には広げる前の完成品を渡す。今までの建物は番号も形も変わらず、外側だけが足される。
+`tools/build_city.py` と `tools/build_plateau.py` の範囲（今は東西7.8km・南北4.6km、`X0,X1,Z0,Z1` と `AREA`。200mで割り切れる大きさにする）を変え、build_city.py には PLATEAU をかける前の `city-data.js`、build_plateau.py の3つ目には広げる前の完成品を渡す。今までの建物は番号も形も変わらず、外側だけが足される。
