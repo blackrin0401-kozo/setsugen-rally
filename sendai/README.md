@@ -17,6 +17,7 @@
 - `js/meisho.js` 名所（宮城球場、大崎八幡宮、東照宮、瑞鳳殿、薬師堂、榴岡天満宮、愛宕神社、護国神社、仙台城の石垣と脇櫓）。位置と外形は地図どおり、細部は自作モデル。訪れると「名所めぐり」に記録される（`js/missions.js` の `SIGHT`）
 - `js/niwa.js` 住宅地の細部（玄関・ひさし・ベランダ・室外機・塀・生け垣）。家の位置と外形は地図どおり、細部は創作。近くの家だけ作る
 - `js/kind.js` `js/use-data.js` と `tools/build_use.py` 建物1棟ごとの用途（コンビニ・スーパー・学校・病院など約50種）と壁の色。用途は OpenStreetMap と Overture Maps の店・施設の位置から決める。壁の色は OpenStreetMap にあればその色、なければ PLATEAU の写真から用途別に集めた実際の壁の色の見本から選ぶ。屋根の色は国土地理院の航空写真から1棟ずつ読む（`tools/build_roof.py`）
+- `a/air.webp` `js/air-data.js` と `tools/build_air.py` 国土地理院の航空写真から読んだ地面と緑。敷地ごとの草・土・舗装の明るさ（2mごと）、木の位置・枝の広がり・色づき（約2万4千本）、森の木の色、並木が写っていない通り。写真そのものは入っていない
 - `js/mise.js` 店と施設の外まわり（看板の帯、柱看板、給油所、学校の時計、大学・病院の館名板）。位置と用途は地図どおり。公共の施設は実名、店の名前は架空
 - `js/place.js` 町名とその位置（自動生成）
 - `js/arcade.js` アーケード街（ハピナ名掛丁・クリスロード・マーブルロードおおまち・ぶらんど～む一番町・サンモール一番町・一番町四丁目）の屋根・床・店先と三瀧山不動院。通りの位置は OpenStreetMap、店は架空
@@ -34,6 +35,7 @@
 - 人物と表面の絵を作り直すとき `python3 -I tools/build_people.py <ara3d-data の assets> <meshoptimizer>`、`python3 -I tools/build_tex.py <aframe-enviropacks の asset>`
 - 地図を作り直すとき `python3 tools/build_city.py <作業フォルダ>`。先に `python3 -I tools/build_ground.py <PLATEAU の b3dm> <作業フォルダ>/ground.npy` を動かしておくと、建物の足もとの高さ（約8.5万棟）から地面を作る
 - 地図を作り直したら `python3 -I tools/build_use.py <作業フォルダ>` で建物の用途も作り直す（屋根の色は `python3 -I tools/build_roof.py <写真のフォルダ>` でできる `roof.npy` を2つ目に渡す）
+- 続けて `python3 -I tools/build_air.py <写真のフォルダ> <Overture の land.parquet>` で地面と木も作り直す（街路樹と森の木は `city-data.js` の並び順で対応しているため）
 - 街の外の山・平野・海を作り直すとき `python3 tools/build_far.py <作業フォルダ>`
 
 データと書体のライセンスは `LICENSES.txt`。
