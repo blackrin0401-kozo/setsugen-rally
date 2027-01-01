@@ -231,12 +231,12 @@ function settle(dt,u,slope){
 }
 // drift mode for arcade: while the side brake is held the throttle is automatic and the car holds a drift angle; the wheel only chooses how tightly it turns
 function drifting(dt,I){const on=I.aid&&I.hand&&c.u>-.5;c.df=clamp((c.df||0)+(on?dt*7:-dt*4));
- const s=on?I.steer:0,d0=c.dd||0,to=!on?0:s?Math.sign(s):Math.sign(d0)*Math.min(Math.abs(d0),.6);c.dd=d0+clamp(to-d0,-dt*3.6,dt*3.6);c.ds=(c.ds||0)+clamp(s-(c.ds||0),-dt*6,dt*6);return c.df}
+ const s=on?I.steer:0,d0=c.dd||0,to=!on?0:s?Math.sign(s):Math.sign(d0)*Math.min(Math.abs(d0),.6);c.dd=d0+clamp(to-d0,-dt*3.6,dt*3.6);c.ds=(c.ds||0)+clamp(s-(c.ds||0),-dt*8,dt*8);return c.df}
 // the automatic foot: the longer and harder the wheel is turned the more it lifts, and it lifts early when the bend ahead is too tight for the speed
 function throttle(dt,sp,mu){c.dt=mix(c.dt||0,Math.abs(c.ds),1-Math.exp(-dt*3));let q=0;for(let s=0;s<6+sp*.8;s+=3)q=Math.max(q,Math.abs(w.kap[w.at(c.idx+s)]));
- const vt=Math.sqrt(mu*.78/Math.max(q,.001));c.dov=clamp((sp-vt)/7);const t=Math.max((1-.72*c.dt)*clamp(.75+(vt-sp)/8),.75*(1-ss(7,12,sp)));return c.thr=mix(c.thr??1,t,1-Math.exp(-dt*9))}
+ const vt=Math.sqrt(mu*1.05/Math.max(q,.001));c.dov=clamp((sp-vt)/7);const t=Math.max((1-.72*c.dt)*clamp(.75+(vt-sp)/8),.75*(1-ss(7,12,sp)));return c.thr=mix(c.thr??1,t,1-Math.exp(-dt*9))}
 function drift(dt,I,k,u,v,sp,mu,dr,loss,ax,ay){const b=Math.atan2(v,u),cb=Math.cos(b),sb=Math.sin(b),
- an=mu*(.74*c.ds+.12*c.dd),thr=throttle(dt,sp,mu),al=dr*.72*thr-loss-mu*(.16*Math.abs(sb)+.24*c.dov), // across and along the path
+ an=mu*(1.10*c.ds+.12*c.dd),thr=throttle(dt,sp,mu),al=dr*.72*thr-loss-mu*(.16*Math.abs(sb)+.24*c.dov), // across and along the path
  want=-c.dd*mix(.70,.46,ss(12,45,sp));c.dw=clamp(an/Math.max(sp,5)+(b-want)*5.5,-3.4,3.4);c.steer=mix(c.steer,clamp(b*.6,-.4,.4),1-Math.exp(-dt*10*k));
  return[mix(ax,al*cb-an*sb,k),mix(ay,al*sb+an*cb,k)]}
 // player assist for arcade mode: look ahead along the present path, and if it leaves the road steer in, lift and nudge the car along the road
