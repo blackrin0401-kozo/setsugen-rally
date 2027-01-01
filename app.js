@@ -6,7 +6,7 @@ if(SW){const had=!!SW.controller;let R=null,at=0;const look=()=>{if(R&&!document
  // look for a new version whenever the app comes back to the front, not only at a fresh start
  document.addEventListener('visibilitychange',look);setInterval(look,3e5);
  SW.addEventListener('controllerchange',()=>{if(!had||document.getElementById('upd'))return;const b=document.createElement('button');b.id='upd';b.textContent='新しい版があります。押すと切り替わります';b.onclick=()=>location.reload();document.getElementById('title').append(b)})}
-{const v=document.createElement('p');v.id='ver';v.textContent='アプリの版 2027/01/01 20:37';document.getElementById('set').append(v)}
+{const v=document.createElement('p');v.id='ver';v.textContent='アプリの版 2027/01/02 02:50';document.getElementById('set').append(v)}
 navigator.storage?.persist?.().catch(()=>{});
 addEventListener('gesturestart',e=>e.preventDefault());
 const app=navigator.standalone===true||matchMedia('(display-mode: standalone),(display-mode: fullscreen)').matches,ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1;

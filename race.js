@@ -18,9 +18,9 @@ export function plan(r,cars,w,dt){const c=r.c,i=c.idx,u=Math.max(c.u,0),lim=w.hw
  if(!ahead.length)r.side=0;
  want=lo<=hi?clamp(want,lo,hi):(lo+hi)/2;r.off+=clamp(want-base-r.off,-dt*3,dt*3);return{off:r.off,vmax}}
 // two circles per car; positions are separated and the closing speed is shared out
-export function collide(cars,soft){for(let a=0;a<cars.length;a++)for(let b=a+1;b<cars.length;b++){const p=cars[a].c,q=cars[b].c;if(Math.abs(p.x-q.x)>5||Math.abs(p.z-q.z)>5||Math.abs(p.y-q.y)>1.5)continue;
+export function collide(cars,soft,mass=k=>k.ph.m||1){for(let a=0;a<cars.length;a++)for(let b=a+1;b<cars.length;b++){const p=cars[a].c,q=cars[b].c;if(Math.abs(p.x-q.x)>5||Math.abs(p.z-q.z)>5||Math.abs(p.y-q.y)>1.5)continue;
  let D=0,nx=0,nz=0,at=0,bt=0;for(const s of[-1.22,0,1.22])for(const t of[-1.22,0,1.22]){const dx=q.x+Math.sin(q.yaw)*t-p.x-Math.sin(p.yaw)*s,dz=q.z+Math.cos(q.yaw)*t-p.z-Math.cos(p.yaw)*s,l=Math.hypot(dx,dz)||.01,e=1.84-l;if(e>D){D=e;nx=dx/l;nz=dz/l;at=s;bt=t}}if(!D)continue;
  p.x-=nx*D/2;p.z-=nz*D/2;q.x+=nx*D/2;q.z+=nz*D/2;const v=(p.vx-q.vx)*nx+(p.vz-q.vz)*nz;if(v<=0)continue;
- const pm=cars[a].K.ph.m||1,qm=cars[b].K.ph.m||1,P=2*qm/(pm+qm),Q=2*pm/(pm+qm); // the heavier car is pushed less
+ const pm=mass(cars[a].K),qm=mass(cars[b].K),P=2*qm/(pm+qm),Q=2*pm/(pm+qm); // the heavier car is pushed less
  const hit=(o,k,s,m)=>{o.vx+=nx*v*k;o.vz+=nz*v*k;o.w-=(Math.sin(o.yaw)*nz-Math.cos(o.yaw)*nx)*s*v*k*.22*m;if(v>1.2)o.hit=Math.max(o.hit,clamp(v/12))};
  hit(p,P*(cars[a].me?-.52:-.62),at,cars[a].me?soft:.6);hit(q,Q*(cars[b].me?.52:.62),bt,cars[b].me?soft:.6)}}

@@ -2,7 +2,7 @@
 // It only produces the same inputs a player has (steer, gas, brake), so the laps obey the same physics.
 import {clamp,mix,lockK} from './world.js';
 const lines={};
-function racingLine(w,lim){const key=lim.toFixed(2)+w.L;if(lines[key])return lines[key];
+export function racingLine(w,lim){const key=lim.toFixed(2)+w.L;if(lines[key])return lines[key];
  const n=w.L;let o=null,M=0;
  for(const step of[32,16,8,4]){const m=Math.round(n/step),I=Array.from({length:m},(_,i)=>Math.floor(i*n/m)),q=new Float64Array(m),X=new Float64Array(m),Z=new Float64Array(m);
   if(o)for(let i=0;i<m;i++){const f=i*M/m,a=f|0;q[i]=mix(o[a%M],o[(a+1)%M],f-a)}
