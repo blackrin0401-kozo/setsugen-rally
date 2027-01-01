@@ -203,15 +203,16 @@ function step(dt,I){if(K.ph.zero)return stepZero(dt,I);
  const sy=Math.sin(c.yaw),cy=Math.cos(c.yaw),m=w.sample(c.x,c.z);c.d=m[1];c.lake=m[3];
  let u=c.vx*sy+c.vz*cy,v=-c.vx*cy+c.vz*sy; // v: sideways, + = right
  const sp=Math.hypot(u,v),deep=ss(HW+.6,HW+3.2,c.d)*(1-c.lake),ice=c.lake;c.surf=deep;
- const air=c.air>.04?0:1,mu=mix(mix(cp.mu,.95,ice),cp.off,deep)*9.81*air*K.ph.mu*(cp.mu<1.5?K.ph.sn||1:1)+(K.ph.down||0)*u*u*air*(1-deep*.7);
- const max=mix(.56,cp.sm*(K.ph.sl||1),clamp(u/cp.sv)),tg=I.steer*max,beta=u>4?Math.atan2(v,u):0;
+ const air=c.air>.04?0:1,mu=mix(mix(cp.mu,.95,ice),cp.off,deep)*9.81*air*K.ph.mu*(as?mix(1.28,1.12,df):1)*(cp.mu<1.5?K.ph.sn||1:1)+((K.ph.down||0)+as*(1-df)*.0024)*u*u*air*(1-deep*.7); // the player's tyres hold more than the computer's, and more still at speed; less of it while drifting
+ // without the drift button the wheel never asks for more than the front tyres can hold, so a full slide of the thumb is the tightest turn and not a skid
+ const max=mix(.56,cp.sm*(K.ph.sl||1),clamp(u/cp.sv)),cap=as&&c.df<.05&&I.steer*c.w>=0?Math.min(max,2.55*mu*.88/Math.max(u,5)**2+.05):max,tg=I.steer*cap,beta=u>4?Math.atan2(v,u):0;
  c.steer+=clamp(tg-c.steer,-dt*3.4,dt*3.4);const de=clamp(c.steer+(u>6?beta*.70:0),-.62,.62);
  const den=Math.max(Math.abs(u),4),sg=u<-.5?-1:1,af=Math.atan2(v+c.w*1.25,den)-de*sg,ar=Math.atan2(v-c.w*1.3,den);
  let dr=I.gas>0?I.gas*Math.min(K.ph.a*cp.a*(cp.mu<1.5?K.ph.sn||1:1)*(1+((c.bk||1)-1)*.4),K.ph.p*cp.p*(c.bk||1)/Math.max(u,4))*air:0,br=0;if(I.brake>0){if(u>.8)br=I.brake*8.6*air*Math.min(K.ph.bk||1.25+(K.ph.down||0)*u*u/9,mu/8/(cp.mu>1.5?1.35:1))*(cp.mu>1.5?1.2:1);else dr=u>-9?-I.brake*4.5*air:0}
   // catch: past a comfortable drift angle the rear regains grip and the nose is turned back to where the car is going
  let ct=0;if(as&&sp>5&&u>0){const b=Math.atan2(v,u),room=I.hand?.75:I.steer*b<0?.42:.16;ct=ss(0,.30,Math.abs(b)-room)*air*(1-df);c.w+=(clamp(b*2.6,-2.4,2.4)-c.w)*(1-Math.exp(-dt*5.5*ct))}
- const use=clamp(Math.abs(dr)/(K.ph.a*cp.a),0,1)*(1-.8*ct),gr=Math.sqrt(1-use*use*K.ph.k)*(I.hand?mix(.35,1,df):1)*(1-.16*Math.abs(I.steer)*clamp((sp-8)/10));
- const F=(a,g)=>-mu*.5*g*Math.sin(1.45*Math.atan(7.5*a)),ff=F(af,K.ph.f||1.02),fr=F(ar,gr*K.ph.r);
+ const hold=as*(1-df),use=clamp(Math.abs(dr)/(K.ph.a*cp.a),0,1)*(1-.8*ct)*(1-.5*hold),gr=Math.sqrt(1-use*use*K.ph.k)*(I.hand?mix(.35,1,df):1)*(1-.16*(1-hold)*Math.abs(I.steer)*clamp((sp-8)/10))*(1+.14*hold); // hold: the rear always grips a little better than the front, so the car does not swing round
+ const stf=7.5+6.5*hold,F=(a,g)=>-mu*.5*g*Math.sin(1.45*Math.atan(stf*a)),ff=F(af,K.ph.f||1.02),fr=F(ar,gr*K.ph.r);
  // signed and smoothed, so quick corrections on a straight stay quiet
  {const q=1-Math.exp(-dt*5),z=sp>7?air:0;c.ef=mix(c.ef||0,af*z,q);c.er=mix(c.er||0,ar*z,q);c.eb=mix(c.eb||0,I.brake&&u>9?I.brake*z:0,q);c.edge=Math.max(Math.abs(c.ef),Math.abs(c.er))/.25+c.eb*.25} // 1 = tyres at their best slip angle
  const drag=cp.dg*(K.ph.dg||1)*(1-.4*(c.dft||0))*u*Math.abs(u)+u*.028+deep*(cp.dd+(w.gravel?w.gravel(c.x,c.z)*.9:0))*(u*.20+Math.sign(u)*Math.min(Math.abs(u),2)*.9)+(I.hand?Math.sign(u)*Math.min(Math.abs(u),1)*3.0*air*(1-df):0);
@@ -219,7 +220,8 @@ function step(dt,I){if(K.ph.zero)return stepZero(dt,I);
  let ax=dr*(1-ice*.25)-br*Math.sign(u)-drag-ff*Math.sin(de)*.6-air*slope*6,ay=ff*Math.cos(de)+fr;
  if(df&&air&&sp>3)[ax,ay]=drift(dt,I,df,u,v,sp,mu,dr,br+drag+slope*6,ax,ay);
  u+=ax*dt;v+=ay*dt;if(Math.abs(u)<.06&&!I.gas&&!I.brake)u*=.8;
- c.w+=(1.25*ff*Math.cos(de)-1.3*fr)/(K.ph.j||1.75)*dt;c.w*=Math.exp(-dt*(air?.9:.15));if(df&&air&&sp>3)c.w=mix(c.w,c.dw,1-Math.exp(-dt*16*df));if(sp<3)c.w=mix(c.w,u*Math.tan(de)/2.55,1-Math.exp(-dt*12)),v*=Math.exp(-dt*6);
+ c.w+=(1.25*ff*Math.cos(de)-1.3*fr)/(K.ph.j||1.75)*dt;c.w*=Math.exp(-dt*(air?.9:.15));if(hold&&air&&u>6){const b=Math.atan2(v,u),q=ss(.03,.09,Math.abs(b))*hold;c.w=mix(c.w,ay/sp+(b-clamp(b,-.06,.06))*5,1-Math.exp(-dt*14*q))} // stability control: the nose turns no faster than the path, unless the drift button is held
+  if(df&&air&&sp>3)c.w=mix(c.w,c.dw,1-Math.exp(-dt*16*df));if(sp<3)c.w=mix(c.w,u*Math.tan(de)/2.55,1-Math.exp(-dt*12)),v*=Math.exp(-dt*6);
  c.vx=u*sy-v*cy;c.vz=u*cy+v*sy;c.yaw-=c.w*dt; // velocity keeps its world direction while the body rotates
  c.x+=c.vx*dt;c.z+=c.vz*dt;c.u=u;c.slip=Math.atan2(v,Math.max(Math.abs(u),2))*air;c.ax=ax;c.ay=ay;
  bounds(dt,as);settle(dt,u,slope)}
@@ -262,7 +264,7 @@ function locate(){
 // advised speed for every metre of the course: v = what the bend allows, a = what still leaves room to brake for it, k = the bend it is for
 const ADV=[.8,.8,6];
 function safeSpeed(){const key=CO.th+'/'+isDry()+'/'+K.id;if(CO.safe&&CO.safe.key===key)return CO.safe;const n=w.L,v=new Float32Array(n),a=new Float32Array(n),k=new Int32Array(n);let s=0;for(let j=-8;j<=8;j++)s+=w.kap[w.at(j)];
- for(let i=0;i<n;i++){const q=Math.abs(s/17),g0=mix(CO.ph.am*ADV[CO.th],4,w.lakeM(w.rx[i],w.rz[i]))*K.ph.mu*(CO.th?1:K.ph.sn||1),g=K.ph.zero?K.ph.zero*.8:g0,dn=(K.ph.down||0)*.8;let cr=0;if(w.rail)for(let j=-12;j<=4;j+=4)cr=Math.max(cr,(2*w.rh[w.at(i+j)]-w.rh[w.at(i+j-9)]-w.rh[w.at(i+j+9)])/81);
+ for(let i=0;i<n;i++){const q=Math.abs(s/17),g0=mix(CO.ph.am*ADV[CO.th],4,w.lakeM(w.rx[i],w.rz[i]))*K.ph.mu*1.2*(CO.th?1:K.ph.sn||1),g=K.ph.zero?K.ph.zero*.8:g0,dn=(K.ph.down||0)*.8;let cr=0;if(w.rail)for(let j=-12;j<=4;j+=4)cr=Math.max(cr,(2*w.rh[w.at(i+j)]-w.rh[w.at(i+j-9)]-w.rh[w.at(i+j+9)])/81);
   a[i]=v[i]=Math.min(K.ph.vm||75,Math.sqrt(g/Math.max(q+(q>.003?g*cr/11.3:0)-dn,1e-4)));k[i]=i;s+=w.kap[w.at(i+9)]-w.kap[w.at(i-8)]}
  for(let r=0;r<2;r++)for(let i=n-1;i>=0;i--){const j=(i+1)%n,b=Math.sqrt(a[j]*a[j]+2*Math.max(2,ADV[2]*(1-.35*w.lakeM(w.rx[i],w.rz[i]))+(w.rh[j]-w.rh[i])*6));if(b<a[i]){a[i]=b;k[i]=k[j]}}
  return CO.safe={key,v,a,k}}
