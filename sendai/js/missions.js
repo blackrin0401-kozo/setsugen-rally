@@ -31,7 +31,7 @@ async function talk(npc,lines,o={}){const P=S.P;S.cut=1;document.body.classList.
 async function phone(lines){for(const[w,t]of lines){H.sub('☎ '+w,t);let T_=0;await until(dt=>(T_+=dt)>1+t.length*.1)}H.sub('','')}
 const own=[];const keep=e=>{e.keep=1;own.push(e);return e};
 const npc=(lk,p,o={})=>keep(Sim.mkPed('story',p.x,p.z,{lk,st:'story',yaw:p.yaw||0,god:1,...o}));
-const goon=(x,z,o={})=>{for(let i=0;i<12&&C.inBuilding(x,z);i++){x+=rnd(-4,4);z+=rnd(-4,4)}return keep(Sim.mkPed('gang',x,z,{weapon:chance(.3)?'bat':'fist',blip:1,turf:1,grp:'m',st:'idle',...o}))};
+const goon=(x,z,o={})=>{{const out=(a,b)=>![[0,0],[.7,0],[-.7,0],[0,.7],[0,-.7]].some(([u,v])=>C.inBuilding(a+u,b+v)),a0=rnd(6.283);let X=x,Z=z;for(let i=0;i<160&&!out(X,Z);i++){const r=1+i*.25,a=a0+i*2.4;X=x+Math.sin(a)*r;Z=z+Math.cos(a)*r}x=X;z=Z}return keep(Sim.mkPed('gang',x,z,{weapon:chance(.3)?'bat':'fist',blip:1,turf:1,grp:'m',st:'idle',...o}))};
 const car=(t,p,o={})=>keep(Sim.mkCar(t,p.rx??p.x,p.rz??p.z,p.ryaw??p.yaw??0,{free:1,...o}));
 const mk=[];const mark=(x,z,r=2.4,c=0xffc53d)=>{const m=FX.marker(x,C.floorY(x,z),z,r,c);mk.push(m);return m};
 const unmark=m=>{m.remove();const i=mk.indexOf(m);if(i>=0)mk.splice(i,1)};
