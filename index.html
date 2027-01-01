@@ -30,6 +30,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2
 .bar::after{content:"";display:block;height:100%;transform-origin:0 0;transform:scaleX(var(--r,0));background:#fff}
 #rpm::after{background:linear-gradient(90deg,#fff 70%,var(--red) 90%)}
 .bo{display:none;height:13px;margin-top:6px}.bo::after{background:linear-gradient(90deg,#1d8fe0,var(--ice))}.race .bo{display:block}.bo.full{box-shadow:0 0 0 2px var(--ice)}.bo.go::after{background:#fff}
+.hy{height:16px;margin-top:6px;position:relative}.hy[hidden]{display:none}.hy::after{background:#1f8f50}.hy.chg::after{background:#2fc46e}.hy.go::after{background:#f08a1c}.hy::before{content:"モーター";position:absolute;left:7px;top:0;font:700 10px/16px sans-serif;font-style:normal;color:#fff;text-shadow:0 1px 2px #06140c;z-index:1}
 #fx{left:16px;top:112px;width:264px;background:var(--panel);border-radius:8px;padding:8px}
 #fx h2{font-size:14px;font-weight:700;display:flex;justify-content:space-between;padding:2px 6px 6px}
 #fx ol{list-style:none;padding:0}
@@ -131,7 +132,7 @@ input{min-height:48px;padding:4px 14px;background:#fff;color:var(--deep);border:
  <canvas id="map" width="248" height="248" aria-label="コース図"></canvas>
  <button id="bMenu" aria-label="メニュー"></button>
  <div id="note" style="opacity:0"><svg viewBox="0 0 46 46" fill="none" stroke="#fff" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"><path id="noteP"/></svg><div><b id="noteT"></b><small id="noteD"></small></div><div id="noteV" hidden><b></b><small>km/hまで</small></div></div>
- <div id="speed" class="num"><em id="gear">1</em><b id="spd">0</b><span>km/h</span><i id="rpm" class="bar"></i><i id="bst" class="bar bo"></i></div>
+ <div id="speed" class="num"><em id="gear">1</em><b id="spd">0</b><span>km/h</span><i id="rpm" class="bar"></i><i id="bst" class="bar bo"></i><i id="hyb" class="bar hy" hidden></i></div>
  <button id="fxOpen">効果 0/12</button>
  <div id="fx"><h2><span>描画の効果</span><span class="num" id="fxN">0/12</span></h2><ol id="fxL"></ol><div class="row"><button id="bBack">戻す</button><button id="bNext" class="go1">次を足す</button><button id="bAll">全部</button></div></div>
  <div id="toast" role="status"><b id="toB"></b><span id="toS"></span></div><div id="flash"></div>
