@@ -20,8 +20,8 @@ export function makeNet(on){let lobby,R=null,me='',host=false,code='',clk={},rx=
   // the maker of the room leads; if they go, the first name in order takes over
   lead(){const o=others();if(host||!R)return;if(!o.some(p=>p.presence.h===1)&&label()&&o.every(p=>label()<p.peer)){host=true;put({h:1})}},
   order(){return[label(),...others().map(p=>p.peer)]},
-  go(){for(const p of others()){const g=p.presence.go;if(p.presence.h===1&&g&&typeof g==='object'&&Array.isArray(g.o)&&clk[p.peer]&&g.o.includes(label()))return{n:int(g.n,1,1e6,1),at:num(g.t,0,1e12)-clk[p.peer].off,o:g.o.slice(0,4).map(String),co:int(g.co,0,2,2),dr:g.dr?1:0,tm:int(g.tm,0,2,0),cu:g.cu?1:0}}return null},
-  room(){const h=others().find(p=>p.presence.h===1)?.presence;return h?{co:int(h.co,0,2,2),dr:h.dr?1:0,tm:int(h.tm,0,2,0)}:null},
+  go(){for(const p of others()){const g=p.presence.go;if(p.presence.h===1&&g&&typeof g==='object'&&Array.isArray(g.o)&&clk[p.peer]&&g.o.includes(label()))return{n:int(g.n,1,1e6,1),at:num(g.t,0,1e12)-clk[p.peer].off,o:g.o.slice(0,4).map(String),co:int(g.co,0,4,2),dr:g.dr?1:0,tm:int(g.tm,0,2,0),cu:g.cu?1:0}}return null},
+  room(){const h=others().find(p=>p.presence.h===1)?.presence;return h?{co:int(h.co,0,4,2),dr:h.dr?1:0,tm:int(h.tm,0,2,0)}:null},
   beat(){const t=now();if(R&&t-lastLobby>450){lastLobby=t;put({q:stamp()})}},
   // own car, about 14 times a second
   send(c,far,flags,rpm){const t=now();if(!R||t-(last.s||0)<70)return;last.s=t;const f=(v,k)=>Math.round(v*k)/k;put({q:stamp(),s:[f(t,10),f(c.x,100),f(c.z,100),f(c.yaw%6.283185,1e3),f(c.vx,100),f(c.vz,100),f(c.w,1e3),f(c.steer,100),f(far,10),flags,f(rpm,100),c.idx]})},
