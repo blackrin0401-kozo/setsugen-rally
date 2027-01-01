@@ -102,6 +102,9 @@ const ice=(R,l)=>l>.01?{...R,mu:R.mu*mix(1,.5,l)}:R;
 export function advice(w,K,R,kap,f,lake){const n=w.L,s=prep(K),v=new Float32Array(n),a=new Float32Array(n),k=new Int32Array(n),m=tyre(s,R),iced=Array.from({length:5},(_,j)=>ice(R,j/4));for(let i=0;i<n;i++){v[i]=a[i]=bendV(K,iced[Math.round(clamp(lake(i))*4)],Math.abs(kap[i]),crest(w,i),f);k[i]=i}
  for(let r=0;r<(w.goal?1:2);r++)for(let i=n-1;i>=0;i--){const j=(i+1)%n,u=a[j],q=Math.abs(kap[j]),gr=hold(K,R,u)*(1-.5*lake(i)),lat=clamp(u*u*q/Math.max(gr,1)),B=Math.sqrt(1-lat*lat*.9)*gr*.90*f+s.kd*u*u/s.m+(w.rh[j]-w.rh[i])*G,b=Math.sqrt(u*u+2*Math.max(B,1)*1);if(b<a[i]){a[i]=b;k[i]=k[j]}}
  return{v,a,k}}
+// how far to turn the wheel (-1..1) so that the car follows a bend of curvature q: the angle of the bend, what the tyres need on top, and a correction by how fast the car really turns
+export function wheelFor(K,R,c,q,add=0){const s=prep(K),u=Math.max(c.u,0),mu=tyre(s,R),t=clamp(Math.abs(u*u*q)/hold(K,R,u)),al=R.ap*(.68*t+.30*t**5);
+ return clamp((s.L*q+Math.sign(q)*al*(s.wf>.5?.34:.22)+(q*u-c.w)*(R.ap>.15?.30:.24)*clamp(u/10)+add)/lockOf(s,Math.max(u,.1),mu,R.ap),-1,1)}
 // model driver: racing line, speeds from the car's own limits, a look ahead point, and the same inputs a player has. m: share of the limit used
 export function realPro(w,K,R,m,lim=4){const s=prep(K),{x,z,kp}=racingLine(w,lim),n=w.L,lake=i=>w.lakeM(x[i],z[i]),A=advice(w,K,R,kp,m,lake).a,mu=tyre(s,R);
  const lat=i=>-(x[i]-w.rx[i])*w.tz[i]+(z[i]-w.rz[i])*w.tx[i];
