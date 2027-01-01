@@ -4,6 +4,7 @@ import * as C from './city.js';
 import * as X from './gfx.js';
 import * as TH from './tohoku.js';
 import * as IE from './ie.js';
+import * as OM from './omise.js';
 import * as MY from './moyo.js';
 import * as RL from './real.js';
 import * as M from './mats.js';
@@ -66,8 +67,9 @@ $('mini').addEventListener('pointerdown',e=>{e.preventDefault();if(mode==='play'
 $('title').addEventListener('pointerdown',()=>{initAudio();if(mode==='title')setScene('title')});
 document.addEventListener('visibilitychange',()=>{suspend(document.hidden);if(document.hidden&&mode==='play'&&!S.pause)menu(1);last=performance.now()});
 // 使えるときだけ出るボタンの文字
-function ctx(){const P=S.P,b=$('bEnter'),n=P.car?1:Pl.nearCar();b.classList.toggle('dimm',!n);b.textContent=P.car?'降りる':'乗る';$('bTaxi').hidden=!(P.car&&P.car.type==='taxi'&&!Ms.active()&&!S.stars);if(!P.car&&n&&!ctx.h&&!I.touch&&S.play<400){ctx.h=1}const pr=$('prompt');let t='';if(!I.touch&&!S.cut){if(!P.car&&n&&P.spd<6)t='<kbd>F</kbd> '+esc(n.s.name)+'に乗る';else if(P.car?.type==='taxi'&&!Ms.active()&&!S.stars)t='<kbd>E</kbd> タクシー営業を始める';else if(!Ms.active()&&C.inRoom(P.x,P.z,P.y))t='<kbd>E</kbd> 模様替え'}if(pr.innerHTML!==t)pr.innerHTML=t}
-on('use',()=>{if(C.inRoom(S.P.x,S.P.z,S.P.y))deco();else if(S.P.car?.type==='taxi')Ms.taxi()});$('bTaxi').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();Ms.taxi()});
+let shop_=null;
+function ctx(){const P=S.P,b=$('bEnter'),n=P.car?1:Pl.nearCar();b.classList.toggle('dimm',!n);b.textContent=P.car?'降りる':'乗る';shop_=!P.car&&!S.cut&&!P.dead&&!C.inRoom(P.x,P.z,P.y)&&P.y<C.gh(P.x,P.z)+1.2?OM.near(P.x,P.z):null;const tx_=P.car&&P.car.type==='taxi'&&!Ms.active()&&!S.stars;$('bTaxi').hidden=!tx_&&!shop_;{const t=shop_&&!tx_?'店へ':'営業';if($('bTaxi').textContent!==t)$('bTaxi').textContent=t}if(!P.car&&n&&!ctx.h&&!I.touch&&S.play<400){ctx.h=1}const pr=$('prompt');let t='';if(!I.touch&&!S.cut){if(!P.car&&n&&P.spd<6)t='<kbd>F</kbd> '+esc(n.s.name)+'に乗る';else if(P.car?.type==='taxi'&&!Ms.active()&&!S.stars)t='<kbd>E</kbd> タクシー営業を始める';else if(!Ms.active()&&C.inRoom(P.x,P.z,P.y))t='<kbd>E</kbd> 模様替え';if(shop_)t+=(t?'　':'')+'<kbd>E</kbd> '+(shop_.lob?'ビルの案内板を見る':esc(shop_.nm||Ms.sayk(shop_))+'に入る')}if(pr.innerHTML!==t)pr.innerHTML=t}
+on('use',()=>{if(C.inRoom(S.P.x,S.P.z,S.P.y))deco();else if(S.P.car?.type==='taxi')Ms.taxi();else if(shop_)Ms.mise(shop_)});$('bTaxi').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();S.P.car?Ms.taxi():shop_&&Ms.mise(shop_)});
 on('land',(c,t)=>{if(c===S.P.car&&t>.9){const n=Math.round(t*600/10)*10;H.toast('大ジャンプ',`${t.toFixed(1)}秒　＋${n}円`);H.money(n)}});
 let last=0,acc=0,slowT=0,fps=60,wx=200,rad=0;
 function step(dt){S.time+=dt;S.dt=dt;S.play=(S.play||0)+dt;Pl.control(dt);Sim.tick(dt);Ms.updMission(dt);picks(dt);wx-=dt;if(wx<0){wx=rnd(150,320);if(!Ms.active())X.env.want=pick(['晴れ','晴れ','晴れ','くもり','くもり','雨','雪'])}}
@@ -79,6 +81,6 @@ function frame(dt){let foc;if(mode==='pick'||mode==='deco'){foc=(mode==='deco'?M
  FX.updFx(S.pause&&mode==='play'?0:dt,innerHeight);const cx=X.cam.position;drawCars(S.cars,X.nightness(),cx.x,cx.z);if(mode==='play'){const l=S.peds.concat(S.P.hidden?[]:[S.P],TH.crowd(cx,X.env.t,S.time,LOOK));drawPeople(l,cx.x,cx.z,X.env.rain,X.cam.quaternion)}else if(mode!=='title')drawPeople([],cx.x,cx.z,0,X.cam.quaternion);IE.tick(cx);updAudio(dt,X.env);X.env.roof=C.sdTick(X.env.t,X.cam.position)||IE.inside({x:cx.x,z:cx.z,y:cx.y-1});X.lamps(S.cars,S.P?.car,cx.x,cx.z,dt);X.render();
  // 重いときは、画素数を自動で下げる
  fps=mix(fps,1/Math.max(.001,dt),.04);if(mode==='play'&&!S.pause&&!self.__shot){if(fps<27){slowT+=dt;if(slowT>4&&opt.q==null&&X.qi>0&&X.G.px<1.3e6){applyQ(X.qi-1);slowT=-3;fps=40;H.toast('画質を自動で調整しました','設定からいつでも変えられます',3)}else if(slowT>4&&X.G.px>2.8e5){X.G.px*=.78;X.size();slowT=0;fps=40}}else slowT=Math.max(0,slowT-dt)}}
-self.DBG={IE,MY,S,C,X,Sim,Pl,Ms,H,I,frame,FX,step,begin};
+self.DBG={OM,IE,MY,S,C,X,Sim,Pl,Ms,H,I,frame,FX,step,begin};
 if('serviceWorker'in navigator&&self.top===self&&location.protocol==='https:'&&document.querySelector('link[rel=manifest]'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
 boot();

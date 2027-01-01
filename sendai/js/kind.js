@@ -29,5 +29,6 @@ function base(b){const i=b.i;if(!D||i>=N){b.k=0;return}const o=i*9,k=b.k=D[o];b.
  b.sv=GOOD.has(k)?1.1:EAT.has(k)?1.2:b.k&&b.fr1&&(b.solo||!b.ten||b.ten.length<3)?1.3:1;if(b.solo&&b.sv>1)b.sv+=1;
  // 三角屋根は、店や公共の建物では小さいものだけ
  if(b.t===0&&(b.wt||b.area>260&&k!==K.住宅&&k!==K.寺社))b.t=4;if(b.wt&&b.t===7&&k!==K.寺社)b.t=6}
+export const say=k=>SAY[KN[k]]||KN[k];
 export function title(b){const u=b&&CAMPUS[b.i];if(u)return[u[1],'東北大学 '+u[0]+'キャンパス'];if(!b||!b.k&&!bnames[b.i])return null;const n=KN[b.k],s=SAY[n]||n,q=bnames[b.i];if(b.k===K.住宅)return null;if(!q)return[s,''];const c=q[0]>=0?words[q[0]]:'',m=q[1]>=0?words[q[1]]:'';return m?[m,c||s]:[c,s]}
 export const bname=b=>{const q=bnames[b.i];return q?[q[0]>=0?words[q[0]]:'',q[1]>=0?words[q[1]]:'']:['','']};

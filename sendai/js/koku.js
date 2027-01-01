@@ -1,5 +1,7 @@
 // 国分町: 国分町通・稲荷小路・虎屋横丁とその周り。建物の形・道・一方通行・凱旋門ビルと交番の位置は OpenStreetMap どおり。
 // 店の名前はすべて架空。看板の並びや外壁は現地のふんいきに寄せた創作
+import * as OM from './omise.js';
+import {KN} from './kind.js';
 import {T,Geo,clamp,mix,hex,rng} from './util.js';
 import * as M from './mats.js';
 import * as K from './sendai.js';
@@ -17,18 +19,22 @@ export const glow=[],clear=[[-842,-413,8]];
 // ---------- 店の名前 (架空) ----------
 const SN=['スナック 茜','スナック 紬','BAR 銀河','Club 雫','ラウンジ 藍','スナック 灯','Bar 琥珀','スナック 千鳥','Lounge M','会員制 椿','スナック 夕凪','パブ 花梨','BAR Lapis','酒処 みずき','スナック ひばり','Club 朧','小料理 はぎ','スナック 芙蓉','Bar 13番地','スナック 百合','カラオケ 唄姫','ラウンジ 蝶','Snack 珊瑚','酒場 どんぐり','Darts R7','スナック 恋文','BAR 月兎','スナック すず','Club 紫苑','割烹 青葉','Pub 帆船','スナック みやこ','Bar 夜風','スナック ともしび','LOUNGE 凛','スナック 笹舟','焼鳥 とさか','Shot Bar K2','スナック 桔梗','クラブ 白夜','BAR 三日月','スナック 小町','おでん ゆげ','スナック 春日','Lounge 璃','スナック 風花','鮨 いそべ','Bar 雨宿','スナック まりも','Club 牡丹','炉ばた 七輪','スナック 初音','BAR Nord','スナック 花火','Wine 葡萄','スナック 七夕','Club Σ','スナック 若葉','酒楽 ごろう','スナック 雪洞'];
 const VN=['居酒屋','牛たん','焼鳥','カラオケ','ずんだ酒場','ラーメン','寿司','ホルモン','炉端焼','おでん','スナック街','ビリヤード','やきとり大将','せり鍋','立呑み','中華そば','三陸の魚','ダーツ','元祖餃子','海鮮','蕎麦と酒','個室居酒屋','ジンギスカン','大衆酒場'];
-const FN=[['大衆酒場 のんき','#b3261e','#fff'],['牛たん 炎陣 国分町','#1b1b1b','#ffcf6a'],['らーめん 雷蔵','#c3281c','#ffe45a'],['炭火焼鳥 とさか','#3a2414','#ffd9a0'],['海鮮居酒屋 荒浜','#12406b','#fff'],['ホルモン 七ツ森','#15110f','#ff5a3c'],['中華 萬福楼','#a81818','#ffd84a'],['カラオケ 唄の城','#f2c200','#c4122f'],['バル ORANGE','#e76a1c','#fff'],['立喰すし 三陸','#f1ead8','#1b2a4a'],['せり鍋 名取屋','#2d5a2b','#fff'],['餃子酒場 ひとくち','#e8b400','#1a1a1a'],['串かつ まるた','#d13a1c','#fff'],['酒と肴 みちのく','#25211e','#f0e4c8'],['BAR & DARTS R7','#0e1320','#5fd6ff'],['焼肉 すみれ亭','#5a1020','#ffd9a0'],['もつ煮 げんこつ','#f4efe2','#a01818'],['蕎麦切り 月山','#e9e2cf','#2b2b2b']];
+const FN=[['大衆酒場 のんき','#b3261e','#fff'],['牛たん 炎陣 国分町','#1b1b1b','#ffcf6a'],['らーめん 雷蔵','#c3281c','#ffe45a'],['炭火焼鳥 とさか','#3a2414','#ffd9a0'],['海鮮居酒屋 荒浜','#12406b','#fff'],['ホルモン 七ツ森','#15110f','#ff5a3c'],['中華 萬福楼','#a81818','#ffd84a'],['カラオケ 唄の城','#f2c200','#c4122f'],['バル ORANGE','#e76a1c','#fff'],['立喰すし 三陸','#f1ead8','#1b2a4a'],['せり鍋 名取屋','#2d5a2b','#fff'],['餃子酒場 ひとくち','#e8b400','#1a1a1a'],['串かつ まるた','#d13a1c','#fff'],['酒と肴 みちのく','#25211e','#f0e4c8'],['BAR & DARTS R7','#0e1320','#5fd6ff'],['焼肉 すみれ亭','#5a1020','#ffd9a0'],['もつ煮 げんこつ','#f4efe2','#a01818'],['蕎麦切り 月山','#e9e2cf','#2b2b2b'],['純喫茶 エンドー','#3b2a20','#f3ead9'],['くすり 杜の夜','#0d5fb0','#fff'],['美容室 ソラ','#24343a','#e9f2f0'],['洋服 仕立屋','#22262a','#f4f2ec'],['ホテル 青葉路','#24344a','#f4f0e0'],['ハンバーガー 樹','#c42520','#ffe08a']];
 const CN=['第一銀河ビル','アオバ会館','ニュー稲荷ビル','杜都プラザ','ミカドビル','白鳥会館','エメラルドビル','第三吉野ビル','ブンチョウプラザ','タイガービル','千代ビル','オリオン会館'];
 const PAL=[['#fff','#c4122f'],['#fff','#1b3a8f'],['#fff','#111'],['#fff','#7a1f8a'],['#fff','#0f7a4a'],['#1a1420','#ff7ab8'],['#111','#ffd84a'],['#111','#fff'],['#c4122f','#fff'],['#1b2f7a','#fff'],['#5a1f7a','#fff'],['#f7d23a','#1a1a1a'],['#ff8fb8','#fff'],['#0f5f5a','#fff'],['#f6efe0','#6a1f1a'],['#fff','#d9559a']];
 const PF=[ZEN,DELA,YUJI,ZEN];
-const cell=(i)=>at.add('s'+i,250,132,(g,w,h)=>{const[b,f]=PAL[(i*7+(i/9|0))%16],fo=PF[(i*5+(i>>2))%4];g.fillStyle=b;g.fillRect(0,0,w,h);const n=SN[i%SN.length].split(' '),big=n.at(-1),sm=n.length>1?n[0]:'';if(i%4===1){g.fillStyle=f;g.globalAlpha=.16;g.beginPath();g.arc(w*.82,h*.5,h*.5,0,7);g.fill();g.globalAlpha=1}g.fillStyle=f;const T_=(t,x,y,s,mw,ff,wt)=>{g.font=`${wt} ${s}px ${ff}`;const m=g.measureText(t).width,k=Math.min(1,mw/m);g.save();g.translate(x,y);g.scale(k,1);g.fillText(t,0,0);g.restore()};if(sm){T_(sm,w/2,h*.24,h*.22,w*.8,ZEN,700);T_(big,w/2,h*.63,h*.50,w*.88,fo,fo===ZEN?900:400)}else T_(big,w/2,h*.52,h*.5,w*.88,fo,900);g.strokeStyle='rgba(0,0,0,.35)';g.lineWidth=4;g.strokeRect(0,0,w,h)});
-const vcell=i=>{const n=VN[i%VN.length],[b,f]=PAL[(i*3+5)%16];return at.add('v'+i,128,128*Math.min(6,Math.max(3.4,[...n].length*.98)),board(n,{b,f,vert:1,font:[DELA,ZEN,YUJI][i%3],wt:i%3===1?900:400,frame:i%2}))};
-const fcell=i=>{const[n,b,f]=FN[i%FN.length];return at.add('f'+i%FN.length,760,120,board(n,{b,f,font:i%3===0?DELA:i%3===1?YUJI:ZEN,wt:i%3===2?900:400}))};
+const cell=(i)=>at.add('s'+i,226,119,(g,w,h)=>{const[b,f]=PAL[(i*7+(i/9|0))%16],fo=PF[(i*5+(i>>2))%4];g.fillStyle=b;g.fillRect(0,0,w,h);const n=SN[i%SN.length].split(' '),big=n.at(-1),sm=n.length>1?n[0]:'';if(i%4===1){g.fillStyle=f;g.globalAlpha=.16;g.beginPath();g.arc(w*.82,h*.5,h*.5,0,7);g.fill();g.globalAlpha=1}g.fillStyle=f;const T_=(t,x,y,s,mw,ff,wt)=>{g.font=`${wt} ${s}px ${ff}`;const m=g.measureText(t).width,k=Math.min(1,mw/m);g.save();g.translate(x,y);g.scale(k,1);g.fillText(t,0,0);g.restore()};if(sm){T_(sm,w/2,h*.24,h*.22,w*.8,ZEN,700);T_(big,w/2,h*.63,h*.50,w*.88,fo,fo===ZEN?900:400)}else T_(big,w/2,h*.52,h*.5,w*.88,fo,900);g.strokeStyle='rgba(0,0,0,.35)';g.lineWidth=4;g.strokeRect(0,0,w,h)});
+const vcell=i=>{const n=VN[i%VN.length],[b,f]=PAL[(i*3+5)%16];return at.add('v'+i,108,108*Math.min(6,Math.max(3.4,[...n].length*.98)),board(n,{b,f,vert:1,font:[DELA,ZEN,YUJI][i%3],wt:i%3===1?900:400,frame:i%2}))};
+const fcell=i=>{const[n,b,f]=FN[i%FN.length];return at.add('f'+i%FN.length,670,106,board(n,{b,f,font:i%3===0?DELA:i%3===1?YUJI:ZEN,wt:i%3===2?900:400}))};
 const txt=(k,w,h,o)=>at.add('x'+k+w+(o.b||''),w,h,o.draw||board(k,o));
 const quadF=(f,u0,u1,v,y0,y1,uv,day=.45,night=.8)=>at.quad(f(u0,v),f(u1,v),y0,y1,uv,day,night);
 // 両面の箱看板。f の u 位置に、道へ v0..v1 突き出す
 function box2(f,u,v0,v1,y0,y1,uv,night=.8,day=.5,t=.22){const a=f(u-t/2-.012,-v1),b=f(u-t/2-.012,-v0),c=f(u+t/2+.012,-v0),d=f(u+t/2+.012,-v1);at.quad(b,a,y0,y1,uv,day,night);at.quad(d,c,y0,y1,uv,day,night)}
 
+// 地図の業種 → [店先の形, 看板の番号]
+const FT={牛たん:[1,[1]],居酒屋:[0,[0,4,10,12,13,16]],食堂:[1,[0,16,17]],中華:[4,[2,6,11]],寿司:[1,[9]],焼肉:[2,[5,15]],レストラン:[4,[8]],カフェ:[4,[8,18]],バー:[3,[14]],コンビニ:[6,[0]],娯楽:[4,[7]],ベーカリー:[4,[18]],ドラッグ:[4,[19]],美容:[4,[20]],衣料:[4,[21]],ホテル:[4,[22]],ファストフード:[4,[23]]};
+// i 番目の間口に入る店。数が合わないときも左からの順番は守る
+const slot=(os,i,ns,s0,sw)=>{if(os.length>=ns)return os[Math.floor(i*os.length/ns)].s;const at=os.map(o=>clamp(Math.floor((o.u-s0)/sw*ns),0,ns-1));for(let j=1;j<at.length;j++)at[j]=Math.max(at[j],at[j-1]+1);for(let j=at.length-1,m=ns-1;j>=0;j--,m--)at[j]=Math.min(at[j],m);const j=at.indexOf(i);return j<0?null:os[j].s};
 // ---------- 建物の正面 ----------
 const CLAD=[[0xe8e4da,[8,1.1,.45,0]],[0xb7a48c,[8,1.2,.5,0]],[0x7b4a3a,[8,1.0,.5,0]],[0xd6d8d6,[6,3.2,.45,0]],[0x4b4f52,[1,1.2,.35,6]],[0xd9c6a4,[7,3,.7,0]],[0x9fa7aa,[6,2.6,.45,0]],[0x2c2e33,[1,.9,.25,6]],[0xc9b49a,[8,1.3,.5,0]],[0xf0ede4,[7,3,.7,0]],[0x8a5b46,[8,1.0,.5,0]],[0x70767a,[8,1.2,.4,0]]];
 let nb=0;
@@ -50,7 +56,7 @@ function face(b,a,c,l,e,main,gh){const R=rng(b.i*17+(l*13|0)),dx=(c[1]-a[1])/l,d
   const m=clamp(nf+1,3,8);for(let k=0;k<m;k++){const q=(b.i*3+k*5)%SN.length;quadF(f,hu+1.1,hu+hw-.06,v-.06,g0+.62+k*.23,g0+.83+k*.23,cell(q),.5,1.05)}
   const cn=CN[b.i%CN.length];quadF(f,hu-.05,hu+hw+.05,v-.14,g0+2.62,g0+3.12,txt(cn,320,76,{b:'#1d1d1f',f:'#efe6d0'}),.35,.8);lb(f,hu-.1,v-.13,hu+hw+.1,v,g0+2.58,g0+3.16,C(0x1d1d1f))}
  // 店
- const s0=hw&&!hallR?hu+hw+.35:.2,s1=hw&&hallR?hu-.35:l-.2,sw=s1-s0,ns=Math.max(1,Math.round(sw/5.6));for(let i=0;i<ns;i++){const u0=s0+sw*i/ns+.08,u1=s0+sw*(i+1)/ns-.08,w=u1-u0;if(w<1.3)continue;const t=b.k24&&i===0?6:R()*6|0,q=R()*FN.length|0,y=g0;
+ const s0=hw&&!hallR?hu+hw+.35:.2,s1=hw&&hallR?hu-.35:l-.2,sw=s1-s0,os=OM.onWall(b,a).map(s=>({s,u:l-s.u})).sort((a,b)=>a.u-b.u),ns=Math.max(1,Math.round(sw/5.6),Math.min(os.length,Math.floor(sw/2.6)));for(let i=0;i<ns;i++){const u0=s0+sw*i/ns+.08,u1=s0+sw*(i+1)/ns-.08,w=u1-u0;if(w<1.3)continue;const qs=os.length?slot(os,i,ns,s0,sw):null,ty=qs&&FT[qs.gy?'牛たん':KN[qs.k]],t=ty?ty[0]:b.k24&&i===0?6:R()*(qs?5:6)|0,q=ty?ty[1][(b.i+i)%ty[1].length]:R()*FN.length|0,y=g0;if(ty)qs.nm=t===6?'NEW DAYBREAK 24':FN[q][0];
   const W=(a,b_,p,r,c_,k_,dv=.03)=>K.wall(f(a,v-dv),f(b_,v-dv),y+p,y+r,c_,k_,a,y);
   if(t===6){W(u0,u1,.05,2.75,C(0xdfe9ea),GL(b.i%40,2.6));W(u0,u1,0,.4,C(0xe6e8e6),PLN,.05);quadF(f,u0,u1,v-.14,y+2.8,y+3.6,txt('NEW DAYBREAK 24',700,86,{b:'#157a50',f:'#fff',bar:'#f2f4f2'}),.7,1.2);lb(f,u0,v-.13,u1,v,y+2.78,y+3.62,C(0x157a50));K.wall(f(u0,v-.06),f(u1,v-.06),y+2.5,y+2.75,C(0xffffff),LITE(1.3));continue}
   if(t<=2){// 和風の居酒屋: 格子、のれん、赤ちょうちん

@@ -3,7 +3,7 @@ import sys,os,glob,base64,subprocess,urllib.request,re
 W=sys.argv[1];R=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..');G='https://raw.githubusercontent.com/google/fonts/main/ofl/'
 txt=''.join(open(f,encoding='utf8').read() for f in glob.glob(R+'/js/*.js')+[R+'/index.html'] if 'three' not in f)
 allc=set(c for c in txt if ord(c)>0x2000)|set(map(chr,range(32,127)))|set('円分秒時間位台北雪雨晴曇０１２３４５６７８９＋－（）「」…、。！？　☎◀▶≡')
-kana=set(map(chr,range(0x3041,0x30ff)));sg=set(''.join(open(R+f'/js/{f}.js',encoding='utf8').read() for f in('signs','mise')))
+kana=set(map(chr,range(0x3041,0x30ff)));sg=set(''.join(open(R+f'/js/{f}.js',encoding='utf8').read() for f in('signs','mise','arcade','koku')))
 hud=set(''.join(re.findall(r"n:'([^']*)'",open(R+'/js/missions.js',encoding='utf8').read())))
 F=[('Yuji Boku',400,'yujiboku/YujiBoku-Regular.ttf',allc|kana),('Dela Gothic One',400,'delagothicone/DelaGothicOne-Regular.ttf',sg|{'牛'}),('Zen Kaku Gothic New',500,'zenkakugothicnew/ZenKakuGothicNew-Medium.ttf',allc|kana),('Zen Kaku Gothic New',700,'zenkakugothicnew/ZenKakuGothicNew-Bold.ttf',allc|kana),('Barlow Condensed',600,'barlowcondensed/BarlowCondensed-SemiBold.ttf',set(map(chr,range(32,127)))),('Barlow Condensed',600,'barlowcondensed/BarlowCondensed-SemiBoldItalic.ttf',set('0123456789'))]
 css=''
