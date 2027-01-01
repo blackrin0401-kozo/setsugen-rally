@@ -180,7 +180,7 @@ function selectTrees(S){const N=[0,0,0,0],A4=[tHi,tLo,lHi,lLo].map(g=>g.attribut
  [tHi,tLo,lHi,lLo].forEach((g,i)=>{g.instanceCount=N[i];const t=g.attributes.iT;t.clearUpdateRanges();if(N[i]){t.addUpdateRange(0,N[i]*4);t.needsUpdate=true}})}
 
 // ---------- car physics ----------
-const car0=()=>({x:0,y:0,z:0,yaw:0,vx:0,vz:0,vy:0,w:0,steer:0,pitch:0,roll:0,pv:0,rv:0,idx:0,air:0,rpm:.2,spin:0,slip:0,u:0,surf:0,stuck:0,hit:0,d:0,lake:0,gx:0,gz:0});
+const car0=()=>({thr:1,x:0,y:0,z:0,yaw:0,vx:0,vz:0,vy:0,w:0,steer:0,pitch:0,roll:0,pv:0,rv:0,idx:0,air:0,rpm:.2,spin:0,slip:0,u:0,surf:0,stuck:0,hit:0,d:0,lake:0,gx:0,gz:0});
 let c=car0();const mkInp=()=>({up:0,down:0,left:0,right:0,hand:0,boost:0}),inp=mkInp(),inp2=mkInp(),gpI=[null,null];
 // keys or touch, or the game pad when it is being used
 function drive(k){const i=k?inp2:inp,g=gpI[k],m=(a,b)=>Math.max(a,b||0),t=k||split?touchGas&&!i.down&&mode==='run':0;return{steer:clamp(i.right-i.left+(g?g.s:0),-1,1),gas:m(m(i.up,g?.g),t?1:0),brake:m(i.down,g?.b),hand:m(i.hand,g?.h),boost:m(i.boost,g?.n),aid:1}}
