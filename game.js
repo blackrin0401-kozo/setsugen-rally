@@ -1,10 +1,11 @@
 import * as S from './shaders.js';
+import {makeShow} from './show.js';
 import {makePro} from './pro.js';
 import {LEVELS,plan,collide,lateral} from './race.js';
 import {makeNet,cleanName,now} from './net.js';
 import {buildNord,buildLeafTree} from './nord.js';
 import {buildSuzuka} from './suzuka.js';
-import {CARS,lockK,tireR,buildWorld,buildCar,repaint,PAINTS,buildTree,buildProps,clamp,mix,ss,rng,HW} from './world.js';
+import {CARS,lockK,tireR,buildWorld,buildCar,repaint,hasFine,buildFine,PAINTS,buildTree,buildProps,clamp,mix,ss,rng,HW} from './world.js';
 const $=id=>document.getElementById(id),fail=e=>{console.error(e);$('carN').textContent='起動できません';$('carU').textContent=$('lead').textContent='ゲームを起動できませんでした。WebGL2に対応したブラウザで開き直してください。('+(e.message||e)+')'};
 let T;
 try{T=await import('./three.module.min.js');await new Promise(r=>setTimeout(r,30));start()}catch(e){fail(e)}
@@ -104,7 +105,11 @@ const bodyM=add(new T.Mesh(cg.body,lit(S.OBJ_V,S.OBJ_F,{side:T.DoubleSide},{},{u
 const whM=lit(S.OBJ_V,S.OBJ_F,{side:T.DoubleSide},{},{uCar:{value:2}}),wheels=[[-1,1],[1,1],[-1,-1],[1,-1]].map(([s,f])=>{const g=new T.Group,h=new T.Group;g.position.set(s*.80,.335,f*1.28);h.rotation.y=s<0?Math.PI:0;g.add(h);car.add(g);const m=add(new T.Mesh(cg.wheel,whM),carD,h);m.renderOrder=-2;return{g,m,s,f,x:s*.80,z:f*1.28}});
 const artOf=q=>{if(q.src)q=q.src;if(q.art&&!q.dec){const t=q.dec=new T.CanvasTexture(q.art());t.anisotropy=8;t.generateMipmaps=true;t.minFilter=T.LinearMipmapLinearFilter}return q.dec||null};
 let wr=.32,paint={};try{paint=JSON.parse(localStorage.getItem('setsugen-paint'))||{}}catch{}const colOf=k=>PAINTS[k.id]&&paint[k.id]<=PAINTS[k.id].length?paint[k.id]|0:0;
-function useCar(k){K=k;wr=tireR(k)-.007;const q=carGeo(k,colOf(k)),d=artOf(q);ownLo=false;bodyM.geometry=q.body;if(d)U.uDec.value=d;U.uLiv.value=k.liv;U.uBP.value=k.bp;for(const o of wheels){o.x=o.s*k.wx;o.z=o.f*k.wz;o.m.geometry=q.wheel;o.m.scale.x=o.f<0?k.rw||1:1;o.g.position.set(o.x,wr,o.z);o.l=o.e=null}}
+// the finer car (a trial, one model): its own geometry and paint for the car you drive, and a showroom on the title
+let fine=true,fineCut=false;try{fine=localStorage.getItem('setsugen-fine')!=='0'}catch{}
+const fgs={},fineGeo=(k,hd,col)=>{const id=k.id+hd;const q=fgs[id]||(fgs[id]=buildFine(T,k,hd));if(!col)return q;const h=id+'/'+col;if(!fgs[h]){for(const o in fgs)if(o.startsWith(id+'/')){fgs[o].body.dispose();delete fgs[o]}fgs[h]=repaint(T,k,q,col)}return fgs[h]},fineRun=k=>fine&&!fineCut&&!split&&hasFine(k),ownGeo=(k,col)=>fineRun(k)?{...carGeo(k,col),body:fineGeo(k,1,col).body,wheel:fineGeo(k,1,0).wheel}:carGeo(k,col);
+let glossy=false;function gloss(v){if(glossy===v)return;glossy=v;for(const m of[bodyM.material,whM]){if(v)m.defines.GLOSS=1;else delete m.defines.GLOSS;m.needsUpdate=true}}
+function useCar(k){K=k;wr=tireR(k)-.007;gloss(fineRun(k));const q=ownGeo(k,colOf(k)),d=artOf(q);ownLo=false;bodyM.geometry=q.body;if(d)U.uDec.value=d;U.uLiv.value=k.liv;U.uBP.value=k.bp;for(const o of wheels){o.x=o.s*k.wx;o.z=o.f*k.wz;o.m.geometry=q.wheel;o.m.scale.x=o.f<0?k.rw||1:1;o.g.position.set(o.x,wr,o.z);o.l=o.e=null}}
 // a rival's car: same meshes, its own paint and brake lamps; built once per model and kept
 const rvs={};function rivalCar(k,slot='',col=0){const key=k.id+slot;if(rvs[key]){rvs[key].q=carGeo(k,col);const v=rvs[key];v.u.uDec.value=artOf(v.q);v.b.geometry=v.q.body;for(const q of v.ws)q.m.geometry=v.q.wheel;v.lo=false;return v}const q=carGeo(k,col),g=new T.Group,ch=new T.Group,br={value:0},u={uLiv:{value:k.liv},uBP:{value:k.bp},uBrake:br,uDec:{value:artOf(q)}};g.add(ch);scene.add(g);
  const b=add(new T.Mesh(q.body,lit(S.OBJ_V,S.OBJ_F,{side:T.DoubleSide},{},{uCar:{value:1},...u})),carD,ch),wm=lit(S.OBJ_V,S.OBJ_F,{side:T.DoubleSide},{},{uCar:{value:2},...u}),R=tireR(k)-.007;b.renderOrder=-2;
@@ -293,7 +298,7 @@ function beginRace(lv,o={}){begin(false);const L=LEVELS[Math.max(lv,0)],used=[K,
  place(w.start+w.L-grid(slot));onGrid(c,grid(slot),o.split&&!riv.length?-1.9:side(slot));if(!o.split&&!o.net)onGrid(c,grid(slot),1.9);far=-grid(slot);
  race={lv,o,L,n:LAPS(),riv,cars:[me,...riv],me,p2,net:o.net||null,done:0,lap:0,cu:o.cu?1:0};split=!!p2;if(p2){VW[1].car=p2.m.g;VW[1].i=0;VW[1].clr=1}setSplit();if(o.net)cnt=Math.max(.1,(o.net.at-now())/1e3);
  for(const r of race.cars)r.c.bo=.35;w.hint=c.idx;hud();toast(`${CO.name}　${race.n>1?race.n+'周':race.L?CO.km:''}`,o.net?race.cars.map(r=>r.name).join('　対　'):o.split?(others.length?`2人 + CPU ${others.length}台`:'1P 対 2P'):`CPU ${L.name}　${riv.length+1}台。タイヤは温まっています`,3200)}
-function setSplit(){document.body.classList.toggle('split',split);resize()}
+function setSplit(){document.body.classList.toggle('split',split);gloss(fineRun(K));resize()}
 // share of the model speed that gives a lap t times as long
 const PACE=[[1.03,.97],[1.12,.85],[1.16,.81],[1.30,.70],[1.55,.55]],pace=(t,P=PACE)=>{let i=1;while(i<P.length-1&&t>P[i][0])i++;const[a,p]=P[i-1],[b,q]=P[i];return mix(p,q,clamp((t-a)/(b-a)))};
 const onRoad=(r,dt)=>{r.stuck=Math.abs(r.c.u)<1.5&&r.I.gas||r.c.d>16||Math.cos(r.c.yaw-Math.atan2(w.tx[r.c.idx],w.tz[r.c.idx]))<-.2?r.stuck+dt:0;
@@ -346,8 +351,14 @@ const on=new Array(12).fill(1);let mode='title',grow=false,demo=false,pro=null,l
 const bKey=()=>'setsugen-best'+(K.id==='s12'?'':'-'+K.id)+(CO.th?CO.sv+(dry?'-dry':''):'');
 const css=q=>'rgb('+q.map(v=>Math.round(255*Math.min(1,v)**(1/2.2)))+')';
 function pick(i,quiet){i=(i+CARS.length)%CARS.length;useCar(CARS[i]);best=0;try{best=+localStorage.getItem(bKey())||0;localStorage.setItem('setsugen-car',K.id)}catch{}CARS.forEach((k,j)=>$('car'+j).setAttribute('aria-checked',j===i));longName($('carN'),K.name);$('carU').textContent=K.sub+(K.ph.down>.004?'':'・ダウンフォース'+(K.ph.down>.0012?'大':K.ph.down>.00055?'中':'小'));$('carS').innerHTML=['速さ','グリップ','滑りやすさ'].map((t,j)=>`<span>${t}<i style="--v:${K.bars[j]}"></i></span>`).join('');$('carB').textContent=`お手本 ${fmt(proT())}　${best?'自己ベスト '+fmt(best):'自己記録なし'}`;
- const L=PAINTS[K.id]||[],q=colOf(K);$('paint').innerHTML=L.length?[K.col,...L].map((v,j)=>`<button role="radio" aria-label="色 ${j+1}" aria-checked="${j===q}"><i style="--c:${css(v)}"></i></button>`).join(''):''}
+ const L=PAINTS[K.id]||[],q=colOf(K);fineUI();$('paint').innerHTML=L.length?[K.col,...L].map((v,j)=>`<button role="radio" aria-label="色 ${j+1}" aria-checked="${j===q}"><i style="--c:${css(v)}"></i></button>`).join(''):''}
 $('paint').onclick=e=>{const b=e.target.closest('button');if(!b)return;paint[K.id]=[...$('paint').children].indexOf(b);try{localStorage.setItem('setsugen-paint',JSON.stringify(paint))}catch{}pick(CARS.indexOf(K))};
+// showroom: drag to turn the car, a button (or a tap on the car) clears the menu away
+{const t=$('title'),free=e=>showOn()&&!e.target.closest('button,a,.panel');addEventListener('pointerdown',e=>{if(!free(e)||shDrag)return;shDrag={id:e.pointerId,x:e.clientX,m:0,t:e.timeStamp};shV=0;shIdle=0});
+ addEventListener('pointermove',e=>{if(shDrag?.id!==e.pointerId)return;const d=e.clientX-shDrag.x,k=5/Math.max(360,innerWidth);shDrag.x=e.clientX;shDrag.m+=Math.abs(d);shA-=d*k;const q=Math.max(.004,(e.timeStamp-shDrag.t)/1000);shDrag.t=e.timeStamp;shV=mix(shV,clamp(-d*k/q,-4,4),.5)});
+ for(const n of['pointerup','pointercancel'])addEventListener(n,e=>{if(shDrag?.id!==e.pointerId)return;const s=shDrag;shDrag=null;if(e.timeStamp-s.t>80)shV=0;if(n==='pointerup'&&s.m<8&&document.body.classList.contains('look'))look(false)})}
+const look=v=>{document.body.classList.toggle('look',v);$('bLook').textContent=v?'戻る':'車を見る'};$('bLook').onclick=e=>{look(!document.body.classList.contains('look'));e.currentTarget.blur()};
+const fineUI=()=>{$('sFine').setAttribute('aria-pressed',fine);document.body.classList.toggle('fine',fine&&hasFine(K));if(!hasFine(K)||!fine)look(false)};$('sFine').onclick=()=>{fine=!fine;fineCut=false;heavy=0;under=4;shK=1;try{localStorage.setItem('setsugen-fine',fine?'1':'0')}catch{}useCar(K);fineUI()};
 $('aP').onclick=()=>pick(CARS.indexOf(K)-1);$('aN').onclick=()=>pick(CARS.indexOf(K)+1);
 $('courses').innerHTML=COURSES.map((k,i)=>`<button id="course${i}" role="radio" aria-checked="${!i}"><b>${k.name}</b><small>${k.km}</small></button>`).join('');$('courses').onclick=e=>{const b=e.target.closest('button');if(b)chooseCourse(+b.id.slice(6))};
 $('cars').innerHTML=CARS.map((k,i)=>`<button id="car${i}" role="radio">${k.nick||k.name}</button>`).join('');$('cars').onclick=e=>{const b=e.target.closest('button');if(b)pick(+b.id.slice(3))};
@@ -519,7 +530,17 @@ function update(dt){pads();if(gpI[0]?.st&&!gpI.st)pause($('pause').hidden);gpI.s
 
 // ---------- drawing ----------
 const PL=new V3,vcam=new T.PerspectiveCamera,bias=new T.Matrix4().set(.5,0,0,.5,0,.5,0,.5,0,0,.5,.5,0,0,0,1),vp1=new T.Matrix4,tv=new V3,tv2=new V3,far1=new T.Color(500,0,0);
-function draw(dt){share=false;if(!split||!race)return drawView(dt,0);{const a=VW[0].cam,b=VW[1].cam;a.getWorldDirection(tv);b.getWorldDirection(tv2);share=a.position.distanceTo(b.position)<32&&tv.dot(tv2)>.8}for(const k of[0,1]){const f=()=>{toView(k);U.uCamV.value.copy(V.v);drawView(dt,k)};k?as(race.p2,f):f()}toView(0)}
+// the showroom on the title: drawn instead of the course. The course is still drawn underneath for a few frames after a change, so that its shaders are ready when the race starts
+let shw=null,shW=0,shH=0,shK=1,under=4,shA=.62,shV=0,shDrag=null,shIdle=0,shLook=0,unload=0;
+const showOn=()=>mode==='title'&&fine&&!split&&hasFine(K);
+function showroom(dt){const two=under>0;if(two&&!--under)unload=1;if(!shw)shw=makeShow(T,renderer,{...S,nz:nzT,atlas:atT,calm});const col=colOf(K),key=K.id+col;if(shw.key!==key){const q=fineGeo(K,2,col),R=tireR(K)-.007;shw.set(key,{body:q.body,wheel:fineGeo(K,2,0).wheel,lamps:fineGeo(K,2,0).lamps},[[-1,1],[1,1],[-1,-1],[1,-1]].map(([s,f])=>[s*K.wx,R,f*K.wz,s]))}
+ const W=innerWidth||1,H=innerHeight||1,port=H>W,d=Math.min(devicePixelRatio||1,2.5,Math.sqrt(1.8e6/(W*H)))*shK,w=Math.max(2,Math.round(W*d)),h=Math.max(2,Math.round(H*d));
+ // it swings slowly by itself, and follows a finger
+ if(!shDrag){shIdle+=dt;shA+=shV*dt;shV*=Math.exp(-dt*3);if(!calm&&shIdle>2.5)shA+=dt*.10*ss(2.5,5,shIdle)}const l=document.body.classList.contains('look')?1:0;shLook+=(l-shLook)*(calm?1:1-Math.exp(-dt*6));
+ const C=shw.cam,half=port?2.55:2.5,fov=port?34:27,asp=W/H,small=!port&&(H<=620||W<=1000),wide=port?1.04:mix(small?.53:.50,.80,shLook),D=Math.min(14,half/(Math.tan(fov/114.6)*asp*wide)),D2=Math.max(D,3.4);C.fov=fov;C.position.set(Math.sin(shA)*D2,mix(1.12,1.0,shLook)+(port?.25:0),Math.cos(shA)*D2);C.lookAt(0,.66,0);
+ const sx=port?0:mix(small?.035:0,0,shLook),sy=port?mix(.175,.02,shLook):mix(small?.14:.05,0,shLook);C.setViewOffset(W,H,W*sx,H*sy,W,H);if(two){resize();drawView(dt,0)}if(unload){unload=0;for(const t of[main,VW[0].refl,VW[1].refl,av0,av1,comb,b1,b1b,b2,b2b])t&&(t.depthTexture?.dispose(),t.dispose())} // the road's pictures are not needed here: give their memory back, resize() makes them anew
+ if(two||shW!==w||shH!==h||renderer.domElement.width!==w){renderer.setSize(w,h,false);shW=w;shH=h}shw.render(w,h,dt)}
+function draw(dt){if(showOn())return showroom(dt);if(shw?.on){shw.free();shW=0;look(false);resize()}share=false;if(!split||!race)return drawView(dt,0);{const a=VW[0].cam,b=VW[1].cam;a.getWorldDirection(tv);b.getWorldDirection(tv2);share=a.position.distanceTo(b.position)<32&&tv.dot(tv2)>.8}for(const k of[0,1]){const f=()=>{toView(k);U.uCamV.value.copy(V.v);drawView(dt,k)};k?as(race.p2,f):f()}toView(0)}
 let share=false,ownLo=false;const shP=new V3,K0=()=>split&&race?race.me.K:K;
 function drawView(dt,k){
  car.updateMatrixWorld(true);U.uCarInv.value.copy(car.matrixWorld).invert();U.uHLp.value.set(0,.72,2.15).applyMatrix4(car.matrixWorld);U.uHLd.value.set(0,-.07,1).transformDirection(car.matrixWorld);
@@ -528,7 +549,7 @@ function drawView(dt,k){
  // tyre tracks, top-down
  const tc=U.uTrkC.value,tx=2*tc.z/1024;tc.x=Math.round((c.x+Math.sin(V.a)*6)/tx)*tx;tc.y=Math.round((c.z+Math.cos(V.a)*6)/tx)*tx;
  renderer.setClearColor(0,1);renderer.setRenderTarget(trkRT);renderer.clear();renderer.render(kS,fsC);
- const dc=g=>Math.hypot(g.position.x-cam.position.x,g.position.z-cam.position.z),near=(m,n=0,cut=0)=>{if(race)for(const r of race.riv){const d=dc(r.m.g),lo=d>cut&&(!cut||r.m.g!==car);if(r.m.lo!==lo){r.m.lo=lo;r.m.b.geometry=lo?r.m.q.low:r.m.q.body;for(const q of r.m.ws)q.m.geometry=lo?r.m.q.wlow:r.m.q.wheel}r.m.g.visible=!r.gone&&(r.m.g===car||d<m&&d>n)}const d0=dc(VW[0].car);if(split&&k)VW[0].car.visible=d0<m&&d0>n;const lo=cut?k===1&&d0>cut:split||G.cheap&&U.uPass.value>.5;if(ownLo!==lo){ownLo=lo;const q=carGeo(K0(),colOf(K0()));bodyM.geometry=lo?q.low:q.body;for(const o of wheels)o.m.geometry=lo?q.wlow:q.wheel}};
+ const dc=g=>Math.hypot(g.position.x-cam.position.x,g.position.z-cam.position.z),near=(m,n=0,cut=0)=>{if(race)for(const r of race.riv){const d=dc(r.m.g),lo=d>cut&&(!cut||r.m.g!==car);if(r.m.lo!==lo){r.m.lo=lo;r.m.b.geometry=lo?r.m.q.low:r.m.q.body;for(const q of r.m.ws)q.m.geometry=lo?r.m.q.wlow:r.m.q.wheel}r.m.g.visible=!r.gone&&(r.m.g===car||d<m&&d>n)}const d0=dc(VW[0].car);if(split&&k)VW[0].car.visible=d0<m&&d0>n;const lo=cut?k===1&&d0>cut:split||G.cheap&&U.uPass.value>.5;if(ownLo!==lo){ownLo=lo;const q=ownGeo(K0(),colOf(K0()));bodyM.geometry=lo?q.low:q.body;for(const o of wheels)o.m.geometry=lo?q.wlow:q.wheel}};
  // sun shadow map, snapped to its own texels
  const lite=split&&!G.hi;if(!shB){cam.getWorldDirection(tv);tv.y=0;tv.normalize().multiplyScalar(36).add(shA?shP:cam.position);tv.y=car.position.y;
  shC.position.copy(tv).addScaledVector(sunDir,170);shC.lookAt(tv);shC.updateMatrixWorld();const q=124/SM;tv2.copy(tv).applyMatrix4(shC.matrixWorldInverse);const ox=tv2.x,oy=tv2.y;tv2.copy(shC.position).applyQuaternion(shC.quaternion.clone().invert());shC.translateX(Math.round(tv2.x/q)*q-tv2.x);shC.translateY(Math.round(tv2.y/q)*q-tv2.y);shC.updateMatrixWorld();
@@ -575,7 +596,7 @@ function applyDry(){U.uDry.value=isDry();U.uFog.value=(isDry()?.34:CO.fog)*(tod=
 function setDry(v){dry=v;try{localStorage.setItem('setsugen-dry',v?'1':'0')}catch{}applyDry();for(const p of pool)p.t=p.l;pick(CARS.indexOf(K),1);place(TP())}
 // day, sunset, night: another sun, another sky, and the light of the whole scene follows from it
 const TODS=['昼','夕方','夜'];let tod=0;try{tod=clamp(+localStorage.getItem('setsugen-tod')||0,0,2)}catch{}
-function applyTod(){const o=CO,[x,y,z]=o.sun,h=Math.hypot(x,z);if(tod===1&&o.th){sunDir.set(x/h,.19,z/h).normalize();U.uSunCol.value.set(4.3,2.15,.92)}else if(tod===2){sunDir.set(x/h,.75,z/h).normalize();U.uSunCol.value.set(.13,.20,.36)}else{sunDir.set(x,y,z).normalize();U.uSunCol.value.set(...o.col)}
+function applyTod(){under=4;const o=CO,[x,y,z]=o.sun,h=Math.hypot(x,z);if(tod===1&&o.th){sunDir.set(x/h,.19,z/h).normalize();U.uSunCol.value.set(4.3,2.15,.92)}else if(tod===2){sunDir.set(x/h,.75,z/h).normalize();U.uSunCol.value.set(.13,.20,.36)}else{sunDir.set(x,y,z).normalize();U.uSunCol.value.set(...o.col)}
  U.uSk.value=tod===1?.12*o.th:o.th;U.uNight.value=tod===2?1:0;U.uExp.value=o.exp*(tod===2?o.th?2.7:1.9:tod===1&&o.th?1.04:1);U.uHL.value=tod===2?2.6:1;o.envs=o.envs||{};cgOn=true;const ek=tod+(G.cg?3:0);if(o.envs[ek])[U.uEnv.value,U.uIrr.value]=o.envs[ek];else{makeEnv();o.envs[ek]=o.env}U.uCube.value=U.uEnv.value;bakeSky();applyDry();[...$('tod').children].forEach((b,i)=>b.setAttribute('aria-checked',i===tod));for(const v of VW)v.clr=1}
 function setTod(k){tod=k;try{localStorage.setItem('setsugen-tod',k)}catch{}applyTod()}
 $('tod').innerHTML=TODS.map(t=>`<button class="chip" role="radio">${t}</button>`).join('');$('tod').hidden=false;$('tod').onclick=e=>{const b=e.target.closest('button');if(b)setTod([...$('tod').children].indexOf(b))};
@@ -595,8 +616,13 @@ let ref=1/60,owe=0;const hist=[];
 function even(raw){hist.push(raw);if(hist.length>=30){const q0=hist.sort((a,b)=>a-b)[8],near=hist.filter(v=>Math.abs(v/q0-1)<.25),q=near.reduce((a,b)=>a+b,0)/near.length;hist.length=0;ref=Math.abs(q/ref-1)>.2?q:mix(ref,q,.2)}const n=Math.max(1,Math.round(raw/ref));let d=n*ref;if(raw>.1||Math.abs(raw-d)>ref*.4)d=raw;owe=clamp(owe+raw-d,-.02,.02);const e=owe*.08;owe-=e;return d+e}
 // keep the frame rate up by trading resolution: counts the frames that came late, since an average hides them. top: the size that proved too much a moment ago
 let late=0,bad=0,good=0,top=1,topT=0,slow=0,capped=false;
-function govern(raw){if(raw>.25){acc=fc=late=0;return}acc+=raw;fc++;const lim=capped?ref:1/60;if(raw>lim*1.45)late++;if(acc<1)return;const l=late/fc,T=acc;acc=fc=late=0;topT+=T;if(cool>0){cool--;return}
+// the showroom has its own sharpness, so that it does not pull down that of the road
+let gsN=0,gsL=0,gsT=0,gsC=2;function govShow(raw){if(raw>.25){gsN=gsL=gsT=0;return}gsT+=raw;gsN++;if(raw>1/60*1.45)gsL++;if(gsT<1)return;const l=gsL/gsN;gsN=gsL=gsT=0;if(gsC>0){gsC--;return}if(l>.12&&shK>.45){shK=Math.max(.45,shK*.84);gsC=1}}
+let heavy=0;
+function govern(raw){if(showOn())return govShow(raw);if(raw>.25){acc=fc=late=0;return}acc+=raw;fc++;const lim=capped?ref:1/60;if(raw>lim*1.45)late++;if(acc<1)return;const l=late/fc,T=acc;acc=fc=late=0;topT+=T;if(cool>0){cool--;return}
  if(l>.05){good=0;if(scale>G.min){if(++bad>1||l>.2){bad=0;top=scale*.97;topT=0;scale=Math.max(G.min,scale*(l>.4?.78:.88));resize();cool=1}}
+  // at the smallest size and still late: the plain car comes back for this visit
+  else if(glossy&&++heavy>2){heavy=0;fineCut=true;useCar(K);cool=2}
   // still half speed at the smallest size: the phone itself holds the screen at 30 (low power mode), so give the picture back
   else if(l>.9&&ref>.028&&++slow>3){capped=true;slow=0;scale=1;top=1;resize();cool=2}}
  else{bad=0;if(capped&&ref<.022)capped=false;if(l<.012){if(++good>5&&scale<(topT>90?1:top*.95)){good=0;scale=Math.min(1,scale*1.07);resize();cool=1}}else good=0}}
@@ -607,11 +633,11 @@ function frame(t){requestAnimationFrame(frame);if(DBG.manual)return;const raw=(t
 // switch quality without reloading
 function setQ(k){qi=k;G=QL[k];try{localStorage.setItem('setsugen-quality',k)}catch{}const D=(m,o)=>{Object.assign(m.defines,o);m.needsUpdate=true};Q.BLK=G.BLK;Q.PCF=G.PCF;Q.SB=(2048/G.SM).toFixed(2);const fl=(m,k,v)=>{if(v)m.defines[k]=1;else delete m.defines[k]};if(G.cg)Q.CG=1;else delete Q.CG;fl(mFi,'CG',G.cg);cgTry(k===3);cgT=0;SEG.SEG=G.seg+'.';for(const m of litM){fl(m,'CG',G.cg);D(m,{...Q,...SEG});if(m.vertexShader.endsWith(S.OBJ_V))fl(m,'CUBE',G.cg&&m.uniforms.uCar.value>0);if(m===treeM||m===hills.material){if(G.cheap)m.defines.CHEAP=1;else delete m.defines.CHEAP}if(m.vertexShader.endsWith(S.OBJ_V)){if(G.cheap)m.defines.SOFT4=1;else delete m.defines.SOFT4}if(m.vertexShader.endsWith(S.TERRAIN_V)||m.fragmentShader.endsWith(S.SKY_F)){fl(m,'LITE',G.cheap||G.cg&&m.fragmentShader.endsWith(S.SKY_F))}}D(terrS.material,SEG);D(mAV,{AOS:G.AOS,VS:G.VS});D(mFi,{MBS:G.MBS});
  const p=pgs[G.seg]||(pgs[G.seg]=patch(G.seg));swap(tg,p);swap(tgS,p);swap(tHi,buildTree(T,G.lean?11:G.cg?14:G.hi?10:7,G.lean?16:G.cg?24:G.hi?20:11));swap(tLo,buildTree(T,G.hi?5:4,G.hi?8:6));swap(lHi,buildLeafTree(T,G.lean?70:G.hi?95:46,G.lean?1.28:G.hi?1.15:1.45));swap(lLo,buildLeafTree(T,G.hi?20:9,G.hi?1.9:2.5));
- SM=G.SM;shRT.setSize(SM,SM);{const d=shRT.depthTexture;d.dispose();d.image.width=d.image.height=SM;d.needsUpdate=true}applyTod();fg.instanceCount=G.fall;scale=top=1;acc=fc=late=bad=good=slow=0;capped=false;cool=2;resize();qUI();warm()}
+ under=4;SM=G.SM;shRT.setSize(SM,SM);{const d=shRT.depthTexture;d.dispose();d.image.width=d.image.height=SM;d.needsUpdate=true}applyTod();fg.instanceCount=G.fall;scale=top=1;acc=fc=late=bad=good=slow=0;capped=false;cool=2;resize();qUI();warm()}
 // flames and the ghost car first appear in the middle of a race: have their shaders ready before that
 function warm(){const g=new T.Group,q=new T.PlaneGeometry(1,1);g.add(new T.Mesh(q,flM),new T.Mesh(q,ghM));const a=renderer.getRenderTarget();renderer.setRenderTarget(main);try{renderer.compile(g,cam)}catch{}renderer.setRenderTarget(a);q.dispose()}
 function qUI(){$('qual').querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-checked',i===qi))}
 $('qual').insertAdjacentHTML('beforeend',QL.map(q=>`<button class="chip" role="radio">${q.name}</button>`).join(''));$('qual').onclick=e=>{const b=e.target.closest('button');if(b){const k=[...$('qual').querySelectorAll('button')].indexOf(b);if(k!==qi)setQ(k)}};qUI();setTimeout(warm,400);
-window.__rally={advance,get scl(){return scale},set scl(v){scale=v},pace:even,govern,get ref(){return ref},view:()=>({car,cam,scene,parts:{sky,terr,farT,farL,hills,fall,puffs,chunkG,props}}),get ghost(){return ghMesh},get gh(){return gh},NET,inp2,get split(){return split},setTod,get tod(){return tod},setView,results,home,beginRace,get race(){return race},LEVELS,standing,proS,plan,lateral,results,audioNew(){ac=null;audio();return au},safeSpeed,ADV,get over(){return over},setDry,get dry(){return dry},get au(){return au},sound,setQ,get scale(){return scale},chooseCourse,COURSES,loadTiles,loadChunks,chunks,get CO(){return CO},makePro,get K(){return K},pick,CARS,DBG,A,on,U,get c(){return c},get w(){return w},place,begin,step,auto,update,draw,hud,inp,get GATES(){return GATES},renderer,get demo(){return demo},get mode(){return mode},set mode(v){mode=v},get far(){return far},get tm(){return tm},get lap(){return lap},shRT};
+window.__rally={draw1:showroom,get show(){return shw},showOn,set shA(v){shA=v;shIdle=0},get shK(){return shK},set shK(v){shK=v},set under(v){under=v},look:v=>{look(v);shLook=v?1:0},get fine(){return fine},set fine(v){fine=v;useCar(K);fineUI()},get glossy(){return glossy},bodyM,get heavy(){return heavy},get fineCut(){return fineCut},advance,get scl(){return scale},set scl(v){scale=v},pace:even,govern,get ref(){return ref},view:()=>({car,cam,scene,parts:{sky,terr,farT,farL,hills,fall,puffs,chunkG,props}}),get ghost(){return ghMesh},get gh(){return gh},NET,inp2,get split(){return split},setTod,get tod(){return tod},setView,results,home,beginRace,get race(){return race},LEVELS,standing,proS,plan,lateral,results,audioNew(){ac=null;audio();return au},safeSpeed,ADV,get over(){return over},setDry,get dry(){return dry},get au(){return au},sound,setQ,get scale(){return scale},chooseCourse,COURSES,loadTiles,loadChunks,chunks,get CO(){return CO},makePro,get K(){return K},pick,CARS,DBG,A,on,U,get c(){return c},get w(){return w},place,begin,step,auto,update,draw,hud,inp,get GATES(){return GATES},renderer,get demo(){return demo},get mode(){return mode},set mode(v){mode=v},get far(){return far},get tm(){return tm},get lap(){return lap},shRT};
 ui();{let i=0;try{const k=COURSES.findIndex(o=>o.id===localStorage.getItem('setsugen-course'));if(k>0&&!location.hash)setTimeout(()=>chooseCourse(k),60)}catch{}place(40);try{i=CARS.findIndex(k=>k.id===localStorage.getItem('setsugen-car'))}catch{}pick(Math.max(i,0))}applyTod();for(const b of['goRace','goDuo','goStep','goAll','goPro'])$(b).disabled=false;$('goRace').textContent='CPUとレース';setInterval(()=>{if(NET.on){NET.beat();if(mode==='title')roomUI()}},500);requestAnimationFrame(t=>{last=t;frame(t)});
 }

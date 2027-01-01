@@ -92,6 +92,11 @@ export const IRR = `uniform samplerCube uEnvSrc;varying vec3 vP;void main(){vec3
 
 // ---------- shared lighting ----------
 export const LIGHT = `
+#ifdef GLOSS
+#define COATN .006
+#else
+#define COATN .035
+#endif
 precision highp sampler2DShadow;
 uniform samplerCube uEnv,uIrr,uCube;uniform sampler2D uShD,uReflT;uniform sampler2DShadow uShC;
 uniform mat4 uShM,uReflM,uCarInv;uniform vec3 uHLp,uHLd;uniform vec4 uReflP,uPlane;uniform vec3 uSw,uSe,uSa;uniform float uFog;uniform float uPass,uHL;
@@ -166,7 +171,18 @@ vec3 shade(S s,vec3 V){
 #endif
  col+=env*spec*ao*mix(.4,1.,F_ROUGH);
  if(s.coat>0.){float f=(.04+.96*pow(1.-sat(dot(s.Ng,V)),5.))*s.coat*F_ROUGH;vec3 Rc=reflect(-V,normalize(mix(s.Ng,s.N,.3)));
+#ifdef GLOSS
+  // a hard, polished clear coat: the surroundings stand in it unblurred, the side near the road stays dark, and the sun leaves a hot point
+  f=min(f*1.5+.11,1.);
 #ifdef CUBE
+  vec3 e=min(textureLod(uCube,Rc,0.).rgb,14.);
+#else
+  vec3 e=mix(flatE,textureLod(uEnv,Rc,0.).rgb,F_HDRI);
+  // trees and banks standing beside the road, guessed from noise where the mirrored ray would meet them, so that they run along the car as it drives
+  {vec2 h=(s.P.xz+Rc.xz/max(length(Rc.xz),.2)*11.)*.021;float k=texture2D(uNz,h).g*.6+texture2D(uNz,h*3.1).r*.4,t=.04+.62*smoothstep(.34,.72,k);e*=mix(mix(.52,.20,uTh),1.,smoothstep(t-.05,t+.07,Rc.y));}
+#endif
+  e*=mix(1.,.45,sat(.25-Rc.y*2.)*(1.-.5*uTh));col=col*(1.-f)+e*f*mix(1.,ao,.6);{float q;col+=min(ggx(s.Ng,V,L,.055,q),90.)*.035*uSunCol*sh*s.coat*F_ROUGH;}
+#elif defined(CUBE)
   col=col*(1.-f)+min(textureLod(uCube,Rc,.0).rgb,12.)*min(f*1.25,1.)*mix(1.,ao,.6);
 #else
   col=col*(1.-f)+mix(flatE,textureLod(uEnv,Rc,.6).rgb,F_HDRI)*f*mix(1.,ao,.6);
@@ -345,6 +361,10 @@ void main(){if(uPass>.5&&dot(vP,uPlane.xyz)<uPlane.w)discard;
 export const OBJ_V = `attribute vec3 aC;attribute vec4 aM;varying vec3 vP,vN,vO,vC;varying vec4 vM;varying vec2 vUv;
 void main(){vO=position;vC=aC;vM=aM;vUv=uv;vec4 w=modelMatrix*vec4(position,1.);vP=w.xyz;vN=mat3(modelMatrix)*normal;gl_Position=projectionMatrix*viewMatrix*w;}`;
 export const OBJ_F = `varying vec3 vP,vN,vO,vC;varying vec4 vM;varying vec2 vUv;uniform sampler2D uAtlas,uDec;uniform float uCar,uBrake,uLiv,uBP;
+#ifdef GLOSS
+// your own car in the fine version: woven grille, drilled discs
+vec2 hexd(vec2 p){const vec2 s=vec2(1.,1.7320508);vec4 h=floor(vec4(p,p-vec2(.5,1.))/s.xyxy)+.5;vec4 q=vec4(p-h.xy*s,p-(h.zw+.5)*s);vec2 a=dot(q.xy,q.xy)<dot(q.zw,q.zw)?q.xy:q.zw;a=abs(a);return vec2(.5-max(dot(a,s*.5),a.x),0.);}
+#endif
 vec3 livery(vec3 o){vec3 red=vec3(.70,.022,.016),wh=vec3(.86,.87,.88),bk=vec3(.018,.02,.026);
  float a=abs(o.x);vec3 c;
  #define BAND(v,p,q) (smoothstep(0.,.012,(v)-(p))*smoothstep(.012,0.,(v)-(q)))
@@ -381,14 +401,23 @@ void main(){if(uPass>.5&&dot(vP,uPlane.xyz)<uPlane.w)discard;
  if(ty==10.){vec4 a1=texture2D(uNz,vP.xz/61.),a4=texture2D(uNz,vP.xz/.61);alb=mix(vec3(.062,.064,.069),vec3(.122,.119,.113),uDry)*vec3(.60,.63,.67)*(.84+.22*a1.r)*(.62+.76*a4.a)/.64;ro=mix(.45,.80,uDry);} // road surface on the bridge
  if(ty==11.){vec2 p=vUv;float hd=length((p-vec2(0.,.62))*vec2(1.,1.25)),bd=max(abs(p.x)-.72*smoothstep(.36,-.25,p.y)-.10,p.y-.30);if(min(hd-.34,bd)>0.)discard;if(hd<.34)alb=mix(mix(vec3(.62,.40,.28),vec3(.42,.26,.17),fract(vC.r*9.+floor(vP.x)*.37)),vec3(.03,.022,.018),step(.70,p.y+.12*p.x));ro=.85;} // a spectator
  if(ty==4.){emi=vC*(.9+uBrake*7.);}
+ #ifdef GLOSS
+ if(ty==12.){float w=fwidth(vO.y)*62.,h=mix(1.,1.-smoothstep(.10-w,.10+w,hexd(vO.xy*62.).x),clamp(1.6-w*3.,0.,1.));alb*=mix(.08,1.,h);me*=h;}
+ if(ty==14.){vec2 p=vUv;float r=length(p),a=atan(p.y,p.x);vec2 g=vec2(fract(a*36./6.28318+floor(r*5.)*.5)-.5,fract(r*5.)-.5);alb*=mix(1.,.12,smoothstep(.2,.14,length(g*vec2(r*1.1,1.))));}
+ if(ty==4.){vec2 g=abs(fract(vO.xy*46.)-.5);emi*=.55+1.1*smoothstep(.5,.1,length(g));emi+=step(.12,vC.r)*vec3(1.5,.035,.03)*(.55+uBrake*2.2);} // ribbed lens, round lamps alight
+ #endif
  // snow: caps on props, blown-on dust on the car
  float sn=0.;
  if(ty==6.)sn=smoothstep(.45,.62,N.y+(n.r-.5)*.7*F_NOISE);
  if(uCar>.5&&uCar<1.5&&ty!=4.&&ty!=3.){float low=smoothstep(.95,.25,vO.y)*.55+smoothstep(-.9,-2.,vO.z)*.42+smoothstep(.85,1.,N.y)*.10;sn=smoothstep(.66,1.0,n.r*.66+n.g*.20+low*.44)*.8*F_NOISE;}
  if(uCar>1.5)sn=smoothstep(.55,.8,nf.g*.6+n.r*.35)*.6*F_NOISE*step(ro,.95);
+ 
+ #ifdef GLOSS
+ if(ty==7.)sn*=.45;
+ #endif
  sn*=1.-uTh;alb=mix(alb,vec3(.82,.87,.93),sn);alb*=1.-.36*uTh;ro=mix(ro,.85,sn);me*=1.-sn;coat*=1.-sn;sss=sn*.8;
  if(ty==0.||ty==6.)ro=clamp(ro+(nf.g-.5)*.3*F_NOISE,.05,1.);
- vec3 Nn=normalize(N+(vec3(nf.r,nf.g,n.g)-.5)*(coat>.5?.035:.5+sn*.5)*F_NORMAL);
+ vec3 Nn=normalize(N+(vec3(nf.r,nf.g,n.g)-.5)*(coat>.5?COATN:.5+sn*.5)*F_NORMAL);
  S s;s.P=vP;s.N=Nn;s.Ng=N;s.alb=alb;s.ro=ro;s.me=me;s.sss=sss;s.ao=uCar>.5?smoothstep(-.1,.75,vO.y)*.6+.4:1.;s.thin=sn;s.mir=0.;s.coat=coat;
  vec3 c=shade(s,V)+emi;
  if(ty==8.)c*=.22; // deep inside an opening
