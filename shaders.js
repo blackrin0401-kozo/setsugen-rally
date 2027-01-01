@@ -1,5 +1,19 @@
 // GLSL. All materials share one lighting function; uF[i] (0..1) fades each effect in.
 export const DEFS = `
+#ifdef KFULL
+#define F_NOISE 1.
+#define F_NORMAL 1.
+#define F_ROUGH 1.
+#define F_AO 1.
+#define F_HDRI 1.
+#define F_SHADOW 1.
+#define F_REFL 1.
+#define F_SSS 1.
+#define F_PART 1.
+#define F_VOL 1.
+#define F_BLUR 1.
+#define F_GRADE 1.
+#else
 uniform float uF[12];
 #define F_NOISE uF[0]
 #define F_NORMAL uF[1]
@@ -13,8 +27,15 @@ uniform float uF[12];
 #define F_VOL uF[9]
 #define F_BLUR uF[10]
 #define F_GRADE uF[11]
+#endif
 #define sat(x) clamp(x,0.,1.)
-uniform vec3 uSunDir,uSunCol;uniform float uTime,uTh,uDry,uTrack,uDust,uSk,uNight,uFx; // uTh: 0 snow course, 1 green course
+uniform vec3 uSunDir,uSunCol;uniform float uTime,uDust,uSk,uFx;
+// uTh: 0 snow course, 1 green course. With these known in advance (K...) the unused half of every shader falls away; see special() in game.js
+#ifdef KTH
+const float uTh=KTH,uDry=KDRY,uTrack=KTRACK,uNight=KNIGHT;
+#else
+uniform float uTh,uDry,uTrack,uNight;
+#endif
 float ign(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
 float hash12(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 `;
@@ -127,7 +148,7 @@ float sunShadow(vec3 P,vec3 N){
  return mix(s,1.,fade);}
 float carAO(vec3 P,vec3 N){vec3 q=(uCarInv*vec4(P,1.)).xyz;if(dot(q,q)>30.)return 1.;
  vec3 d=max(abs(q-vec3(0,.75,0))-vec3(.72,.42,1.85),0.);float r=length(d);return 1.-.88*exp(-r*r*3.2)*sat(1.2-q.y);}
-vec3 headlight(vec3 P,vec3 N){vec3 v=P-uHLp;float d=length(v);v/=d;float c=dot(v,uHLd);
+vec3 headlight(vec3 P,vec3 N){vec3 v=P-uHLp;float d=length(v);v/=d;float c=dot(v,uHLd);if(c<=.80||d>=mix(75.,190.,uNight))return vec3(0);
  return vec3(1.,.93,.78)*smoothstep(.80,.985,c)*sat(dot(N,-v)*1.4+.12)*mix(22./(6.+d*d*.10),16./(6.+d*d*.022),uNight)*smoothstep(mix(75.,190.,uNight),20.,d)*uHL;}
 vec2 envB(float ro,float nv){vec4 r=ro*vec4(-1,-.0275,-.572,.022)+vec4(1,.0425,1.04,-.04);float a=min(r.x*r.x,exp2(-9.28*nv))*r.x+r.y;return vec2(-1.04,1.04)*a+r.zw;}
 float ggx(vec3 N,vec3 V,vec3 L,float ro,out float vh){vec3 H=normalize(V+L);float a=ro*ro,nh=sat(dot(N,H)),nv=sat(dot(N,V))+1e-3,nl=sat(dot(N,L));vh=sat(dot(V,H));float d=nh*nh*(a*a-1.)+1.;float k=a*.5+.01;return a*a/(3.14159*d*d)*.25/((nv*(1.-k)+k)*(nl*(1.-k)+k))*nl;}
@@ -227,8 +248,9 @@ void main(){
  if(uPass>.5&&dot(vP,uPlane.xyz)<uPlane.w+.03)discard;
  vec2 x=vP.xz,mu=(x+768.)/1536.;float e=1./1024.;vec3 V=normalize(cameraPosition-vP);float dist=distance(cameraPosition,vP);
  vec4 m=texture2D(uMapF,mu);float d=m.z,lake=m.w;
- vec2 gd=vec2(texture2D(uMapF,mu+vec2(e,0)).z-texture2D(uMapF,mu-vec2(e,0)).z,texture2D(uMapF,mu+vec2(0,e)).z-texture2D(uMapF,mu-vec2(0,e)).z)/3.;
- float k=(d-6.2)/1.1,bank=exp(-k*k)*.75*(1.-.85*lake);vec2 gb=gd*bank*(-2.*k/1.1);
+ float k=(d-6.2)/1.1,bank=exp(-k*k)*.75*(1.-.85*lake);vec2 gb=vec2(0);
+ // the slope of the snow bank matters only at the bank
+ if(abs(k)<4.){vec2 gd=vec2(textureLod(uMapF,mu+vec2(e,0),0.).z-textureLod(uMapF,mu-vec2(e,0),0.).z,textureLod(uMapF,mu+vec2(0,e),0.).z-textureLod(uMapF,mu-vec2(0,e),0.).z)/3.;gb=gd*bank*(-2.*k/1.1);}
  vec3 N=normalize(vec3(m.x-gb.x,1.,m.y-gb.y)),Ng=N;
  vec4 n1=texture2D(uNz,x/61.),n2=texture2D(uNz,x/11.3+.37),n3=texture2D(uNz,x/2.3+.11);
  float nz=F_NOISE;
@@ -245,7 +267,7 @@ void main(){
  float snowOn=smoothstep(.50,.62,n1.g*.55+n2.r*.45+smoothstep(4.5,9.,d)*.05);
  float lk=lake*mix(1.,1.-snowOn*mix(1.,.35,road),nz);
  ice=max(ice,smoothstep(.2,.9,lk));
- float cr=n2.b*nz,cr2=texture2D(uNz,(x-V.xz/max(V.y,.12)*.35)/11.3+.37).b*nz;
+ float cr=n2.b*nz,cr2=texture2D(uNz,(x-V.xz/max(V.y,.12)*.35)/11.3+.37).b*nz;vec2 bi=texture2D(uNrm,x/11.3+.37).zw*2.-1.;
  vec3 iceC=mix(vec3(.035,.10,.16),vec3(.08,.20,.27),n1.r)+cr*vec3(.30,.36,.40)*smoothstep(.35,.62,n1.g+.08)+cr2*vec3(.05,.13,.17);
  alb=mix(alb,iceC,ice);
  // ---- tyre tracks pressed into the snow
@@ -254,7 +276,7 @@ void main(){
   float a=texture2D(uTrk,tu+vec2(o,0)).r-texture2D(uTrk,tu-vec2(o,0)).r,b=texture2D(uTrk,tu+vec2(0,o)).r-texture2D(uTrk,tu-vec2(0,o)).r;
   tg=vec2(a,b)*ins*(1.-ice*.85);alb=mix(alb,alb*mix(vec3(.80,.85,.92),vec3(1.25),ice),tr*(.55+.45*t.b));}
  // ---- normal map
- vec2 b1=texture2D(uNrm,x/2.6).xy*2.-1.,b2=texture2D(uNrm,x.yx/13.7+.3).xy*2.-1.,b3=texture2D(uNrm,x/.71).xy*2.-1.,bi=texture2D(uNrm,x/11.3+.37).zw*2.-1.;
+ vec2 b1=texture2D(uNrm,x/2.6).xy*2.-1.,b2=texture2D(uNrm,x.yx/13.7+.3).xy*2.-1.,b3=texture2D(uNrm,x/.71).xy*2.-1.;
  vec2 bs=b1*.55+b2.yx*.65*(1.-road*.5)+b3*.28*smoothstep(26.,4.,dist);bs*=mix(1.,.75,road);
  vec2 bn=mix(bs,bi*.10+b1*.012,ice)+tg*1.5;
  N=normalize(N+vec3(bn.x,0.,bn.y)*F_NORMAL*smoothstep(420.,60.,dist)*.62);
@@ -308,10 +330,11 @@ void main(){
  vec2 tu=(x-uTrkC.xy)/uTrkC.z*.5+.5;float ins=smoothstep(.5,.44,max(abs(tu.x-.5),abs(tu.y-.5))),tr=ins>0.?texture2D(uTrk,tu).r*ins:0.;
  alb=mix(alb,mix(vec3(.07,.05,.03),alb*.35,road),tr*.8*(1.-pu));
  // ---- normal map
- vec2 b1=texture2D(uNrm,x/1.9).xy*2.-1.,b3=texture2D(uNrm,x.yx/.47).xy*2.-1.,b2=texture2D(uNrm,x.yx/13.7+.3).xy*2.-1.;
+ vec2 b1=texture2D(uNrm,x/1.9).xy*2.-1.;
+ vec2 b3=texture2D(uNrm,x.yx/.47).xy*2.-1.,b2=texture2D(uNrm,x.yx/13.7+.3).xy*2.-1.;
  vec2 bn=mix(b1*.85+b2*.5+b3*.5,b3*.20*smoothstep(28.,5.,dist)+b2*.05,road);bn=mix(bn,b1*.012,pu);
  N=normalize(N+vec3(bn.x,0.,bn.y)*F_NORMAL*smoothstep(300.,40.,dist)*.75);
- float ro=mix(.88,mix(mix(.66,.80,uDry),.36,damp),road);ro=mix(ro,.045,pu);ro=mix(ro,.5,ln);ro=mix(ro,.10,mg);N=normalize(mix(N,Ng+vec3(sin(uTime*9.+x.y*2.1),0.,cos(uTime*8.+x.x*2.3))*.006,mg));
+ float ro=mix(.88,mix(mix(.66,.80,uDry),.36,damp),road);ro=mix(ro,.045,pu);ro=mix(ro,.5,ln);ro=mix(ro,.10,mg);if(mg>0.)N=normalize(mix(N,Ng+vec3(sin(uTime*9.+x.y*2.1),0.,cos(uTime*8.+x.x*2.3))*.006,mg));
  S s;s.P=vP;s.N=N;s.Ng=Ng;s.alb=alb;s.ro=ro;s.me=0.;s.sss=(1.-road)*(1.-fo*.7)*(1.-max(gv,pv))*.9;s.coat=0.;s.thin=(1.-road)*(1.-fo)*(1.-max(gv,pv))*.55*n4.a;
  s.ao=mix(1.,.55+.8*n3.g,(1.-road)*.6)*mix(1.,.62,fo);s.mir=max(pu,mg*.9);
  gl_FragColor=vec4(fogged(shade(s,V),vP),1.);}`;
@@ -485,7 +508,7 @@ void main(){vec3 p=vp(vUv);float ao=1.;vec2 ip=mod(floor(gl_FragCoord.xy),4.);fl
    float lit=max(abs(h.x),abs(h.y))<.98?step(h.z*170.-.3,texture2D(uShD,h.xy*.5+.5).r):1.;
    float de=mix(1.,.5,uTh)*.0092*exp(-max(q.y-uHLp.y,-4.)*.13)*(.45+1.1*texture2D(uNz,(q.xz+q.y*.7)*.021+uTime*.006).r);
    c+=uSunCol*ph*lit*de*st*exp(-t*.006);
-   vec3 v=q-uHLp;float hd=length(v);c+=vec3(1.,.90,.70)*smoothstep(.90,.99,dot(v/hd,uHLd))*2.2/(1.+hd*hd*.018)*de*st*uHL;}}
+   vec3 v=q-uHLp;float hd=length(v),hc=dot(v/hd,uHLd);if(hc>.90)c+=vec3(1.,.90,.70)*smoothstep(.90,.99,hc)*2.2/(1.+hd*hd*.018)*de*st*uHL;}}
  gl_FragColor=vec4(c*F_VOL,mix(1.,ao,F_AO));}`;
 export const AVBLUR = `varying vec2 vUv;uniform sampler2D tA,tD;uniform vec2 uPx;uniform vec2 uNF;
 float lz(vec2 u){float z=texture2D(tD,u).r*2.-1.;return 2.*uNF.x*uNF.y/(uNF.y+uNF.x-z*(uNF.y-uNF.x));}

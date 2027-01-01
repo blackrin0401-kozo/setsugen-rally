@@ -104,9 +104,11 @@ export function buildRoad(T,o){const {LEN,Y0,TRACK,SECTIONS,GRID,ELEV,FOREST}=o,
 export function buildLeafTree(T,cards,size){const p=[],n=[],a=[],uv=[],ix=[],q=rng(21);
  const limb=(x0,y0,z0,x1,y1,z1,r0,r1,k)=>{const b=p.length/3;for(let i=0;i<=k;i++){const t=i/k*6.2832;for(const e of[0,1]){const r=e?r1:r0;p.push((e?x1:x0)+Math.cos(t)*r,e?y1:y0,(e?z1:z0)+Math.sin(t)*r);n.push(Math.cos(t),0,Math.sin(t));a.push(.9,0,1);uv.push(0,0)}if(i<k){const o=b+i*2;ix.push(o,o+1,o+2,o+2,o+1,o+3)}}};
  limb(0,0,0,.1,5.4,0,.25,.13,6);if(cards>30)for(let k=0;k<4;k++){const an=k*1.7+.4;limb(.05,3+k*.5,0,Math.cos(an)*1.7,5.2+k*.6,Math.sin(an)*1.7,.09,.03,4)}
- for(let c=0;c<cards;c++){const f=(c+.5)/cards,an=c*2.39996,yy=1-2*f,rr=Math.sqrt(1-yy*yy),R=.62+.38*Math.sqrt(q()),wob=1+.24*Math.sin(an*3+yy*4),X=Math.cos(an)*rr*2.55*R*wob,Z=Math.sin(an)*rr*2.55*R*wob,Y=5.9+yy*3.0*R;
+ const wood=ix.splice(0),leaf=[];for(let c=0;c<cards;c++){const f=(c+.5)/cards,an=c*2.39996,yy=1-2*f,rr=Math.sqrt(1-yy*yy),R=.62+.38*Math.sqrt(q()),wob=1+.24*Math.sin(an*3+yy*4),X=Math.cos(an)*rr*2.55*R*wob,Z=Math.sin(an)*rr*2.55*R*wob,Y=5.9+yy*3.0*R;
   let ox=X*.45,oy=(Y-5.2)*.42+.25,oz=Z*.45;let l=Math.hypot(ox,oy,oz)||1;ox/=l;oy/=l;oz/=l;
   // card roughly faces outward, tilted at random
   let ax=ox+(q()-.5)*1.3,ay=oy+(q()-.5)*1.3,az=oz+(q()-.5)*1.3;l=Math.hypot(ax,ay,az)||1;ax/=l;ay/=l;az/=l;let ux=az,uy=0,uz=-ax;l=Math.hypot(ux,uz)||1;ux/=l;uz/=l;const vx=ay*uz-az*uy,vy=az*ux-ax*uz,vz=ax*uy-ay*ux,s=size*(.75+q()*.5),b=p.length/3;
-  for(const[i,j]of[[-1,-1],[1,-1],[1,1],[-1,1]]){const x=X+(ux*i+vx*j)*s,y=Y+(uy*i+vy*j)*s,z=Z+(uz*i+vz*j)*s;p.push(x,y,z);const nx=ox+(x-X)*.28,ny=oy+(y-Y)*.28,nz=oz+(z-Z)*.28,m=Math.hypot(nx,ny,nz);n.push(nx/m,ny/m,nz/m);a.push(clamp((Y-2.6)/6.2)*.55+R*.45,c*.137,.25);uv.push(i,j)}ix.push(b,b+1,b+2,b,b+2,b+3)}
+  for(const[i,j]of[[-1,-1],[1,-1],[1,1],[-1,1]]){const x=X+(ux*i+vx*j)*s,y=Y+(uy*i+vy*j)*s,z=Z+(uz*i+vz*j)*s;p.push(x,y,z);const nx=ox+(x-X)*.28,ny=oy+(y-Y)*.28,nz=oz+(z-Z)*.28,m=Math.hypot(nx,ny,nz);n.push(nx/m,ny/m,nz/m);a.push(clamp((Y-2.6)/6.2)*.55+R*.45,c*.137,.25);uv.push(i,j)}leaf.push([Math.hypot(X,Y-5.9,Z),b])}
+ // drawn from the outside in, the trunk last: what the outer leaves hide is not painted
+ leaf.sort((a,b)=>b[0]-a[0]);for(const[,b]of leaf)ix.push(b,b+1,b+2,b,b+2,b+3);ix.push(...wood);
  const g=new T.InstancedBufferGeometry;for(const[k,v,s]of[['position',p,3],['normal',n,3],['aT',a,3],['uv',uv,2]])g.setAttribute(k,new T.Float32BufferAttribute(v,s));g.setIndex(ix);return g}

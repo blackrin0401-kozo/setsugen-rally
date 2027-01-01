@@ -57,7 +57,8 @@ export function buildWorld(T){
  const near=(x,z)=>{const i=Math.floor((x+W/2)/G),j=Math.floor((z+W/2)/G),o=[];for(let a=-1;a<2;a++)for(let b=-1;b<2;b++){const c=grid.get(i+a+(j+b)*gn);if(c)o.push(...c)}return o};
  // pace notes
  const notes=findNotes({kap,L:n},170);
- return{T,L:n,rx,rz,rh,tx,tz,kap,hw:new Float32Array(n).fill(HW),at,map,F,sample,height,near,notes,lakeM,tiles:new Map([[0,{trees,x:0,z:0,all:1}]]),stream:()=>[],roots:()=>[[-768,-768,5],[-768,0,5],[0,-768,5],[0,0,5]],uTer:[5,22,1],start:0}}
+ const tiles=new Map;for(const t of trees){const i=Math.floor(t[0]/48),j=Math.floor(t[2]/48),k=i+','+j;let g=tiles.get(k);if(!g)tiles.set(k,g={i,j,trees:[],x:(i+.5)*48,z:(j+.5)*48});g.trees.push(t)}
+ return{T,L:n,rx,rz,rh,tx,tz,kap,hw:new Float32Array(n).fill(HW),at,map,F,sample,height,near,notes,lakeM,tiles,stream:()=>[],roots:()=>[[-768,-768,5],[-768,0,5],[0,-768,5],[0,0,5]],uTer:[5,22,1],start:0}}
 
 // ---------- mesh building ----------
 export class GB{constructor(){this.p=[];this.n=[];this.u=[];this.c=[];this.m=[];this.i=[]}

@@ -52,7 +52,7 @@ const fm=(fs,u,d={})=>new T.ShaderMaterial({vertexShader:S.FS_V,fragmentShader:f
 const tile=(fs,s)=>{const t=new T.WebGLRenderTarget(s,s,{depthBuffer:false,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter,magFilter:T.LinearFilter,wrapS:T.RepeatWrapping,wrapT:T.RepeatWrapping,anisotropy:G.hi?8:4});pass(fm(fs,{}),t);t.texture.rt=t;return t.texture};
 const nzT=tile(S.BAKE_NOISE,1024),nrT=tile(S.BAKE_NORMAL,1024);
 
-const A=new Array(12).fill(0),U={uF:{value:A},uSunDir:{value:sunDir},uSunCol:{value:new V3(3.35,2.10,1.30)},uTh:{value:0},uSk:{value:0},uNight:{value:0},uGhost:{value:0},uFx:{value:0},uDry:{value:0},uTrack:{value:0},uDust:{value:0},uExp:{value:1},uBl:{value:1},uFog:{value:1},uSw:{value:new V3(.10,.20,.38)},uSe:{value:new V3(1,.8,.55)},uSa:{value:new V3(.035,.10,.20)},uTer:{value:new V3(5,22,1)},uPlane:{value:new T.Vector4(0,1,0,0)},uTime:{value:0},uNz:{value:nzT},uNrm:{value:nrT},uEnv:{value:null},uSkyC:{value:null},uIrr:{value:null},uCube:{value:null},uGc:{value:new T.Vector2},
+const A=new Array(12).fill(1),U={uF:{value:A},uSunDir:{value:sunDir},uSunCol:{value:new V3(3.35,2.10,1.30)},uTh:{value:0},uSk:{value:0},uNight:{value:0},uGhost:{value:0},uFx:{value:0},uDry:{value:0},uTrack:{value:0},uDust:{value:0},uExp:{value:1},uBl:{value:1},uFog:{value:1},uSw:{value:new V3(.10,.20,.38)},uSe:{value:new V3(1,.8,.55)},uSa:{value:new V3(.035,.10,.20)},uTer:{value:new V3(5,22,1)},uPlane:{value:new T.Vector4(0,1,0,0)},uTime:{value:0},uNz:{value:nzT},uNrm:{value:nrT},uEnv:{value:null},uSkyC:{value:null},uIrr:{value:null},uCube:{value:null},uGc:{value:new T.Vector2},
  uShD:{value:null},uShC:{value:null},uReflT:{value:null},uShM:{value:new T.Matrix4},uReflM:{value:new T.Matrix4},uCarInv:{value:new T.Matrix4},uHLp:{value:new V3},uHLd:{value:new V3},uHL:{value:1},uReflP:{value:new T.Vector4(0,1,0,0)},uPass:{value:0},
  uMap:{value:mapT},uMapF:{value:mapF},uTrk:{value:null},uTrkC:{value:new T.Vector4(0,0,24,0)},uLod:{value:new V3},uBrake:{value:0},uLiv:{value:0},uBP:{value:-.42},uAtlas:{value:null},uDec:{value:null},uCamV:{value:new V3},uAsp:{value:1}};
 // HDR environment: the sky rendered to a float cube map, plus its diffuse convolution
@@ -98,7 +98,7 @@ const tHi=treeGeo(G.lean?11:G.cg?14:G.hi?10:7,G.lean?16:G.cg?24:G.hi?20:11,700),
 const treeD=dep(S.TREE_V,S.DEPTH_TREE_F);const tHiM=add(new T.Mesh(tHi,treeM),treeD);const farT=add(new T.Mesh(tLo,treeM));
 const leafGeo=(c,d,n)=>{const g=buildLeafTree(T,c,d),a=new T.InstancedBufferAttribute(new Float32Array(n*4),4);a.setUsage(T.DynamicDrawUsage);g.setAttribute('iT',a);g.instanceCount=0;return g},lHi=leafGeo(G.hi?95:46,G.hi?1.15:1.45,700),lLo=leafGeo(G.hi?20:9,G.hi?1.9:2.5,4200);
 const lHiM=add(new T.Mesh(lHi,treeM),treeD);const farL=add(new T.Mesh(lLo,treeM)),hills=add(new T.Mesh(new T.BufferGeometry,lit(S.FAR_V,S.FAR_F,{},G.cheap?{CHEAP:1}:{})));hills.visible=false;
-for(const[m,o]of[[props,-1],[terr,0],[hills,3],[farT,2],[farL,2]])m.renderOrder=o;for(const k of casters)if(k[1]===treeM)k[0].renderOrder=1;
+for(const[m,o]of[[props,-1],[terr,0],[hills,3],[farT,2],[farL,2]])m.renderOrder=o;for(const k of casters)if(k[1]===treeM)k[0].renderOrder=-.5;
 const chunkG=new T.Group,chunks=new Map();scene.add(chunkG);
 let K=CARS[0];const cgs={},carGeo=(k,col=0)=>{const q=cgs[k.id]||(cgs[k.id]=buildCar(T,k));if(!col)return q;const h=k.id+'/'+col;return cgs[h]||(cgs[h]=repaint(T,k,q,col))},cg=carGeo(K),chassis=new T.Group;let car=new T.Group;VW[0].car=car;car.add(chassis);scene.add(car);const carD=dep(S.OBJ_V);
 const bodyM=add(new T.Mesh(cg.body,lit(S.OBJ_V,S.OBJ_F,{side:T.DoubleSide},{},{uCar:{value:1}})),carD,chassis);bodyM.renderOrder=-2;
@@ -181,9 +181,12 @@ function selectTerrain(){let n=0,ns=0;const a=tg.attributes.iNode.array,b=tgS.at
 const tSh=buildTree(T,5,8),lSh=buildLeafTree(T,20,1.85);tSh.setAttribute('iT',tHi.attributes.iT);lSh.setAttribute('iT',lHi.attributes.iT);
 function simple(v){tHiM.geometry=v?tSh:tHi;lHiM.geometry=v?lSh:lHi;tSh.instanceCount=tHi.instanceCount;lSh.instanceCount=lHi.instanceCount}
 // S: for a shadow map shared by two views, the point between them and the reach around it
-function selectTrees(S){const N=[0,0,0,0],A4=[tHi,tLo,lHi,lLo].map(g=>g.attributes.iT.array),c=S||cam.position,e=cam.matrixWorld.elements,fx=-e[8],fz=-e[10],q=Math.hypot(fx,fz),q2=split?.6:1,R1=G.R1*q2+(S?S.r:0),R2=S?R1:(CO.th?G.R2:G.R2s)*(split?.75:1),T2=G.thin*G.thin,cs=Math.cos(Math.min(1.45,Math.atan(Math.tan(cam.fov*Math.PI/360)*cam.aspect)+.12));
- for(const g of w.tiles.values()){let inside=0;if(!g.all){const x=g.x-c.x,z=g.z-c.z,d=Math.hypot(x,z);if(d>R2+68||d>R1+68&&(x*fx+z*fz)/q<-68)continue}
-  for(const t of g.trees){const x=t[0]-c.x,z=t[2]-c.z,d=x*x+z*z,k=t[4]?2:0;if(d<R1*R1&&N[k]<700){const o=N[k]++*4,a=A4[k];a[o]=t[0];a[o+1]=t[1];a[o+2]=t[2];a[o+3]=t[3]}else if(d<R2*R2){const f=(x*fx+z*fz)/q;if(f>0&&f*f>d*cs*cs&&N[k+1]<(k?4200:5200)){let s=t[3];if(d>T2){const e=(d/T2-1)*1.4;if(t[0]*8&1){if(e>=.95)continue;s*=1-e}else s*=1+.16*Math.min(1,e)}const o=N[k+1]++*4,a=A4[k+1];a[o]=t[0];a[o+1]=t[1];a[o+2]=t[2];a[o+3]=s}}}}
+const tNear=[],tBy=[[],[]];function selectTrees(S){const N=[0,0,0,0],A4=[tHi,tLo,lHi,lLo].map(g=>g.attributes.iT.array),c=S||cam.position,e=cam.matrixWorld.elements,fx=-e[8],fz=-e[10],q=Math.hypot(fx,fz),q2=split?.6:1,R1=G.R1*q2+(S?S.r:0),R2=S?R1:(CO.th?G.R2:G.R2s)*(split?.75:1),T2=G.thin*G.thin,cs=Math.cos(Math.min(1.45,Math.atan(Math.tan(cam.fov*Math.PI/360)*cam.aspect)+.12));
+ // nearest tiles first, so that what stands behind is never painted
+ tNear.length=0;for(const g of w.tiles.values()){const x=g.x-c.x,z=g.z-c.z,d=g.d=Math.hypot(x,z);if(d>R2+68||d>R1+68&&(x*fx+z*fz)/q<-68)continue;tNear.push(g)}tNear.sort((a,b)=>a.d-b.d);tBy[0].length=tBy[1].length=0;
+ for(const g of tNear){
+  for(const t of g.trees){const x=t[0]-c.x,z=t[2]-c.z,d=x*x+z*z,k=t[4]?2:0;if(d<R1*R1&&N[k]<700){N[k]++;t.d=d;tBy[k>>1].push(t)}else if(d<R2*R2){const f=(x*fx+z*fz)/q;if(f>0&&f*f>d*cs*cs&&N[k+1]<(k?4200:5200)){let s=t[3];if(d>T2){const e=(d/T2-1)*1.4;if(t[0]*8&1){if(e>=.95)continue;s*=1-e}else s*=1+.16*Math.min(1,e)}const o=N[k+1]++*4,a=A4[k+1];a[o]=t[0];a[o+1]=t[1];a[o+2]=t[2];a[o+3]=s}}}}
+ for(const k of[0,1]){const a=A4[k*2];let o=0;for(const t of tBy[k].sort((a,b)=>a.d-b.d)){a[o++]=t[0];a[o++]=t[1];a[o++]=t[2];a[o++]=t[3]}}
  [tHi,tLo,lHi,lLo].forEach((g,i)=>{g.instanceCount=N[i];const t=g.attributes.iT;t.clearUpdateRanges();if(N[i]){t.addUpdateRange(0,N[i]*4);t.needsUpdate=true}})}
 
 // ---------- car physics ----------
@@ -548,7 +551,7 @@ function showroom(dt){const two=under>0;if(two&&!--under)unload=1;if(!shw)shw=ma
 function draw(dt){if(showOn())return showroom(dt);if(shw?.on){shw.free();shW=0;look(false);resize()}share=false;if(!split||!race)return drawView(dt,0);{const a=VW[0].cam,b=VW[1].cam;a.getWorldDirection(tv);b.getWorldDirection(tv2);share=a.position.distanceTo(b.position)<32&&tv.dot(tv2)>.8}for(const k of[0,1]){const f=()=>{toView(k);U.uCamV.value.copy(V.v);drawView(dt,k)};k?as(race.p2,f):f()}toView(0)}
 let share=false,ownLo=false,shadeLo=false; // shadeLo: the fine car throws the shadow of its plain far version, which looks the same on the ground
 const shP=new V3,K0=()=>split&&race?race.me.K:K;
-function drawView(dt,k){
+function drawView(dt,k){special();
  car.updateMatrixWorld(true);U.uCarInv.value.copy(car.matrixWorld).invert();U.uHLp.value.set(0,.72,2.15).applyMatrix4(car.matrixWorld);U.uHLd.value.set(0,-.07,1).transformDirection(car.matrixWorld);
  U.uLod.value.copy(cam.position);vp1.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);fr3.setFromProjectionMatrix(vp1);selectTerrain();const shA=share&&k===0,shB=share&&k===1;if(shA){shP.copy(VW[0].cam.position).add(VW[1].cam.position).multiplyScalar(.5);shP.r=VW[0].cam.position.distanceTo(VW[1].cam.position)/2}selectTrees(shA?shP:null);
  grass();if(!k)around();
@@ -592,12 +595,16 @@ function loadTiles(x,z,full){const L=w.stream(x,z,full?999:G.hi?2:1);if(!L.lengt
  for(const p of L){for(let j=0;j<64;j++){const o=((p.y+j)*1024+p.x)*4;upF.set(w.map.subarray(o,o+256),j*256);upH.set(w.F.subarray(o,o+256),j*256)}
   gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);gl.pixelStorei(gl.UNPACK_ALIGNMENT,4);gl.pixelStorei(gl.UNPACK_ROW_LENGTH,0);
   renderer.state.activeTexture(gl.TEXTURE0);renderer.state.bindTexture(gl.TEXTURE_2D,a);gl.texSubImage2D(gl.TEXTURE_2D,0,p.x,p.y,64,64,gl.RGBA,gl.FLOAT,upF);renderer.state.bindTexture(gl.TEXTURE_2D,b);gl.texSubImage2D(gl.TEXTURE_2D,0,p.x,p.y,64,64,gl.RGBA,gl.HALF_FLOAT,upH)}}
+// the things along the road, cut into blocks of 120 m: blocks out of sight are skipped
+const BLOCK=120;let blocks=[];function setBlocks(o){for(const m of blocks)chunkG.remove(m);if(!o.blocks){const g=o.props,P=g.attributes.position,I=g.index?g.index.array:Uint32Array.from({length:P.count},(_,i)=>i),H=new Map;for(let i=0;i<I.length;i+=3){const k=Math.floor((P.getX(I[i])+P.getX(I[i+1])+P.getX(I[i+2]))/3/BLOCK)+','+Math.floor((P.getZ(I[i])+P.getZ(I[i+1])+P.getZ(I[i+2]))/3/BLOCK);let l=H.get(k);if(!l)H.set(k,l=[]);l.push(I[i],I[i+1],I[i+2])}
+  o.blocks=[...H.values()].map(l=>{const b=new T.BufferGeometry;for(const k in g.attributes)b.setAttribute(k,g.attributes[k]);b.setIndex(new T.BufferAttribute(new Uint32Array(l),1));const x=new T.Box3,v=new V3;for(const i of l)x.expandByPoint(v.fromBufferAttribute(P,i));b.boundingSphere=x.getBoundingSphere(new T.Sphere);b.boundingSphere.radius+=.01;const m=new T.Mesh(b,props0[0]);m.renderOrder=-1;return m})}
+ blocks=o.blocks;for(const m of blocks)chunkG.add(m);props.visible=false}
 const props0=[props.material,casters.find(k=>k[0]===props)[2]];
 function loadChunks(n){if(!w.buildChunk)return;for(const[k,m]of chunks){const p=w.chunkAt(k);if(Math.hypot(p[0]-c.x,p[1]-c.z)>950){chunkG.remove(m);m.geometry.dispose();chunks.delete(k)}}
  const L=[];for(let k=0;k<w.chunks;k++)if(!chunks.has(k)){const p=w.chunkAt(k),d=Math.hypot(p[0]-c.x,p[1]-c.z);if(d<700)L.push([d,k])}L.sort((a,b)=>a[0]-b[0]);for(const[,k]of L.slice(0,n)){const m=new T.Mesh(w.buildChunk(k,GATES),props0[0]);m.renderOrder=-1;m.frustumCulled=true;m.geometry.computeBoundingSphere();chunkG.add(m);chunks.set(k,m)}}
 function chooseCourse(k){if(COURSES[k]===CO)return;const b=$('course'+k).querySelector('small'),was=b.textContent;b.textContent='準備中…';setTimeout(()=>{useCourse(k);b.textContent=was},30)}
 // wet or dry road, long course only
-function applyDry(){U.uDry.value=isDry();U.uFog.value=(isDry()?.34:CO.fog)*(tod===2?.8:1);if(CO.th)CO.ph=dry?CO.dryPh:CO.wet;CO.lead='「描画効果を1つずつ」は、ゲートをくぐるたびに光や影などの効果が増えていく1周です。';
+function applyDry(){under=4;U.uDry.value=isDry();U.uFog.value=(isDry()?.34:CO.fog)*(tod===2?.8:1);if(CO.th)CO.ph=dry?CO.dryPh:CO.wet;CO.lead='「描画効果を1つずつ」は、ゲートをくぐるたびに光や影などの効果が増えていく1周です。';
  $('road').hidden=!CO.th;$('rDry').setAttribute('aria-checked',dry);$('rWet').setAttribute('aria-checked',!dry)}
 function setDry(v){dry=v;try{localStorage.setItem('setsugen-dry',v?'1':'0')}catch{}applyDry();for(const p of pool)p.t=p.l;pick(CARS.indexOf(K),1);place(TP())}
 // day, sunset, night: another sun, another sky, and the light of the whole scene follows from it
@@ -611,11 +618,11 @@ function useCourse(k){CO=COURSES[k];const o=CO;w=o.w||(o.w=o.build());GATES=mkGa
 
  mapT.image.data=w.map;mapF.image.data=w.F;U.uTh.value=o.th;U.uTrack.value=o.id==='suz'?1:0;U.uSw.value.set(...o.sw);U.uSe.value.set(...o.se);U.uSa.value.set(...o.sa);U.uTer.value.set(...w.uTer);
  applyTod();
- if(!o.props){o.props=o.th?w.landmarks():props.geometry;if(o.th)hills.geometry=w.far()}props.geometry=o.props;if(!matG)matG=lit(S.TERRAIN_V,S.TERRAIN_G_F,{},{MIRROR:1});terr.material=o.th?matG:matS;
+ if(!o.props){o.props=o.th?w.landmarks():props.geometry;if(o.th)hills.geometry=w.far()}props.geometry=o.props;setBlocks(o);if(!matG)matG=lit(S.TERRAIN_V,S.TERRAIN_G_F,{},{MIRROR:1});terr.material=o.th?matG:matS;
  for(const[,m]of chunks){chunkG.remove(m);m.geometry.dispose()}chunks.clear();kP.fill(1e5);kG.attributes.position.needsUpdate=true;for(const p of pool)p.t=p.l;
  drawAtlas();fitMap();secN='';$('sec').innerHTML='';$('lead').textContent=o.lead;$('credit').hidden=!o.th;if(o.credit)$('credit').innerHTML=o.credit;COURSES.forEach((q,j)=>$('course'+j).setAttribute('aria-checked',q===o));try{localStorage.setItem('setsugen-course',o.id)}catch{}
  place(TP());loadChunks(99);pick(CARS.indexOf(K),1)}
-COURSES[0].props=props.geometry;
+COURSES[0].props=props.geometry;setBlocks(COURSES[0]);
 const DBG={auto:false,manual:false};let last=0,acc=0,fc=0,hudT=0,cool=2;
 // even time steps: the browser's clock is rounded and jumpy, the screen is not, so the time of a frame is taken as whole screen refreshes; what that leaves out is paid back slowly
 let ref=1/60,owe=0;const hist=[];
@@ -637,6 +644,9 @@ function govern(raw){if(showOn())return govShow(raw);if(raw>.25){acc=fc=late=0;r
 let owed=0;function advance(dt,raw){if(race?.net&&raw>.05){owed=Math.min(raw,1);while(owed>.05){owed-=.05;update(.05)}dt=Math.max(owed,.001);owed=0}update(dt)}
 function frame(t){requestAnimationFrame(frame);if(DBG.manual)return;const raw=(t-last)/1000;last=t;if(paused)return;fps(raw);const dt=clamp(even(Math.max(raw,.001)),.001,.05);U.uTime.value+=dt;advance(dt,raw);loadTiles(c.x,c.z,false);loadChunks(1);draw(dt);if(cgT<12&&(cgT+=Math.min(raw,1))>=12)cgTry(0);if(mode!=='title'&&(hudT-=dt)<0){hud();hudT=.06}govern(raw)}
 // switch quality without reloading
+// most drives use every effect, on one course, at one time of day: the shaders are then built for exactly that, without the sums for the rest
+let spK='';function special(){const full=!grow&&!cmp&&on.every(v=>v)&&A.every(v=>v>=1),s=v=>v.toFixed(1),key=full?[U.uTh.value,U.uDry.value,U.uTrack.value,U.uNight.value].map(s).join():'';if(key===spK)return;spK=key;const q=key.split(',');
+ for(const m of[...litM,mAV,mCo,mBr,mFi]){const d=m.defines;if(key){d.KFULL=1;d.KTH=q[0];d.KDRY=q[1];d.KTRACK=q[2];d.KNIGHT=q[3]}else for(const k of['KFULL','KTH','KDRY','KTRACK','KNIGHT'])delete d[k];m.needsUpdate=true}}
 function setQ(k){qi=k;G=QL[k];try{localStorage.setItem('setsugen-quality',k)}catch{}const D=(m,o)=>{Object.assign(m.defines,o);m.needsUpdate=true};Q.BLK=G.BLK;Q.PCF=G.PCF;Q.SB=(2048/G.SM).toFixed(2);const fl=(m,k,v)=>{if(v)m.defines[k]=1;else delete m.defines[k]};if(G.cg)Q.CG=1;else delete Q.CG;fl(mFi,'CG',G.cg);cgTry(k===3);cgT=0;SEG.SEG=G.seg+'.';for(const m of litM){fl(m,'CG',G.cg);D(m,{...Q,...SEG});if(m.vertexShader.endsWith(S.OBJ_V))fl(m,'CUBE',G.cg&&m.uniforms.uCar.value>0);if(m===treeM||m===hills.material){if(G.cheap)m.defines.CHEAP=1;else delete m.defines.CHEAP}if(m.vertexShader.endsWith(S.OBJ_V)){if(G.cheap)m.defines.SOFT4=1;else delete m.defines.SOFT4}if(m.vertexShader.endsWith(S.TERRAIN_V)||m.fragmentShader.endsWith(S.SKY_F)){fl(m,'LITE',G.cheap||G.cg&&m.fragmentShader.endsWith(S.SKY_F))}}D(terrS.material,SEG);D(mAV,{AOS:G.AOS,VS:G.VS});D(mFi,{MBS:G.MBS});
  const p=pgs[G.seg]||(pgs[G.seg]=patch(G.seg));swap(tg,p);swap(tgS,p);swap(tHi,buildTree(T,G.lean?11:G.cg?14:G.hi?10:7,G.lean?16:G.cg?24:G.hi?20:11));swap(tLo,buildTree(T,G.hi?5:4,G.hi?8:6));swap(lHi,buildLeafTree(T,G.lean?70:G.hi?95:46,G.lean?1.28:G.hi?1.15:1.45));swap(lLo,buildLeafTree(T,G.hi?20:9,G.hi?1.9:2.5));
  under=4;SM=G.SM;shRT.setSize(SM,SM);{const d=shRT.depthTexture;d.dispose();d.image.width=d.image.height=SM;d.needsUpdate=true}applyTod();fg.instanceCount=G.fall;scale=top=1;acc=fc=late=bad=good=slow=0;capped=false;cool=2;resize();qUI();warm()}
