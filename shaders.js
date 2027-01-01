@@ -159,6 +159,7 @@ vec3 shade(S s,vec3 V){vec3 L=uSunDir;float sh=sunShadow(s.P,s.Ng),nl=dot(s.N,L)
  dl+=vec3(.55,.62,.72)*pow(sat(dot(V,-normalize(L+s.N*.45))),3.)*s.thin*ss*(sh*.8+.2)*.9;float ao=mix(1.,s.ao,F_AO);
  vec3 amb=mix(vec3(.46,.50,.58),textureCube(uIrr,s.N).rgb*1.12,F_HDRI)+uSa*ss*(1.-nl*.5)*.55;return s.alb*(uSunCol*dl+amb*ao+headlight(s.P,s.N))+amb*ao*.018;}
 #else
+float gLit;vec3 gAmb; // what the last call found: direct sun on the surface, and the light of the sky
 vec3 shade(S s,vec3 V){
  vec3 L=uSunDir;float ro=mix(.62,s.ro,F_ROUGH),nv=sat(dot(s.N,V));
  float sh=sunShadow(s.P,s.Ng),nl=dot(s.N,L);
@@ -172,6 +173,7 @@ vec3 shade(S s,vec3 V){
  float ao=mix(1.,s.ao*carAO(s.P,s.N),F_AO);
  vec3 amb=mix(vec3(.46,.50,.58),textureCube(uIrr,s.N).rgb*1.12,F_HDRI);
  amb+=uSa*ss*(1.-nl*.5)*.55;
+ gLit=sh*sat(nl);gAmb=amb;
  vec3 f0=mix(vec3(.04),s.alb,s.me);
  vec3 col=s.alb*(1.-s.me)*(uSunCol*dl+amb*ao+headlight(s.P,s.N)*mix(.55,1.,ao));
  float vh;float sp=ggx(s.N,V,L,max(ro,.09),vh);
@@ -447,6 +449,11 @@ ${LIVERY}void main(){if(uPass>.5&&dot(vP,uPlane.xyz)<uPlane.w)discard;
  vec3 Nn=normalize(N+(vec3(nf.r,nf.g,n.g)-.5)*(coat>.5?COATN:.5+sn*.5)*F_NORMAL);
  S s;s.P=vP;s.N=Nn;s.Ng=N;s.alb=alb;s.ro=ro;s.me=me;s.sss=sss;s.ao=uCar>.5?smoothstep(-.1,.75,vO.y)*.6+.4:1.;s.thin=sn;s.mir=0.;s.coat=coat;
  vec3 c=shade(s,V)+emi;
+ // cars keep their shape and colour in the shade and against the light: a soft lamp from the camera's side, as in a car film, that goes out where the sun does the work
+ if(uCar>.5&&ty!=3.&&ty!=4.){float dk=1.-sat(gLit*1.8),nv=sat(dot(N,V)),la=dot(alb,vec3(.3,.6,.1)),pt=coat*step(.15,ro),mx=max(alb.r,max(alb.g,alb.b));vec3 sky=mix(gAmb,vec3(dot(gAmb,vec3(.3,.6,.1))),.55)*mix(1.,2.8,uNight);
+  // dark paints need more of it than light ones to show their colour
+  c+=(alb+.008*pt)*sky*dk*mix(mix(2.1,.50,sat(la*1.7)),.25+6.3/(1.+20.*mx),pt)*(.30+.45*nv+.40*N.y)*mix(.62,1.12,smoothstep(.25,1.05,vO.y))*(1.-.5*me);
+  float ry=reflect(-V,N).y;c+=sky*dk*coat*((.05+.5*pow(1.-nv,4.))*smoothstep(-.05,.30,ry)*smoothstep(1.,.45,ry)+.17*smoothstep(.10,.20,ry)*smoothstep(.42,.30,ry));}
  if(ty==8.)c*=.22; // deep inside an opening
  
 #ifdef GHOST
@@ -484,9 +491,11 @@ void main(){vec3 r=vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0]),u=ve
  float a=iQ.z*6.28+iQ.y*.8*(iQ.z-.5),c=cos(a),s=sin(a);vec2 q=position.xy;vQ=q;vI=iQ;vec2 k=mat2(c,s,-s,c)*q*iP.w;vP=iP.xyz+r*k.x+u*k.y;
  vec4 h=uShM*vec4(iP.xyz,1.);vS=max(abs(h.x),abs(h.y))<1.?smoothstep(-.6,.6,texture2D(uShD,h.xy*.5+.5).r-h.z*170.+.4):1.;
  gl_Position=iQ.x*F_PART>.002?projectionMatrix*viewMatrix*vec4(vP,1.):vec4(2,2,2,1);}`;
-export const PUFF_F = `varying vec2 vQ;varying vec4 vI;varying vec3 vP;varying float vS;uniform sampler2D uNz;
+export const PUFF_F = `varying vec2 vQ;varying vec4 vI;varying vec3 vP;varying float vS;uniform sampler2D uNz;uniform mat4 uCarInv;
 void main(){float r=length(vQ);vec4 n=texture2D(uNz,vQ*.16+vI.z*7.);
  float a=smoothstep(1.,.05,r+(n.r-.5)*1.3+(n.g-.5)*.6)*min(vI.x,1.)*F_PART*smoothstep(-.05,.45,vP.y-vI.w)*smoothstep(1.6,4.6,distance(vP,cameraPosition));
+ // smoke between the camera and the car thins out, so that the car is always seen; beside and behind it stays thick
+ {vec3 o=((uCarInv*vec4(cameraPosition,1.)).xyz-vec3(0.,.72,0.))/vec3(1.05,.85,2.35),d=((uCarInv*vec4(vP,1.)).xyz-vec3(0.,.72,0.))/vec3(1.05,.85,2.35)-o;float t=-dot(o,d)/dot(d,d);a*=mix(1.,.10,smoothstep(1.55,.85,length(o+d*t))*smoothstep(.80,1.05,t));}
  vec3 V=normalize(vP-cameraPosition);float ph=.30+1.6*pow(sat(dot(V,uSunDir)),5.);
  vec3 c=mix(vec3(.62,.66,.74),vec3(.50,.60,.80),F_HDRI)*(.72+.5*n.g)+uSunCol*ph*vS*.55;c=mix(c,c*vec3(.80,.60,.40),uDust);gl_FragColor=vec4(c,a);}`;
 
