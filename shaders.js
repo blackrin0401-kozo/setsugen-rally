@@ -400,12 +400,19 @@ export const LIVERY=`vec3 livery(vec3 o){vec3 red=vec3(.70,.022,.016),wh=vec3(.8
   if(o.y<.32)c=mix(c,bk,.6);}
  return c;}
 `;
+export const DETAIL=`
+// detail drawn from the place on the car (o), fading to an even tone when too fine for the screen
+// twill: carbon cloth, over two and under two, on whichever plane the panel faces. fins: radiator core
+// rough cloth (the lamp surrounds) wraps a corner, so it is laid on one slanting plane and has no seams
+float twill(vec3 o,float ro){vec3 g=abs(cross(dFdx(o),dFdy(o)));vec2 p=ro>.5?vec2(abs(o.x)*.8-o.z*.6*sign(o.z),o.y*.85+abs(o.x)*.3+abs(o.z)*.4)*190.:(g.y>g.x&&g.y>g.z?o.xz:g.x>g.z?o.zy:o.xy)*130.;float w=max(fwidth(p.x),fwidth(p.y));vec2 c=floor(p),f=fract(p)-.5;float k=step(2.,mod(c.x+c.y,4.)),t=mix(f.x,f.y,k);return mix(mix(1.5,.62,k)*(1.15-1.6*t*t),1.,smoothstep(.35,1.0,w));}
+float fins(vec3 o){vec2 p=vec2(o.x*62.,o.z*72.);float w=max(fwidth(p.x),fwidth(p.y));vec2 f=abs(fract(p)-.5);float h=smoothstep(.50,.36,f.x)*smoothstep(.48,.26,f.y);return mix(.06+1.9*h,.75,smoothstep(.45,1.2,w));}
+`;
 export const OBJ_V = `attribute vec3 aC;attribute vec4 aM;varying vec3 vP,vN,vO,vC;varying vec4 vM;varying vec2 vUv;
 void main(){vO=position;vC=aC;vM=aM;vUv=uv;vec4 w=modelMatrix*vec4(position,1.);vP=w.xyz;vN=mat3(modelMatrix)*normal;gl_Position=projectionMatrix*viewMatrix*w;}`;
 export const OBJ_F = `varying vec3 vP,vN,vO,vC;varying vec4 vM;varying vec2 vUv;uniform sampler2D uAtlas,uDec;uniform float uCar,uBrake,uLiv,uBP;
 #ifdef GLOSS
-// your own car in the fine version: woven grille, drilled discs
-vec2 hexd(vec2 p){const vec2 s=vec2(1.,1.7320508);vec4 h=floor(vec4(p,p-vec2(.5,1.))/s.xyxy)+.5;vec4 q=vec4(p-h.xy*s,p-(h.zw+.5)*s);vec2 a=dot(q.xy,q.xy)<dot(q.zw,q.zw)?q.xy:q.zw;a=abs(a);return vec2(.5-max(dot(a,s*.5),a.x),0.);}
+// your own car in the fine version: woven grille, drilled discs, carbon cloth, radiator core
+${DETAIL}vec2 hexd(vec2 p){const vec2 s=vec2(1.,1.7320508);vec4 h=floor(vec4(p,p-vec2(.5,1.))/s.xyxy)+.5;vec4 q=vec4(p-h.xy*s,p-(h.zw+.5)*s);vec2 a=dot(q.xy,q.xy)<dot(q.zw,q.zw)?q.xy:q.zw;a=abs(a);return vec2(.5-max(dot(a,s*.5),a.x),0.);}
 #endif
 ${LIVERY}void main(){if(uPass>.5&&dot(vP,uPlane.xyz)<uPlane.w)discard;
 #ifdef GHOST
@@ -432,6 +439,7 @@ ${LIVERY}void main(){if(uPass>.5&&dot(vP,uPlane.xyz)<uPlane.w)discard;
  if(ty==16.)alb=pow(texture2D(uDec,vUv).rgb,vec3(2.2)); // artwork on glass, lamps and tyres
  if(ty!=9.&&ty!=1.&&!(ty==7.&&ro>.19&&me<.2))coat=0.; // clear coat on the painted body only
  if(ty==12.){float w=fwidth(vO.y)*62.,h=mix(1.,1.-smoothstep(.10-w,.10+w,hexd(vO.xy*62.).x),clamp(1.6-w*3.,0.,1.));alb*=mix(.08,1.,h);me*=h;}
+ if(ty==19.){float k=twill(vO,ro);alb*=k;ro*=mix(1.2,.85,step(1.,k));coat=step(ro,.45);}if(ty==18.)alb*=fins(vO);
  if(ty==14.){vec2 p=vUv;float r=length(p),a=atan(p.y,p.x);vec2 g=vec2(fract(a*36./6.28318+floor(r*5.)*.5)-.5,fract(r*5.)-.5);alb*=mix(1.,.12,smoothstep(.2,.14,length(g*vec2(r*1.1,1.))));}
  if(ty==4.){vec2 g=abs(fract(vO.xy*46.)-.5);emi*=.55+1.1*smoothstep(.5,.1,length(g));emi+=step(.12,vC.r)*vec3(1.5,.035,.03)*(.55+uBrake*2.2);} // ribbed lens, round lamps alight
  #endif

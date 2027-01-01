@@ -1,7 +1,7 @@
 // The showroom behind the car choice: one finely modelled car under studio light, a wet floor and embers in the air.
 // The paint mirrors one small picture of the surroundings, painted once at the start and used for every car. Nothing is mirrored live.
 // It draws nothing of the course, so it costs less than the road even at a much higher sharpness.
-import {LIVERY} from './shaders.js';
+import {LIVERY,DETAIL} from './shaders.js';
 export const HEX=`vec2 hexd(vec2 p){const vec2 s=vec2(1.,1.7320508);vec4 h=floor(vec4(p,p-vec2(.5,1.))/s.xyxy)+.5;vec4 q=vec4(p-h.xy*s,p-(h.zw+.5)*s);vec2 a=dot(q.xy,q.xy)<dot(q.zw,q.zw)?q.xy:q.zw;a=abs(a);return vec2(.5-max(dot(a,s*.5),a.x),0.);}`;
 const FIRE=`uniform sampler2D uNz;
 vec3 glow(vec3 d,float fine){float az=abs(atan(d.x,d.z))/6.28318,y=d.y;
@@ -28,7 +28,7 @@ const vec3 L1=vec3(.52,.74,.43),L2=vec3(-.72,.34,-.60);const vec3 C1=vec3(2.5,2.
 // the floor also hides light from below and throws a little of its own colour back
 float occ(vec3 o,vec3 n){return mix(1.,smoothstep(-.05,.72,o.y),.86*sat(.80-n.y*.6));}`;
 const CAR_V=`attribute vec3 aC;attribute vec4 aM;varying vec3 vP,vN,vO,vC;varying vec4 vM;varying vec2 vUv;uniform mat4 uBody;void main(){vUv=uv;vC=aC;vM=aM;vec4 o=uBody*vec4(position,1.);vO=o.xyz;vec4 w=modelMatrix*vec4(position,1.);vP=w.xyz;vN=mat3(modelMatrix)*normal;gl_Position=projectionMatrix*viewMatrix*w;}`;
-const CAR_F=COM+HEX+`uniform float uLiv;${LIVERY}varying vec3 vC;varying vec4 vM;varying vec2 vUv;uniform sampler2D uNz,uAtlas,uDec;uniform float uLamp;
+const CAR_F=COM+HEX+DETAIL+`uniform float uLiv;${LIVERY}varying vec3 vC;varying vec4 vM;varying vec2 vUv;uniform sampler2D uNz,uAtlas,uDec;uniform float uLamp;
 void main(){vec3 V=normalize(cameraPosition-vP),N=normalize(vN);bool bk=!gl_FrontFacing;if(bk)N=-N;float ty=floor(vM.w+.5),ro=vM.x,me=vM.y,coat=0.,fl=0.;vec3 alb=vC,emi=vC*vM.z;
   // clear coat on the painted body only; glass, lamps and metal just mirror by their own smoothness
  if(ty==7.)fl=coat=step(.19,ro)*step(me,.19);if(ty==9.||ty==16.)alb=pow(texture2D(uDec,vUv).rgb,vec3(2.2));if(ty==9.)fl=coat=1.;if(ty==1.){alb=livery(vO);ro=.30;fl=coat=1.;}
@@ -36,6 +36,7 @@ void main(){vec3 V=normalize(cameraPosition-vP),N=normalize(vN);bool bk=!gl_Fron
  if(ty==4.)emi=vC*.55;if(ty==3.)emi*=uLamp*9.;
  float hole=1.;
  if(ty==12.){float h=hexd(vO.xy*62.).x;float w=fwidth(vO.y)*62.;hole=mix(1.,1.-smoothstep(.10-w,.10+w,h),clamp(1.6-w*3.,.0,1.));alb=mix(vec3(.004),vec3(.05,.052,.056),hole);ro=.32;me=.6*hole;}
+ if(ty==19.){float k=twill(vO,ro);alb*=k;coat=step(ro,.45)*.8;ro*=mix(1.2,.85,step(1.,k));}if(ty==18.)alb*=fins(vO);
  if(ty==14.){vec2 p=vUv;float r=length(p),a=atan(p.y,p.x);vec2 g=vec2(fract(a*36./6.28318+floor(r*5.)*.5)-.5,fract(r*5.)-.5);ro=.24+.05*sin(r*420.);alb=vec3(.46,.455,.45);me=.95;N=normalize(N+(vec3(0.,1.,0.)*sin(r*900.)+.0)*.02);alb*=mix(1.,.10,smoothstep(.2,.14,length(g*vec2(r*1.1,1.))));}
  if(fl>.5)alb*=.80;float d1=sat(dot(N,L1)),d2=sat(dot(N,L2)),nv=sat(dot(N,V)),ao=occ(vO,N);
  if(ty==8.)ao*=.12;if(bk&&(ty==7.||ty==9.||ty==1.)){alb=vec3(.02);coat=0.;ro=.8;}
