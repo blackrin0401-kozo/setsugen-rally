@@ -21,3 +21,11 @@ html,body{position:fixed;inset:0;width:100%;-webkit-tap-highlight-color:transpar
 @media(orientation:portrait){.half:nth-child(2) .sw i{bottom:calc(20px + var(--sb))}}
 #upd{position:absolute;left:50%;top:calc(10px + var(--st));transform:translateX(-50%);z-index:4;min-height:48px;padding:6px 20px;background:#ffd84a;color:var(--deep);font-weight:700;border-radius:8px;white-space:nowrap;box-shadow:0 4px 20px #0008}
 #ver{font-size:12px;opacity:.75;margin:0}
+#inv{min-height:44px;padding:6px 18px}
+/* the room on a phone held sideways: number and players on the left, choices and start on the right, everything in view */
+@media(orientation:landscape) and (max-height:520px){
+ #friend:has(#frL:not([hidden]))>b{display:none}
+ #friend:has(#frL:not([hidden])) #frX{position:absolute;top:calc(10px + var(--st));left:max(14px,var(--sl));margin:0}
+ #frL:not([hidden]){grid-template:"n p" auto "c p" auto "l h" auto "l m" 1fr "i g" auto/minmax(0,1fr) minmax(0,1fr);gap:10px 22px!important;width:min(760px,100%);align-items:center}
+ #frL>span{grid-area:n}#lbC{grid-area:c;line-height:1}#lbL{grid-area:l;width:100%!important;min-width:0!important;align-self:start;align-content:start;min-height:136px}#frL>.pk{grid-area:p}#lbH{grid-area:h;justify-content:center}#lbM{grid-area:m;align-self:center;min-height:3em}#inv{grid-area:i}#lbG{grid-area:g}}
+#friend{background:#0b1a2ef0!important}

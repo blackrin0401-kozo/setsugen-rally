@@ -14,7 +14,7 @@ export function makeNet(on){let lobby,R=null,me='',host=false,code='',clk={},rx=
  return{
   get on(){return!!R},get host(){return host},get code(){return code},get me(){return label()},
   async ready(){if(lobby!==undefined)return!!lobby;try{lobby=window.claude?.use?await window.claude.use('room'):null}catch{lobby=null}return!!lobby},
-  async join(c,make,first){if(R)await this.leave();R=await lobby.join('race-'+c);me='';code=c;clk={};rx={};mine={};host=make;R.onPeers(ch=>{for(const p of ch.peers)if(!p.sameTab)hear(p);on.peers()},()=>on.lost());R.onConnection(v=>on.link(v),()=>{});await put({v:1,q:stamp(),h:make?1:0,...first});return true},
+  async join(c,make,first){if(R)await this.leave();R=await lobby.join(c,make);me='';code=c;clk={};rx={};mine={};host=make;R.onPeers(ch=>{for(const p of ch.peers)if(!p.sameTab)hear(p);on.peers()},()=>on.lost());R.onConnection(v=>on.link(v),()=>{});await put({v:1,q:stamp(),h:make?1:0,...first});return true},
   async leave(){const r=R;R=null;host=false;code='';try{await r?.leave()}catch{}},
   put,list:()=>others().map(info),
   // the maker of the room leads; if they go, the first name in order takes over
