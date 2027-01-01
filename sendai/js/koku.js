@@ -1,5 +1,5 @@
 // 国分町: 国分町通・稲荷小路・虎屋横丁とその周り。建物の形・道・一方通行・凱旋門ビルと交番の位置は OpenStreetMap どおり。
-// 店の名前はすべて架空。看板の並びや外壁は現地のふんいきに寄せた創作
+// 地図に載っている店は実名 (mikake.js, mei.js)。すき間をうめる店とスナックの塔の名前は架空。看板の並びや外壁は現地のふんいきに寄せた創作
 import * as OM from './omise.js';
 import {KN} from './kind.js';
 import {T,Geo,clamp,mix,hex,rng} from './util.js';

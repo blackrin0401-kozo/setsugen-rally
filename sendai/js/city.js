@@ -18,6 +18,7 @@ import * as AR from './arcade.js';
 import * as RL from './real.js';
 import * as SD from './sendai.js';
 import * as MK from './mikake.js';
+import * as SN from './shina.js';
 export const walks=SD.walks,taxis=SD.taxis,sdTick=SD.tick,indoor=(x,y,z)=>EK.indoor({x,y:y+1.2,z})||TH.indoor({x,y:y+1.2,z});
 export const B={x0:head.b[0],z0:head.b[1],x1:head.b[2],z1:head.b[3]},TS=head.ts,NTX=(B.x1-B.x0)/TS,NTZ=(B.z1-B.z0)/TS;
 const GR=head.gr,GX=B.x0-head.pad,GZ=B.z0-head.pad,NX=head.nx,NZ=head.nz;
@@ -93,7 +94,7 @@ export const laneOff=(e,k)=>{const l=lanes(e);return l.two?(e.c>4?e.w*.23:e.w/2-
 export let mapCv,satCv;
 let farB;
 export async function load(prog){
- await Promise.all([KD.load(),OM.load()]);MJ.init(OM.chars(ST).map((s,i)=>s+MK.EXTRA[i]));const fb=fetch('a/far.bin').then(r=>r.arrayBuffer());
+ await Promise.all([KD.load(),OM.load()]);MJ.init(OM.chars(ST).map((s,i)=>[...new Set(s+MK.EXTRA[i]+SN.CHARS[i])].join('')));const fb=fetch('a/far.bin').then(r=>r.arrayBuffer());
  const bin=Uint8Array.from(atob(data),c=>c.charCodeAt(0));A=new(head.i4?Int32Array:Int16Array)(await new Response(new Blob([bin]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer());prog(.12);
  const un=k=>{const s=sec(k),o=new Float32Array(NX*NZ);for(let j=0;j<NZ;j++){let v=0;for(let i=0;i<NX;i++){v+=s[j*NX+i];o[j*NX+i]=v/100}}return o};H=un('H');W=un('W');
  let a=sec('N');for(let i=0;i<a.length;i+=3)nodes.push({x:a[i]/10,z:a[i+1]/10,sg:a[i+2],e:[],i:i/3});

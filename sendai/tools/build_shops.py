@@ -1,6 +1,6 @@
 """店1軒ごとの位置・業種・階。build_use.py のあとに動かす。
 使い方: python3 build_shops.py <place.parquet のフォルダ>   → js/omise-data.js
- 位置と業種は Overture Maps、階は住所の書き方(「3F」「地下1階」)から。店の名前は、業種の見分けと重なりの整理にだけ使い、書き出さない"""
+ 位置と業種は Overture Maps、階は住所の書き方(「3F」「地下1階」)から。店の名前つきの一覧を作業フォルダの shops.json に書く (names.mjs が使う)"""
 import sys,re,json,zlib,base64,collections,difflib,unicodedata
 import numpy as np,shapely,shapely.wkb as wkb
 from shapely.strtree import STRtree
