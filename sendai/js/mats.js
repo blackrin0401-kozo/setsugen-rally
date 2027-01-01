@@ -125,11 +125,11 @@ const WALLD=`
   else{vec2 q=vW.xz/3.;vec3 t=tex(9.,q).rgb;c=(vB.w>1.5?c*mix(vec3(1.),t*1.9,.55)*(.72+.5*texture2D(uNoise,vW.xz*.05).r):mix(vec3(.30,.31,.30),vec3(.24,.30,.27),step(.6,sd))*t*(.6+.7*texture2D(uNoise,vW.xz*.05).r));vec3 tn=texN(9.,q);Nw=normalize(vec3(tn.x*fd,1.,tn.y*fd));rough=.88;float pd=smoothstep(.55,.7,texture2D(uNoise,vW.xz*.08).r)*uWet;rough=mix(rough,.08,pd);c*=1.-.35*uWet;}
  }else{
   vec3 T=vec3(-Ng.z,0.,Ng.x);vec3 ry=vec3(dot(V,T),V.y,max(dot(V,-Ng),.04));vec3 sr=vec3(dot(uSun,T),uSun.y,max(dot(uSun,Ng),.02));
-  float fh=ty<.5?2.9:ty<1.5?3.:ty>4.5&&ty<5.5?5.:ty>9.5&&ty<10.5?3.1:ty>11.5?3.05:3.5,fw=ty<.5?3.4:ty<1.5?3.2:ty<2.5?1.7:ty<3.5?1.5:ty<4.5?2.5:ty<5.5?6.:ty>9.5&&ty<10.5?5.4:ty>11.5?3.:2.9;fw*=.88+.3*fract(sd*13.7);
+  float fh=ty<.5?2.9:ty<1.5?3.:ty>4.5&&ty<5.5?5.:ty>9.5&&ty<10.5?3.1:ty>11.5?3.05:3.5,fw=ty<.5?3.4:ty<1.5?3.2:ty<2.5?1.7:ty<3.5?1.5:ty<4.5?2.5:ty<5.5?6.:ty>9.5&&ty<10.5?5.4:ty>11.5?3.:2.9;fw*=.88+.3*fract(sd*13.7);float cm=step(12.5,ty),ct=floor(ty+.001),cf=floor(fract(vB.x+.001)*10.);if(cm>.5){fh=H/max(1.,floor(H/3.75+.35));fw=(ct<13.5?6.2:ct<14.5?2.9:ct<15.5?6.6:5.4)*(.94+.12*fract(sd*13.7));}
   vec2 q=vec2(u.x/fw+sd*3.,u.y/fh),id=floor(q),f=fract(q),w=fwidth(q)*.7+.004;float r=h21(id+sd*91.),r2=h21(id*1.7+sd*37.),blur=clamp(max(w.x,w.y)*2.2-.35,0.,1.),win=0.,top=step(H-.6,u.y),fr=0.;
   vec4 W=vec4(0.);float rec=.16;float lit_=step(r,uLit*(ty<1.5?.62:ty>5.5?.2:.5));vec3 warm=mix(vec3(1.,.70,.38),vec3(.86,.93,1.),step(ty<1.5?.72:.35,r2));
   // 仕上げ: タイル, 吹付け, コンクリート
-  float fin=fract(sd*7.31);float ly=ty<.5?7.:ty<1.5?(fin<.68?8.:7.):ty<2.5?(fin<.5?8.:fin<.8?6.:7.):ty<4.5?(fin<.55?8.:fin<.8?7.:6.):ty>5.5&&ty<10.5?6.:ty>11.5&&fin<.5?8.:7.,sc=ly>7.5?1.2:ly<6.5?3.6:3.;vec2 tp=vec2(u.x,-u.y)/sc;vec3 tn=texN(ly,tp);if(ly>6.5&&ly<7.5)tn.xy*=.4;vec3 tc=tex(ly,tp).rgb;float bal=0.,in_=0.;
+  float fin=fract(sd*7.31);float ly=ty<.5?7.:ty<1.5?(fin<.68?8.:7.):ty<2.5?(fin<.5?8.:fin<.8?6.:7.):ty<4.5?(fin<.55?8.:fin<.8?7.:6.):ty>5.5&&ty<10.5?6.:ty>11.5&&fin<.5?8.:7.,sc=1.;if(cm>.5)top=0.;if(cm>.5)ly=cf<.5?7.:cf<1.5?8.:cf<2.5?6.:7.;sc=ly>7.5?1.2:ly<6.5?3.6:3.;vec2 tp=vec2(u.x,-u.y)/sc;vec3 tn=texN(ly,tp);if(ly>6.5&&ly<7.5)tn.xy*=.4;vec3 tc=tex(ly,tp).rgb;float bal=0.,in_=0.;
   c*=.86+.26*dn;
   if(ty<.5){W=vec4(.3,.32,.72,.78)*step(.38,r2);float s=fract(u.y/.24);if(fin>.4){c*=.9+.1*smoothstep(.04,.12,s);tn=vec3(0.,s<.1?-.22:0.,.75);tc=vec3(.95);}rec=.09;float tw=fract(sd*23.7);if(H>5.4&&tw>.42){float lo=1.-step(3.05,u.y);c*=mix(vec3(1.),tw>.8?vec3(.42,.33,.27):tw>.62?vec3(.50,.54,.58):vec3(.78,.66,.54),lo);float bl=smoothstep(.10,.07,abs(u.y-3.05));c=mix(c,tw>.62?vec3(.62,.60,.56):vec3(.20,.16,.13),bl);}}
   else if(ty<1.5){if(sd>.62)W=vec4(.25,.3,.75,.74);else{W=vec4(.10,.02,.92,.80);bal=1.;rec=1.25;}}
@@ -142,7 +142,14 @@ const WALLD=`
   else if(ty<9.5)W=vec4(.04,.16,.96,.84);
   else if(ty<10.5)W=vec4(-.1,.34,1.1,.92);
   else if(ty<11.5){float s=fract(u.x/1.);tn=vec3(s<.03?-.5:s>.97?.5:0.,0.,.62);tc=vec3(s<.03||s>.97?.72:.93);c*=1.-.10*step(u.y,.5);}
-  else W=vec4(.27,.30,.73,.80);
+  else if(cm<.5)W=vec4(.27,.30,.73,.80);
+  else{ // 大学の校舎: 13 ベランダの横帯, 14 縦の柱列, 15 柱のあいだの帯窓, 16 窓の少ない壁。仕上げは小数第1位
+   if(cf>2.5){float s=fract(u.x/.9);tn=vec3(s<.04?-.4:0.,0.,.55);tc=vec3(s<.04?.74:.92);}
+   if(ct<13.5){W=vec4(.045,.36,.955,.93);rec=.95;c*=1.-.16*smoothstep(.05,.0,f.y);}
+   else if(ct<14.5){float po=1.-step(.36,f.x);W=vec4(.40,.13,.985,.97);rec=.34;c=mix(vec3(.075,.078,.082),c*(.80+.2*smoothstep(.0,.06,f.x)*smoothstep(.36,.30,f.x)),po);}
+   else if(ct<15.5){W=vec4(.10,.35,.985,.84);rec=.24;float co=1.-step(.085,f.x);c*=mix(1.,mix(1.12,.62,smoothstep(.055,.085,f.x)),co);c*=1.-.14*bx(f,vec2(.10,.0),vec2(.985,.05),w);}
+   else{W=vec4(.33,.36,.67,.74)*step(.52,r2);rec=.16;}
+  }
   float avc=(W.z-W.x)*(W.w-W.y);win=bx(f,W.xy,W.zw,w)*(1.-top);
   if(bal>.5){win=bx(f,vec2(-.1,.36),vec2(1.1,.97),w)*(1.-top);}
   if(ty>9.5&&ty<10.5){float col_=1.-bx(f,vec2(.06,-.1),vec2(.94,1.1),w),o=bx(f,W.xy,W.zw,w)*(1.-top)*(1.-col_);vec2 h2=f+ry.xy/ry.z*1.6/vec2(fw,fh);float car=step(.35,h21(floor(vec2(q.x+ry.x/ry.z*.3,id.y))+7.))*bx(vec2(fract(h2.x*2.),h2.y),vec2(.1,-.4),vec2(.9,.42),vec2(.03));c=mix(c,mix(vec3(.05,.05,.052),vec3(.16,.16,.17)*(.6+h21(id+3.)),car)+vec3(.05)*smoothstep(.7,.92,f.y),o);emi+=o*vec3(.85,.92,1.)*uNight*(.05+.22*smoothstep(.72,.90,f.y));W=vec4(0.);win=0.;avc=0.;}
@@ -167,7 +174,7 @@ const WALLD=`
    }else{
     float a=bx(f2,W.xy,W.zw,w*.5);if(win>.5&&a<.5){c*=.85;ao=.62;No=normalize(vec3(0.,ry.y>0.?-1.:1.,0.)*step(abs(f2.x-.5),.5)*.0+Ng*.2+(f2.x<W.x?T:f2.x>W.z?-T:vec3(0.,f2.y<W.y?1.:-1.,0.)));rough=.7;}win=min(win,a);
     vec2 sf=f2+sr.xy/sr.z*rec/cs;if(a>.5)gSh*=mix(1.,bx(sf,W.xy,W.zw,vec2(.02)),1.-blur);
-    vec2 wf=(f2-W.xy)/(W.zw-W.xy);float nm=ty<.5?2.:ty>2.5&&ty<3.5?1.:W.z>1.?1.:2.;vec2 mf=vec2(fract(wf.x*nm),wf.y);float th=.045/(fw*(W.z-W.x))*nm;fr=1.-bx(mf,vec2(th,.02),vec2(1.-th,.98),w*.5);if(ty<2.5&&ty>1.5||ty>5.5)fr=max(fr,bx(mf,vec2(0.,.66),vec2(1.,.685),w*.3));c=mix(c,ty<3.5&&ty>2.5?vec3(.20,.22,.23):mix(vec3(.12,.12,.13),vec3(.6,.6,.6),step(.5,fract(sd*3.7))),fr*win);if(fr*win>.5){rough=.35;No=Ng;metal=.5;}win*=1.-fr;}
+    vec2 wf=(f2-W.xy)/(W.zw-W.xy);float nm=ty<.5?2.:ty>2.5&&ty<3.5?1.:W.z>1.?1.:2.;if(cm>.5)nm=ct<13.5||ct>14.5&&ct<15.5?4.:ct<14.5?1.:2.;vec2 mf=vec2(fract(wf.x*nm),wf.y);float th=.045/(fw*(W.z-W.x))*nm;fr=1.-bx(mf,vec2(th,.02),vec2(1.-th,.98),w*.5);if(ty<2.5&&ty>1.5||ty>5.5)fr=max(fr,bx(mf,vec2(0.,.66),vec2(1.,.685),w*.3));c=mix(c,ty<3.5&&ty>2.5?vec3(.20,.22,.23):mix(vec3(.12,.12,.13),vec3(.6,.6,.6),step(.5,fract(sd*3.7))),fr*win);if(fr*win>.5){rough=.35;No=Ng;metal=.5;}win*=1.-fr;}
    // 室内
    float rw=ty>1.5&&ty<3.5?3.:1.;float rid=floor(q.x/rw);vec2 rp=vec2((f2.x+q.x-f.x-rid*rw)*fw,f2.y*fh);float rk=h21(vec2(rid,id.y)+sd*91.);lit_=step(rk,uLit*(ty<1.5?.62:ty>5.5?.2:.5));vec3 rm=room(clamp(rp,vec2(.02),vec2(rw*fw-.02,fh-.02)),vec2(rw*fw,fh),ty<1.5?3.6:7.,ry,rk,lit_*uNight);
    float cu=0.;vec3 cc=vec3(.8);if(ty<1.5){float op=.12+.5*r2;float x=abs(f2.x-.5)/((W.z-W.x)*.5);cu=step(op,x)*step(.25,r)+step(r,.25);cc=mix(vec3(.72,.68,.6),vec3(.55,.5,.42)*vec3(1.,.95+.1*r,.8+.4*r2),step(.4,r2))*(.72+.28*sin(f2.x*fw*46.+sin(f2.x*fw*13.)*2.));}
@@ -223,6 +230,11 @@ export const archIn=lit(L({side:T.DoubleSide}),'archIn',{...ARCH,d:`
 #define uWet 0.
 #define uSnow 0.
 `+ARCH.d.replace('uLit*.8);','max(uLit*.8,.8));').replace('lit_*uNight)','lit_*max(uNight,.6))').replace('*uNight*1.2;}','*max(uNight,.5)*1.2;}')+` if(kd<.5||kd>2.5&&kd<3.5||kd>5.5&&kd<11.5){float gl=max(smoothstep(371.,376.,vW.x)*step(44.,vW.y),step(vW.x,300.));float k=(Ng.y>.5?.60:Ng.y<-.5?.40:.50)*mix(1.,mix(.35,.8,uNight),gl);k*=.86+.28*texture2D(uNoise,vW.xz*.021).r;emi+=c*k*vec3(1.,.955,.88);}lm=0.;`});
+// 大学の食堂などの室内: 昼は窓の光と照明、夜は照明で明るい。雨や雪を受けない
+export const archRoom=lit(L({side:T.DoubleSide}),'archRoom',{...ARCH,d:`
+#define uWet 0.
+#define uSnow 0.
+`+ARCH.d+` if(kd<.5||kd>2.5&&kd<3.5||kd>5.5&&kd<11.5){float k=Ng.y>.5?.40:Ng.y<-.5?.34:.38;emi+=c*k*mix(.80,1.,uNight)*vec3(1.,.955,.88);}lm=0.;`});
 export const glassPane=lit(new T.MeshStandardMaterial({color:0x9fb6b8,roughness:.05,metalness:.1,transparent:true,opacity:.26,side:T.DoubleSide,depthWrite:false}),'pane',{d:'float F=pow(1.-abs(dot(V,Ng)),4.);diffuseColor.a=mix(diffuseColor.a,.85,F);rough=.05;'});
 export const props=lit(L({side:T.DoubleSide,roughness:.5}),'props',{vdecl:'attribute float em;varying float vE;',vert:'vE=em;',decl:'varying float vE;',d:'float t=texture2D(uNoise,vW.xz*.7+vW.y*.5).r;diffuseColor.rgb*=.82+.36*t;rough=.38+.35*t;if(vE>.001){float on=vE>1.5?1.:uNight;emi+=diffuseColor.rgb*fract(vE)*9.*on;}'});
 export const sign=lit(new T.MeshStandardMaterial({side:T.DoubleSide,roughness:.32}),'sign',{vdecl:'attribute vec2 su;attribute float sf;varying vec2 vS;flat varying float vF;',vert:'vS=su;vF=sf;',decl:'varying vec2 vS;flat varying float vF;',d:`vec3 t=texture2D(uSigns,vS).rgb;diffuseColor.rgb=t*.8;float fl=vF>.93?step(.12,fract(sin(floor(uTime*9.)*vF*77.)*43.)):1.;emi+=t*uNight*(.95+vF*.9)*fl;`});

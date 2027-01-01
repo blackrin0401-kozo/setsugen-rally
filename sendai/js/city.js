@@ -9,11 +9,12 @@ import * as MI from './mise.js';
 import * as KO from './koku.js';
 import * as ME from './meisho.js';
 import * as NW from './niwa.js';
+import * as TH from './tohoku.js';
 import * as EK from './eki.js';
 import * as AR from './arcade.js';
 import * as RL from './real.js';
 import * as SD from './sendai.js';
-export const walks=SD.walks,taxis=SD.taxis,sdTick=SD.tick,indoor=(x,y,z)=>EK.indoor({x,y:y+1.2,z});
+export const walks=SD.walks,taxis=SD.taxis,sdTick=SD.tick,indoor=(x,y,z)=>EK.indoor({x,y:y+1.2,z})||TH.indoor({x,y:y+1.2,z});
 export const B={x0:head.b[0],z0:head.b[1],x1:head.b[2],z1:head.b[3]},TS=head.ts,NTX=(B.x1-B.x0)/TS,NTZ=(B.z1-B.z0)/TS;
 const GR=head.gr,GX=B.x0-head.pad,GZ=B.z0-head.pad,NX=head.nx,NZ=head.nz;
 export const nodes=[],edges=[],blds=[],names=head.rn,signals=[],arcades=[],rails=[],poles=[],spots={vend:[],stop:[],bench:[],post:[]};
@@ -154,7 +155,7 @@ function station(){for(let i=rails.length;i--;)if(rails[i].len<120&&rails[i].p.s
  RL.build(blds,b=>{const o=[];for(let i=0;i<b.p.length;i++){const a=b.p[i],c=b.p[(i+1)%b.p.length],l=d2(...a,...c);if(l<2.6)continue;const nx=(c[1]-a[1])/l,nz=-(c[0]-a[0])/l,x=(a[0]+c[0])/2,z=(a[1]+c[1])/2,e=nearEdge(x+nx*3,z+nz*3,16),A=arcades.some(k=>near(k.p,x+nx*3,z+nz*3).d<7);if((A||e&&e.d<e.e.w/2+(e.e.s||0)+4&&(e.x-x)*nx+(e.z-z)*nz>0)&&(b.fr1||(b.t===4||b.t===2)&&night(x,z)>.3||A))o.push({x,z,nx,nz})}return o},SD.SKIP,group);
  {const g=new Geo({gm:1}),l=new Geo,W=[.72,.72,.70];for(const p of SD.PAVE){const e=earcut([p]);for(const f of e.f)drape(g,e.v[f[0]],e.v[f[1]],e.v[f[2]],0,-.03)}const m=new T.Mesh(g.make(),M.pave);m.receiveShadow=true;group.add(m);const ln=(a,b,w)=>{const L=d2(...a,...b),n=Math.ceil(L/4),nx=(b[1]-a[1])/L*w/2,nz=-(b[0]-a[0])/L*w/2;for(let i=0;i<n;i++){const P=(t,s)=>{const x=mix(a[0],b[0],t)+nx*s,z=mix(a[1],b[1],t)+nz*s;return[x,gh(x,z)+.03,z]};l.quad(P(i/n,-1),P((i+1)/n,-1),P((i+1)/n,1),P(i/n,1),W)}};SD.lines.forEach(q=>ln(...q));const o=new T.Mesh(l.make(),M.paint);o.receiveShadow=true;group.add(o)}
  // デッキや新しい建物と重なる、もとの木・柱・当たり判定を片づける
- const hit=o=>SD.platY(o.x,o.z)>-1e8||inBuilding(o.x,o.z);for(const[x,z,r]of[...KO.clear,...ME.clear])for(const L of[tt,tp]){for(const k in L)L[k]=L[k].filter(o=>d2(o.x,o.z,x,z)>r);for(const l of grid.values())for(const s of l)if(s.r&&s.r<.45&&!SD.own.has(s)&&d2(s.x,s.z,x,z)<r)s.y1=s.y0}for(const L of[tt,tp])for(const k in L)L[k]=L[k].filter(o=>o.x<100||o.x>600||o.z<-300||o.z>240||!hit(o));for(let i=poles.length;i--;){const o=poles[i];if(o.x>100&&o.x<600&&o.z>-300&&o.z<240&&hit(o))poles.splice(i,1)}
+ const hit=o=>SD.platY(o.x,o.z)>-1e8||inBuilding(o.x,o.z);const CL=new Map;for(const c of[...KO.clear,...ME.clear,...TH.clear])for(let i=Math.floor((c[0]-c[2])/32);i<=Math.floor((c[0]+c[2])/32);i++)for(let j=Math.floor((c[1]-c[2])/32);j<=Math.floor((c[1]+c[2])/32);j++){const k=i*4096+j;CL.has(k)?CL.get(k).push(c):CL.set(k,[c])}const cleared=(x,z)=>{const l=CL.get(Math.floor(x/32)*4096+Math.floor(z/32));return!!l&&l.some(c=>d2(x,z,c[0],c[1])<c[2])};for(const L of[tt,tp])for(const k in L)L[k]=L[k].filter(o=>!cleared(o.x,o.z));for(const l of grid.values())for(const s of l)if(s.r&&s.r<.45&&!SD.own.has(s)&&cleared(s.x,s.z))s.y1=s.y0;for(const L of[tt,tp])for(const k in L)L[k]=L[k].filter(o=>o.x<100||o.x>600||o.z<-300||o.z>240||!hit(o));for(let i=poles.length;i--;){const o=poles[i];if(o.x>100&&o.x<600&&o.z>-300&&o.z<240&&hit(o))poles.splice(i,1)}
  for(const l of grid.values())for(const s of l)if(s.r&&s.r<.45&&s.x>100&&s.x<600&&s.z>-300&&s.z<240&&!s.sd&&s.y1-s.y0<10&&SD.platY(s.x,s.z)>-1e8&&!SD.own.has(s))s.y1=s.y0;
  for(const o of SD.trees){const t=tileOf(o.x,o.z);(tt[t]||(tt[t]=[])).push(o)}for(const l of SD.lamps)poles.push(l)}
 
@@ -170,7 +171,7 @@ function lightMap(){const k=.4,c=document.createElement('canvas');c.width=(B.x1-
  const warm=sp(255,205,140),cool=sp(190,220,255),gold=sp(255,170,60),neon=[sp(255,70,120),sp(80,190,255),sp(255,190,70),sp(180,90,255)];g.globalCompositeOperation='lighter';const dot=(s,x,z,r,a)=>{g.globalAlpha=a;g.drawImage(s,(x-B.x0-r)*k,(z-B.z0-r)*k,r*2*k,r*2*k)};
  for(const p of poles)if(p.lamp){const o=p.big?1.8:.6;dot(p.big?warm:cool,p.x+Math.sin(p.yaw)*o,p.z+Math.cos(p.yaw)*o,p.big?17:13,p.big?.62:.55)}
  const R=rng(8);for(const b of blds){const z=night(b.cx,b.cz);if(b.t===4&&z>.15||b.t===2&&z>.3)dot(R()<z*.42?neon[R()*4|0]:warm,b.cx,b.cz,10+Math.sqrt(b.area)*.9,.13+.12*z)}
- for(let x=190;x<566;x+=11)for(let z=-72;z<176;z+=11)if(SD.paved(x,z))dot(warm,x,z,15,.20);for(const e of arcades)for(let s=0;s<e.len;s+=9){const q=along(e,s);dot(warm,q.x,q.z,13,.62)}for(const e of JZ())for(let s=0;s<e.len;s+=9){const q=along(e,s);dot(gold,q.x,q.z,15,.2)}for(const[x,z,k,i]of KO.glow){dot(warm,x,z,12,.22*k);dot(neon[i],x,z,11,.34*k)}for(const[x,z,r,a]of ME.glow)dot(r>30?cool:warm,x,z,r,a);for(const s of spots.vend)dot(cool,s.x+Math.sin(s.yaw),s.z+Math.cos(s.yaw),4,.8);
+ for(let x=190;x<566;x+=11)for(let z=-72;z<176;z+=11)if(SD.paved(x,z))dot(warm,x,z,15,.20);for(const e of arcades)for(let s=0;s<e.len;s+=9){const q=along(e,s);dot(warm,q.x,q.z,13,.62)}for(const e of JZ())for(let s=0;s<e.len;s+=9){const q=along(e,s);dot(gold,q.x,q.z,15,.2)}for(const[x,z,k,i]of KO.glow){dot(warm,x,z,12,.22*k);dot(neon[i],x,z,11,.34*k)}for(const[x,z,r,a]of[...ME.glow,...TH.glow])dot(r>30?cool:warm,x,z,r,a);for(const s of spots.vend)dot(cool,s.x+Math.sin(s.yaw),s.z+Math.cos(s.yaw),4,.8);
  const t=new T.CanvasTexture(c);t.flipY=false;t.magFilter=t.minFilter=T.LinearFilter;t.generateMipmaps=false;M.U.uLM.value=t;M.U.uLMb.value.set(B.x0,B.z0,B.x1-B.x0,B.z1-B.z0);
  // 地面の高さの絵。街灯の光がとどく高さを地面から測る
  const h=new Uint16Array(NX*NZ);for(let i=0;i<h.length;i++)h[i]=T.DataUtils.toHalfFloat(H[i]);const q=new T.DataTexture(h,NX,NZ,T.RedFormat,T.HalfFloatType);q.magFilter=q.minFilter=T.LinearFilter;q.needsUpdate=true;M.U.uHT.value=q;M.U.uHb.value.set(GX-GR/2,GZ-GR/2,NX*GR,NZ*GR)}
@@ -222,7 +223,7 @@ const WC={0:[0xe8e2d4,0xd9cdb8,0xcfd2d0,0xb9a78e,0xf0ece2,0x9d8f7f,0xc7b49a,0x8a
 const facing=(b,i)=>{const a=b.p[i],c=b.p[(i+1)%b.p.length],l=d2(...a,...c);if(l<2.6)return null;const nx=(c[1]-a[1])/l,nz=-(c[0]-a[0])/l,x=(a[0]+c[0])/2,z=(a[1]+c[1])/2;for(const d of[1.2,2.6,4.2]){const s=surf(x+nx*d,z+nz*d);if(s<3)return{l,nx,nz,x,z,d,s}}return{l,nx,nz,x,z,d:0,s:9}};
 function building(b,g,rich,sg){if(SD.SKIP.has(b.i))return;if(RL.ids.has(b.i)){if(rich&&sg){const zn=night(b.cx,b.cz);for(let i=0;i<b.p.length;i++){const f=facing(b,i);if(f&&f.d&&f.l>3.4&&!KO.own(b,f))b.solo||signs(b,f,b.fr1||zn>.2?1:0,zn,sg,b.g+b.h)}}return}const pal=WC[b.t],c=b.wc||hex(pal[b.sd*997%pal.length|0]),n=b.p.length,wt=b.wt??b.t,bi=[wt,b.sd,b.h,b.rc?2:0];let eave=b.g+b.h,house=(b.t===0||b.t===7)&&b.h<16,rc=b.rc||hex(RC[b.sd*733%RC.length|0]);let rect=null;
  if(house){rect=obb(b.p);if(rect.a*.70>b.area)rect=null;else{const rise=Math.min(rect.w*.5*(b.t===7?.95:.52),b.h*.42);eave=b.g+b.h-rise*.9;rect.rise=rise}}
- let u=0;const zn=night(b.cx,b.cz);for(let i=0;i<n;i++){const a=b.p[i],q=b.p[(i+1)%n],l=d2(...a,...q),nx=(q[1]-a[1])/l,nz=-(q[0]-a[0])/l;let shop=0,f=null;if(rich&&(b.fr1||b.t===4||b.t===2||b.t===1&&zn>.2)){f=facing(b,i);if(f&&l>3.4&&(b.fr1&&(f.d||b.solo&&b.area>230&&NW.front(b)?.a===a)||f.d&&!b.solo&&zn>.3&&wt!==10&&wt!==6&&b.k!==KD.K.給油所))shop=b.sv||1}
+ let u=0;const zn=night(b.cx,b.cz);for(let i=0;i<n;i++){const a=b.p[i],q=b.p[(i+1)%n],l=d2(...a,...q),nx=(q[1]-a[1])/l,nz=-(q[0]-a[0])/l;let shop=0,f=null;if(rich&&!b.uni&&(b.fr1||b.t===4||b.t===2||b.t===1&&zn>.2)){f=facing(b,i);if(f&&l>3.4&&(b.fr1&&(f.d||b.solo&&b.area>230&&NW.front(b)?.a===a)||f.d&&!b.solo&&zn>.3&&wt!==10&&wt!==6&&b.k!==KD.K.給油所))shop=b.sv||1}
   const y0=b.y0,V=(p,y,uu)=>g.v(p[0],y,p[1],nx,0,nz,c,{bi:[wt,b.sd,b.h,shop],bu:[uu,y-b.g]}),A0=V(a,y0,u),B0=V(q,y0,u+l),C0=V(q,eave,u+l),D0=V(a,eave,u);g.q(A0,D0,C0,B0);u+=l;
   if(rich&&f&&f.d&&sg&&!b.solo&&!KO.own(b,f))signs(b,f,shop,zn,sg,eave)}
  const ex=(uu,v)=>({bi,bu:[uu,v]});

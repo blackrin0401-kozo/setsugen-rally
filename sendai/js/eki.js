@@ -23,7 +23,7 @@ export function shell({ext,wall,BR,TILE,PAN,GL,SHEET}){const nz=pz(372,-12.1),sz
  wall([443,39],[441.9,n2-2],50,55,C(0x7f9496),GL(9,2.4),0,50)}
 // ガラスの正面。自動ドアのところは開いている
 const doors={'-30':[[-16,-12],[-10,-6]],34:[[36,39.4],[41.3,45],[47,50.7],[52.6,56]],92:[[94.4,97.4],[100.3,103.7]]};
-const glassWall=(a,b,y0,y1,o=[],{x3=1.8,h=2.7,fr=C(0x8f979a)}={})=>{// a→b の途中 o=[[s0,s1]] は出入口
+export const glassWall=(a,b,y0,y1,o=[],{x3=1.8,h=2.7,fr=C(0x8f979a)}={})=>{// a→b の途中 o=[[s0,s1]] は出入口
  const L=K.d2(...a,...b),P=s=>[mix(a[0],b[0],s/L),mix(a[1],b[1],s/L)],gp=K.pane(),q=(s,t,u,v)=>{const p=P(s),r=P(t);gp.quad([p[0],u,p[1]],[r[0],u,r[1]],[r[0],v,r[1]],[p[0],v,p[1]],[1,1,1])};let s=0;const V=(s,y0_=y0)=>{const p=P(s);K.rod([p[0],y0_,p[1]],[p[0],y1,p[1]],.05,fr,MT,4)},H=(s,t,y)=>{const p=P(s),r=P(t);K.rod([p[0],y,p[1]],[r[0],y,r[1]],.05,fr,MT,4)};
  for(const[p,r]of[...o,[L,L]]){if(p>s+.1){const n=Math.max(1,Math.round((p-s)/x3));for(let i=0;i<n;i++){q(mix(s,p,i/n),mix(s,p,(i+1)/n),y0,y1);V(mix(s,p,i/n))}V(p);H(s,p,y0+.05);const c=P(s),d=P(p);K.line([c,d],y0-.5,y1)}if(r>p){q(p,r,y0+h,y1);V(p);V(r)}s=r}H(0,L,y1-.05);H(0,L,y0+h)};
 export function front(a,b,yf,h){glassWall([331.2,a],[331.2,b],yf-.5,yf+h,(doors[a]||[]).map(([p,q])=>[p-a,q-a]),{h:3.1})}

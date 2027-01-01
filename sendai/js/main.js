@@ -2,6 +2,7 @@
 import {T,Geo,clamp,mix,rnd,pick,$,esc,hex,dist,d2,damp} from './util.js';
 import * as C from './city.js';
 import * as X from './gfx.js';
+import * as TH from './tohoku.js';
 import * as RL from './real.js';
 import * as M from './mats.js';
 import {initCars,drawCars,carGroup} from './cars.js';
@@ -62,7 +63,7 @@ function loop(now){requestAnimationFrame(loop);if(self.__bot){last=now;return}fr
 function frame(dt){let foc;if(mode==='title'){vt+=dt;const v=view(vt);if(va===null)va=v[3];va+=Math.atan2(Math.sin(v[3]-va),Math.cos(v[3]-va))*Math.min(1,dt*.8);X.cam.position.set(v[0],v[1],v[2]);X.cam.fov=58;X.cam.updateProjectionMatrix();X.cam.lookAt(v[0]+Math.sin(va)*20,v[1]+2.2,v[2]+Math.cos(va)*20);X.env.t=17.9+Math.sin(vt*.03)*.5;foc={x:v[0],y:v[1],z:v[2]};S.pause=true;poll(dt);I.hit.clear();S.time+=dt;C.stream(v[0],v[2],4);C.updSignals(S.time,v[0],v[2],dt);X.sceneEnv(dt*.0001+1e-4,foc);M.U.uTime.value+=dt}
  else{poll(dt);if(took('pause')){if(H.mapOpen())$('mapX').click();else if(!$('panel').hidden)$('panel').querySelector('.x')?.click();else if(!S.cut||S.pause)menu(!S.pause)}if(took('map')){if(H.mapOpen())$('mapX').click();else if(!S.pause){S.pause=true;I.playing=false;document.exitPointerLock?.();H.toggleMap(true)}}
   if(!S.pause){const d=dt*(S.slow||1),n=Math.max(1,Math.min(4,Math.ceil(d/.024)));for(let i=0;i<n;i++){step(d/n);if(S.pause)break}Pl.camera(dt);H.hud(dt);H.bubbles(dt,X.cam,v3);ctx()}const P=S.P;const cp=S.cut?X.cam.position:P;foc={x:cp.x,y:P.y,z:cp.z};C.stream(foc.x,foc.z,P.car&&Math.hypot(P.car.vx,P.car.vz)>12?5:3.5);C.updSignals(S.time,foc.x,foc.z,dt);X.sceneEnv(S.pause?1e-5:dt,foc);trainsUpd(S.pause?0:dt);heliUpd(S.pause?0:dt)}
- FX.updFx(S.pause&&mode==='play'?0:dt,innerHeight);const cx=X.cam.position;drawCars(S.cars,X.nightness(),cx.x,cx.z);if(mode==='play'){const l=S.peds.concat(S.P.hidden?[]:[S.P]);drawPeople(l,cx.x,cx.z,X.env.rain,X.cam.quaternion)}updAudio(dt,X.env);X.env.roof=C.sdTick(X.env.t,X.cam.position);X.lamps(S.cars,S.P?.car,cx.x,cx.z,dt);X.render();
+ FX.updFx(S.pause&&mode==='play'?0:dt,innerHeight);const cx=X.cam.position;drawCars(S.cars,X.nightness(),cx.x,cx.z);if(mode==='play'){const l=S.peds.concat(S.P.hidden?[]:[S.P],TH.crowd(cx,X.env.t,S.time,LOOK));drawPeople(l,cx.x,cx.z,X.env.rain,X.cam.quaternion)}updAudio(dt,X.env);X.env.roof=C.sdTick(X.env.t,X.cam.position);X.lamps(S.cars,S.P?.car,cx.x,cx.z,dt);X.render();
  // 重いときは、画素数を自動で下げる
  fps=mix(fps,1/Math.max(.001,dt),.04);if(mode==='play'&&!S.pause&&!self.__shot){if(fps<27){slowT+=dt;if(slowT>4&&opt.q==null&&X.qi>0&&X.G.px<1.3e6){applyQ(X.qi-1);slowT=-3;fps=40;H.toast('画質を自動で調整しました','設定からいつでも変えられます',3)}else if(slowT>4&&X.G.px>2.8e5){X.G.px*=.78;X.size();slowT=0;fps=40}}else slowT=Math.max(0,slowT-dt)}}
 self.DBG={S,C,X,Sim,Pl,Ms,H,I,frame,FX,step,begin};

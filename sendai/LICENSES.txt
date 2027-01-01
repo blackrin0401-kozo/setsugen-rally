@@ -439,4 +439,5 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
  Foursquare Open Source Places — Copyright 2024 Foursquare Labs, Inc. All rights reserved. Apache License 2.0 (https://www.apache.org/licenses/LICENSE-2.0). Modified: reduced to a kind per building.
  AllThePlaces — CC0-1.0
  店の実名と商標は使っていません。種類と、系列を思わせる色の並びだけです。
+東北大学の校舎の名前 / Tohoku University building names (js/campus-data.js): 名前と位置は東北大学公開キャンパスマップ (https://www.tohoku.ac.jp/map/) を参照。写真・図面は含まない。大学とは無関係の非公式の作品 / facts only, no photos or drawings included; unofficial, not affiliated with the university
 屋根の色・地面・木の位置 / Roof colours, ground cover and trees (js/use-data.js, a/air.webp, js/air-data.js, made with tools/build_roof.py and tools/build_air.py): 出典: 国土地理院「地理院タイル（全国最新写真）」 https://maps.gsi.go.jp/development/ichiran.html を加工して作成。写真そのものは含みません。

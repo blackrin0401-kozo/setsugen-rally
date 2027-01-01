@@ -7,6 +7,7 @@ import * as EK from './eki.js';
 import * as KO from './koku.js';
 import * as AR from './arcade.js';
 import * as RL from './real.js';
+import * as TH from './tohoku.js';
 import * as ME from './meisho.js';
 export const SKIP=new Set([14407,14424,13424,14394,14397]);   // ふつうの建物としては描かない番号
 export const plats=[],walks=[],trees=[],taxis=[],lamps=[],own=new Set;
@@ -50,7 +51,7 @@ function text(s,x,y,z,w,h,yaw,{fg='#fff',bg='',depth=0,wt=900,glow=.9,day=0,font
  const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;const m=M.lit(new T.MeshStandardMaterial({map:t,roughness:.5,side:T.DoubleSide,alphaTest:bg?0:.5}),'poster'+glow+'_'+day,{d:`emi+=diffuseColor.rgb*(uNight*float(${glow.toFixed(2)})+(1.-uNight)*float(${day.toFixed(2)}));`});m.userData.g=1;const G=new T.Group,n=depth?6:1;for(let i=0;i<n;i++){const p=new T.Mesh(new T.PlaneGeometry(w,h),m);p.position.z=-depth*i/Math.max(1,n-1);p.castShadow=i===0;G.add(p)}G.position.set(x,y,z);G.rotation.y=yaw;texts.push(G);return G}
 let hands=[];
 function clock(x,y,z,r,yaw){const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');g.fillStyle='#f2f1ea';g.fillRect(0,0,256,256);g.fillStyle='#16181a';for(let i=0;i<60;i++){g.save();g.translate(128,128);g.rotate(i/60*6.2832);i%5?g.fillRect(-1.5,-116,3,8):g.fillRect(-5,-116,10,26);g.restore()}const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;const G=new T.Group;G.add(new T.Mesh(new T.PlaneGeometry(r*2,r*2),M.lit(new T.MeshStandardMaterial({map:t,roughness:.4}),'poster',{d:'emi+=diffuseColor.rgb*uNight*float(0.90);'})));const mk=(l,w)=>{const o=new T.Group,b=new T.Mesh(new T.PlaneGeometry(w,l),M.lit(new T.MeshStandardMaterial({color:0x111214,side:T.DoubleSide}),'far',{d:'lm=.6;'}));b.position.set(0,l*.42,.06);o.add(b);G.add(o);return o};const o=[mk(r*.62,r*.10),mk(r*.88,r*.07)];o[1].position.z=.05;hands.push(o);G.position.set(x,y,z);G.rotation.y=yaw;texts.push(G)}
-export function tick(t,cam){EK.tick(cam);KO.tick(cam);AR.tick(cam);ME.tick(cam);for(const[h,m]of hands){h.rotation.z=-(t%12)/12*6.28319;m.rotation.z=-(t%1)*6.28319}return EK.indoor(cam)}
+export function tick(t,cam){EK.tick(cam);KO.tick(cam);AR.tick(cam);ME.tick(cam);TH.tick(cam);for(const[h,m]of hands){h.rotation.z=-(t%12)/12*6.28319;m.rotation.z=-(t%1)*6.28319}return EK.indoor(cam)||TH.indoor(cam)}
 // 丸い角の点列
 const arc=(cx,cz,r,a0,a1,n)=>Array.from({length:n+1},(_,i)=>{const a=mix(a0,a1,i/n);return[cx+Math.sin(a)*r,cz+Math.cos(a)*r]});
 
@@ -170,7 +171,7 @@ function named(blds){const pick=(x,z,R=45)=>{let b=null;for(const q of blds)if(M
  tw(-597,-516,48.8,(p,g,t)=>{ext(p,g-2,g+6,CL(0x93a8a6),GL(58,2.2),{yb:g,roof:null});ext(p,g+6,t,CL(0xefece4),PAN,{yb:g});fins(p,g+13,t-6,7,1.5,CL(0x8a9a9c),.12);fins(p,g+6,g+6.1,9,1.2,CL(0xa3182a),.8)})}
 const WTL=[8,1.2,.5,0];
 
-export function init(o){gh=o.gh;addSolid=o.add;A=new Geo({ak:4,au:2});GP=new Geo;west();deck();towers();east();named(o.blds);rims();EK.build(o);KO.build(o);AR.build(o);ME.build(o);const g=new T.Group;const m=new T.Mesh(A.make(),M.arch);m.castShadow=m.receiveShadow=true;m.frustumCulled=false;g.add(m);const p=new T.Mesh(GP.make(),M.glassPane);p.renderOrder=3;p.frustumCulled=false;g.add(p);for(const t of texts)g.add(t);o.group.add(g);A=GP=null}
+export function init(o){gh=o.gh;addSolid=o.add;A=new Geo({ak:4,au:2});GP=new Geo;west();deck();towers();east();named(o.blds);rims();EK.build(o);KO.build(o);AR.build(o);ME.build(o);TH.build(o);const g=new T.Group;const m=new T.Mesh(A.make(),M.arch);m.castShadow=m.receiveShadow=true;m.frustumCulled=false;g.add(m);const p=new T.Mesh(GP.make(),M.glassPane);p.renderOrder=3;p.frustumCulled=false;g.add(p);for(const t of texts)g.add(t);o.group.add(g);A=GP=null}
 
 // 屋内や国分町のモデル(eki.js, koku.js)と共用する道具。swap で書き込み先を切りかえる
 export const swap=(a,p)=>{const o=[A,GP];A=a;GP=p;return o};
