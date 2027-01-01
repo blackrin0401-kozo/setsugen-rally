@@ -1,12 +1,17 @@
 // Engine voices made from real recordings. Each loop holds a whole number of engine cycles at one engine speed;
 // it is played faster or slower to follow the engine, and neighbouring loops are blended by engine speed.
-import {LOOPS} from './snd-data.js';
 // idle and top: engine speed at the ends of the rev counter; g: loudness of each loop; bov: sigh of the turbos when the throttle shuts
-const CAR={gt3:{idle:900,top:8800,g:[1,1,1],lo:1500,hi:8200},f40:{idle:950,top:7700,g:[1.05,1,1,.8],lo:1200,hi:7200,bov:1}};
+const CAR={gt3:{idle:900,top:8800,g:[1,1,1],lo:1500,hi:8200},f40:{idle:950,top:7700,g:[1.05,1,1,.8],lo:1200,hi:7200,bov:1},
+ evo:{idle:900,top:7600,g:[1,1,.9],lo:1300,hi:7600,bov:1},gtr:{idle:850,top:7200,g:[1,1,1,.9],lo:1200,hi:7200,bov:1}};
 export const hasRec=id=>!!CAR[id];
-export const CREDIT='エンジン音の素材:「2019 NEW Porsche 911 GT3 RS in Lizard Green - HARD Driving SOUND」Supercars67、「Ferrari F40 - Burnout and Sounds」Car Trends(いずれもYouTube、<a href="https://commons.wikimedia.org/wiki/File:Porsche_911_GT3_RS_-_engine_and_exhaust_sound_(YouTube_1t2wz1iLHJ4).opus" target="_blank" rel="noopener">Wikimedia Commons 1</a>・<a href="https://commons.wikimedia.org/wiki/File:Ferrari_F40_-_engine_and_exhaust_sound_(YouTube_yfF5gtwxBzY).opus" target="_blank" rel="noopener">2</a>、<a href="https://creativecommons.org/licenses/by/3.0/deed.ja" target="_blank" rel="noopener">CC BY 3.0</a>)。短く切り出し、音の高さをそろえて使っています。';
-const bufs={};
-function load(ac,id){return bufs[id]||(bufs[id]=LOOPS[id].map(([rpm,s])=>{const b=atob(s),B=ac.createBuffer(1,b.length,22050),d=B.getChannelData(0);
+// where every recording comes from: [car, title, author, file on Wikimedia Commons]
+const SRC=[['911 GT3 RS','2019 NEW Porsche 911 GT3 RS in Lizard Green - HARD Driving SOUND','Supercars67','Porsche_911_GT3_RS_-_engine_and_exhaust_sound_(YouTube_1t2wz1iLHJ4)'],['F40','Ferrari F40 - Burnout and Sounds','Car Trends','Ferrari_F40_-_engine_and_exhaust_sound_(YouTube_yfF5gtwxBzY)'],
+ ['エボ(エボVIの録音)','Evo VI Noise','prone','Mitsubishi_Lancer_Evolution_VI_-_engine_and_exhaust_sound_(YouTube_p2UANOqploM)'],['GT-R','Nissan GT-R R35 (2016) w/ Fi EXHAUST Race Version Catback X A90Shop X KickTheTires','FiExhaust','Nissan_GT-R_with_Fi_Exhaust_-_engine_and_exhaust_sound_(YouTube_FC-YlgfD7sc)']];
+export const CREDIT=`<details><summary>エンジン音の素材と作者</summary>${SRC.map(([c,t,a,f])=>`${c}:「<a href="https://commons.wikimedia.org/wiki/File:${encodeURIComponent(f)}.opus" target="_blank" rel="noopener">${t}</a>」${a}`).join('<br>')}<br>いずれもYouTubeの動画をWikimedia Commonsから。<a href="https://creativecommons.org/licenses/by/3.0/deed.ja" target="_blank" rel="noopener">CC BY 3.0</a>。短く切り出し、音の高さをそろえて使っています。</details>`;
+// the loops of a car are fetched the first time it is chosen
+const data={},wait={},bufs={};
+export const ready=id=>!!data[id],need=id=>wait[id]||(wait[id]=import(`./snd-${id}.js`).then(m=>{data[id]=m.L;return true},()=>{delete wait[id];return false}));
+function load(ac,id){return bufs[id]||(bufs[id]=data[id].map(([rpm,s])=>{const b=atob(s),B=ac.createBuffer(1,b.length,22050),d=B.getChannelData(0);
  for(let i=0;i<b.length;i++){let v=b.charCodeAt(i);if(v>127)v-=256;v/=127;d[i]=Math.sign(v)*(256**Math.abs(v)-1)/255*2.4}return{rpm,B}}))}
 // out: where the voice goes; noise: a buffer of white noise
 export function recVoice(ac,out,id,noise){const C=CAR[id],L=load(ac,id),f=ac.createBiquadFilter(),low=ac.createBiquadFilter(),all=ac.createGain();f.type='lowpass';f.Q.value=.5;f.frequency.value=3000;low.type='lowshelf';low.frequency.value=180;low.gain.value=0;all.gain.value=1;f.connect(low).connect(all).connect(out);

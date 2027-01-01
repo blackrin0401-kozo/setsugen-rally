@@ -1,10 +1,11 @@
 import {buildEvo} from './evo.js';
 import {buildImpreza} from './impreza.js';
+import {buildYaris} from './yaris.js';
 import {buildM5} from './m5.js';
 import {buildGTR} from './gtr.js';
 import {model} from './models.js';
 import {buildF1} from './f1.js';
-const OWN={f1:buildF1,evo:buildEvo,imp:buildImpreza,m5:buildM5,gtr:buildGTR,s12:model('s12'),ae86:model('ae86'),fd:model('fd'),supra:model('supra'),gt3:model('gt3'),f40:model('f40')};
+const OWN={f1:buildF1,evo:buildEvo,imp:buildImpreza,m5:buildM5,gtr:buildGTR,s12:model('s12'),yaris:buildYaris,fd:model('fd'),supra:model('supra'),gt3:model('gt3'),f40:model('f40')};
 // Course, terrain height field, trees and all meshes. Everything is generated; no asset files.
 export const W=1536,N=1024,C=W/N,LX=70,LZ=-125,HW=4.4;
 export const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),mix=(a,b,t)=>a+(b-a)*t,ss=(a,b,x)=>{x=clamp((x-a)/(b-a));return x*x*(3-2*x)};
@@ -93,11 +94,9 @@ export const CARS=[
   gh:[-1.60,-.86,1.02,.20,.79,.61,.95,1.44,6.5],tail:[[.55,.76,.36,.17]],head:[[.56,.66,.36,.15]],wingAt:[1.44,-2.02,1.60],grille:1,vent:1,sp:10,rim:[.86,.87,.88],
   ph:{down:.0005,a:9.0,p:275,mu:1.05,k:.42,r:1.0,f:1.03},snd:[1.04,.42,.28,.2],bars:[.95,.95,.45],pro:[2.4,11.4416,9.2105,8.8793,4.1799,.318,.8242,.1537],proT:79.17,proN:[4,15.1964,9,14,3.8939,.1,3,.3005],proNT:422.9,proD:[4,16.8936,9,14,4.6511,0.1,3,0.4173],proDT:415.15,
   proS:[4,16.1664,8,16,8.9001,0.113,4,0.5],proST:123.8,proZ:[4,18.3289,9.4987,15.3578,9,0.15,4,0.4881],proZT:121},
- {id:'ae86',name:'AE86',sub:'後輪駆動・よく滑る',liv:2,col:[.80,.81,.81],wing:BK,bp:-.36,wx:.700,wz:1.20,tire:[185,60,14],fl:.028,
-  st:[[-2.08,.73,.38,.80,.83],[-2.05,.775,.32,.865,.88],[-1.94,.79,.27,.885,.895],[-1.3,.80,.24,.875,.89],[-.4,.80,.21,.86,.88],[.75,.80,.21,.84,.89],[1.3,.80,.23,.79,.86],[1.85,.785,.25,.71,.77],[2.02,.765,.28,.65,.70],[2.08,.71,.34,.59,.62]],
-  gh:[-1.98,-.86,.84,.10,.725,.555,.86,1.31,7],tail:[[.50,.69,.40,.13]],garnish:1,head:[],popup:1,duck:1,sp:8,rim:[.16,.165,.175],lip:1,
-  ph:{down:.0001,a:6.9,p:195,mu:.97,k:.56,r:1.03},snd:[1.28,.42,.12,.26],bars:[.45,.55,.95],pro:[3.2,10.2058,9.1358,6.6107,8.798,.1278,4,.0541],proT:84.6,proN:[4,13.9189,9,14,2.7633,.1,2.8453,.078],proNT:466.42,proD:[4,15.3541,9,14,3.7809,0.1,0.6,0.354],proDT:458.33,
-  proS:[4,14.6481,9.1483,15.9501,8.7752,0.09,4,0.4018],proST:136.07,proZ:[3.9985,15.8513,9.6113,15.9941,6.4219,0.1309,1.4287,0.5],proZT:133.57},
+ {id:'yaris',name:'GRヤリス',sub:'四駆・軽くて鋭い',liv:5,col:[.82,.825,.82],wing:WHT,bp:-.28,wx:.770,wz:1.280,tire:[225,40,18],fl:.055,
+  ph:{down:.0004,a:8.9,p:288,mu:1.05,k:.45,r:1.07,f:1.03},snd:[1.10,.46,.30,.2],bars:[.95,.94,.50],pro:[2.7008,11.5737,8.3479,8.6834,4.4206,0.36,0.7956,0.1627],proT:76.47,proN:[4,15.6034,11.5142,13.9385,4.0396,0.1037,3.5242,0.1384],proNT:419.35,proD:[4,17.3228,11.2513,14,5.3225,0.09,4,0.2654],proDT:411.3,
+  proS:[4,17.0486,8.8513,15.9148,9,0.1517,3.9755,0.5],proST:122.63,proZ:[4,19.1517,8.2317,16,8.9952,0.1979,4,0.4932],proZT:119.82},
  {id:'imp',name:'インプレッサ',sub:'四駆・ドリフトも得意',liv:3,col:BLU,wing:BLU,bp:-.34,wx:.778,wz:1.2675,tire:[225,40,18],fl:.065,
   st:[[-2.17,.70,.42,.86,.90],[-2.12,.79,.34,.945,.965],[-1.96,.84,.29,.975,.995],[-1.4,.885,.25,.96,.985],[-.4,.87,.22,.935,.96],[.80,.87,.22,.91,.97],[1.35,.885,.24,.85,.93],[1.86,.85,.25,.75,.83],[2.08,.77,.28,.66,.73],[2.17,.65,.34,.59,.64]],
   gh:[-1.62,-.78,1.00,.16,.78,.59,.935,1.405,4.4],tail:[[.52,.78,.32,.14]],head:[[.55,.635,.33,.14]],fog:1,scoop:1,wingAt:[1.38,-1.95,1.52],sp:6,rim:[.80,.50,.13],
@@ -136,7 +135,7 @@ export const lockK=(u,max,p)=>Math.min(Math.tan(max)/2.55,p.zero/Math.max(u*u,1)
 
 export const tireR=K=>(K.tire[2]*25.4+2*K.tire[0]*K.tire[1]/100)/2000; // outer radius, m
 // extra paints per car, in linear light; the first one is always the car's own
-export const PAINTS={f1:[[.012,.022,.10],[.018,.019,.022],[.85,.49,.01],[.0,.20,.17],[.30,.31,.33]],evo:[[.34,.012,.012],[.012,.030,.16],[.018,.019,.022],[.70,.42,.01]],ae86:[[.55,.012,.010],[.012,.05,.22],[.30,.31,.33]],m5:[[.012,.022,.10],[.30,.31,.33],[.018,.019,.022],[.42,.010,.008]],gtr:[[.45,.46,.47],[.40,.010,.008],[.012,.04,.24],[.018,.019,.022],[.70,.16,.01]],
+export const PAINTS={f1:[[.012,.022,.10],[.018,.019,.022],[.85,.49,.01],[.0,.20,.17],[.30,.31,.33]],evo:[[.34,.012,.012],[.012,.030,.16],[.018,.019,.022],[.70,.42,.01]],yaris:[[.50,.010,.012],[.018,.019,.022],[.30,.31,.33],[.012,.05,.22]],m5:[[.012,.022,.10],[.30,.31,.33],[.018,.019,.022],[.42,.010,.008]],gtr:[[.45,.46,.47],[.40,.010,.008],[.012,.04,.24],[.018,.019,.022],[.70,.16,.01]],
  fd:[[.42,.010,.008],[.78,.79,.79],[.012,.03,.18],[.018,.019,.022]],supra:[[.78,.79,.79],[.42,.010,.008],[.018,.019,.022],[.012,.04,.24]],gt3:[[.78,.79,.79],[.85,.49,.01],[.012,.05,.30],[.42,.010,.008],[.10,.105,.11]],f40:[[.88,.52,.01],[.018,.019,.022],[.78,.79,.79]]};
 // identical corners become one vertex: about a quarter of the vertex work, same picture
 function weld(T,g){const A=['position','normal','uv','aC','aM'].map(k=>[k,g.attributes[k].array,g.attributes[k].itemSize]),n=g.attributes.position.count,q=[1e4,120,2e3,2e3,2e3],H=new Map,to=new Uint32Array(n),keep=[];
@@ -150,7 +149,7 @@ function thin(T,g,d){const P=g.attributes.position.array,N=g.attributes.normal.a
 function farWheel(T,K){const w=new GB,R=tireR(K),h=K.tire[0]/2000,r=K.tire[2]*.0127,ax=mat(0,0,0,0,0,-Math.PI/2);w.add(new T.CylinderGeometry(R,R,h*1.9,14),ax,[.018,.019,.021],.9);w.add(new T.CircleGeometry(r,12),mat(h*.97,0,0,0,Math.PI/2),[.14,.145,.15],.4,.4);return w.geo()}
 export function buildCar(T,K){GB.T=T;const q=OWN[K.id](T,K,GB,mat,cellUV,tireR);q.body=weld(T,q.body);q.wheel=weld(T,q.wheel);q.low=thin(T,q.body,K.lod||.085);q.wlow=farWheel(T,K);return q}
 // finer versions of a car: 1 for your own car on the road, 2 for the showroom. Cars without a finer body of their own keep their shape and only take the gloss
-const FINE={evo:buildEvo,imp:buildImpreza};export const hasFine=K=>!!OWN[K.id];
+const FINE={evo:buildEvo,imp:buildImpreza,yaris:buildYaris};export const hasFine=K=>!!OWN[K.id];
 function coated(K,b){const dull=(g,wheel)=>{const o=new T0.BufferGeometry;for(const k in g.attributes)o.setAttribute(k,g.attributes[k]);o.setIndex(g.index);const m=g.attributes.aM.array.slice(),c=g.attributes.aC.array;
   // brakes, mudflaps and wheels are not bodywork: no clear coat there
   for(let i=0,j=0;i<m.length;i+=4,j+=3)if(m[i+3]===7&&(wheel||Math.abs(c[j]-.55)<1e-3&&c[j+1]<.02)&&m[i]>.19)m[i]=.185;else if(wheel&&m[i+3]===9)m[i+3]=16;
