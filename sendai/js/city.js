@@ -49,6 +49,7 @@ const EMPTY=[];
 // 自分の部屋。この中にいるあいだは、建物の外壁に押し出されない
 export const room={p:null,F:0,H:2.5},inRoom=(x,z,y)=>!!room.p&&y>room.F-1&&y<room.F+3&&inside(room.p,x,z);
 export const addWall=(l,y0,y1)=>{const xs=l.map(q=>q[0]),zs=l.map(q=>q[1]),s={l,y0,y1};addTo(grid,Math.min(...xs)-.1,Math.min(...zs)-.1,Math.max(...xs)+.1,Math.max(...zs)+.1,s);return s};
+export const delWall=s=>{s.y0=s.y1=-9999;const xs=s.l.map(q=>q[0]),zs=s.l.map(q=>q[1]);for(let x=Math.floor((Math.min(...xs)-.1-B.x0)/CS);x<=Math.floor((Math.max(...xs)+.1-B.x0)/CS);x++)for(let z=Math.floor((Math.min(...zs)-.1-B.z0)/CS);z<=Math.floor((Math.max(...zs)+.1-B.z0)/CS);z++){const l=grid.get(z*CNX+x),i=l?l.indexOf(s):-1;if(i>=0)l.splice(i,1)}};
 export function solids(x,z,r=0){const s=new Set;for(const a of[x-r,x+r])for(const b of[z-r,z+r])for(const v of grid.get(cell(a,b))||EMPTY)s.add(v);return s}
 export const inside=(p,x,z)=>{let c=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const a=p[i],b=p[j];if(a[1]>z!==b[1]>z&&x<(b[0]-a[0])*(z-a[1])/(b[1]-a[1])+a[0])c=!c}return c};
 export function inBuilding(x,z){for(const s of grid.get(cell(x,z))||EMPTY)if(s.p&&!s.open&&x>=s.x0&&x<=s.x1&&z>=s.z0&&z<=s.z1&&inside(s.p,x,z))return s;return null}

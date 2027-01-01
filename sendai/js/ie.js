@@ -62,8 +62,8 @@ export function settle(h){if(now){drop(now.g);drop(now.fg)}for(const w of walls)
  const xs=p.ring.map(a=>a[0]),zs=p.ring.map(a=>a[1]);if(now0)K.plats.splice(K.plats.indexOf(now0),1);now0={p:p.ring,y:()=>F,in:1,x0:Math.min(...xs),x1:Math.max(...xs),z0:Math.min(...zs),z1:Math.max(...zs)};K.plats.push(now0);C.room.p=p.ring;C.room.F=F;C.room.H=H;
  const at=(u,v)=>{const a=q(u,v);return{x:a[0],z:a[1],y0:F+.5}},yaw=Math.atan2(...p.out),wk=KU.walk(p,h.it),rs=h.it.find(i=>KU.KG[i[0]].rest),nr=(u,v)=>at(...KU.nearest(wk,u,v));now={...p,g,fg,ck:JSON.stringify(h.c||{}),gate:gate(b),yaw,start:nr(clamp(W*.5,2,2.6),D-1.5),door:at(.62,D-.75),bed:rs?nr(rs[1],rs[2]):null,wear:at(1.88,D-.95),name:area(b.cx,b.cz)+'の'+(isIe(b)?'家':p.fl+'階')};return now}
 let now0=null;export const home=()=>now;
-export const inside=c=>!!now&&C.inRoom(c.x,c.z,c.y);
-export function tick(c){if(now)now.g.visible=now.fg.visible=d2(c.x,c.z,now.b.cx,now.b.cz)<60}
+export const inside=c=>(!!now||!!C.room.shop)&&C.inRoom(c.x,c.z,c.y);
+export function tick(c){if(now)now.g.visible=now.fg.visible=!C.room.shop&&d2(c.x,c.z,now.b.cx,now.b.cz)<60}
 // ---------- えらぶ画面 ----------
 const GO=[['国分町',140.8702,38.2632],['定禅寺通',140.8685,38.2657],['仙台駅の東',140.8875,38.2600],['片平・東北大',140.8735,38.2535],['川内・東北大',140.8530,38.2590],['榴岡公園',140.8950,38.2625],['広瀬川のそば',140.8600,38.2660],['愛宕橋',140.8790,38.2470]];
 let st=null;

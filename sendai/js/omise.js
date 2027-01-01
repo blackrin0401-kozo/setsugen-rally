@@ -6,7 +6,7 @@ import {clamp} from './util.js';
 const d2=(a,b,c,d)=>Math.hypot(a-c,b-d),S_=s=>new Set(s.split(' ').map(n=>K[n]));
 // 1階にあることが多い業種。階が書いていない店をどこに置くかに使う
 const LOW=S_('コンビニ スーパー ドラッグ 食料品 ベーカリー ファストフード 銀行 郵便 自動車 百円 洗濯 花・雑貨 家具・工具 電器 酒 眼鏡 商業施設 カフェ 食堂 中華 衣料'),MID=S_('寿司 焼肉 レストラン 宝飾 不動産 旅行 動物 本・趣味 美容 居酒屋');
-export const FOOD=S_('食堂 中華 寿司 焼肉 居酒屋 バー カフェ ベーカリー ファストフード レストラン'),USE=S_('コンビニ スーパー ドラッグ 食料品 食堂 中華 寿司 焼肉 居酒屋 バー カフェ ベーカリー ファストフード レストラン 衣料 美容 整体 ホテル');
+export const FOOD=S_('食堂 中華 寿司 焼肉 居酒屋 バー カフェ ベーカリー ファストフード レストラン'),USE=S_('コンビニ スーパー ドラッグ 食料品 食堂 中華 寿司 焼肉 居酒屋 バー カフェ ベーカリー ファストフード レストラン 衣料 美容 整体 ホテル 家具・工具');
 let IN=null;export const doors=[],list=[];const G=new Map,CS=24,ky=(x,z)=>Math.floor(x/CS)*9973+Math.floor(z/CS);
 // 正面: 道に向いた壁を、よい順に。大きい店は駐車場のむこうの道まで見る
 export const fronts=(b,nearEdge)=>{const l=[],n=b.p.length;for(let i=0;i<n;i++){const a=b.p[i],q=b.p[(i+1)%n],L=d2(...a,...q);if(L<2.8)continue;const nx=(q[1]-a[1])/L,nz=-(q[0]-a[0])/L,x=(a[0]+q[0])/2,z=(a[1]+q[1])/2,e=nearEdge(x+nx*6,z+nz*6,b.area>400?95:32,e=>e.c<8);if(!e)continue;const D=d2(e.x,e.z,x,z),dot=((e.x-x)*nx+(e.z-z)*nz)/(D||1);if(dot<.45)continue;l.push({i,a,q,l:L,nx,nz,x,z,D:Math.max(0,D-e.e.w/2-e.e.s),s:(Math.min(L,30)+3)/(6+D*(b.area>400?.45:1))*(e.e.c<=4?1.5:e.e.c===7?.7:1)*dot})}l.sort((a,b)=>b.s-a.s);return l};
