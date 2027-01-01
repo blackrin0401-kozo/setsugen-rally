@@ -2,11 +2,22 @@
 // it is played faster or slower to follow the engine, and neighbouring loops are blended by engine speed.
 // idle and top: engine speed at the ends of the rev counter; g: loudness of each loop; bov: sigh of the turbos when the throttle shuts
 const CAR={gt3:{idle:900,top:8800,g:[1,1,1],lo:1500,hi:8200},f40:{idle:950,top:7700,g:[1.05,1,1,.8],lo:1200,hi:7200,bov:1},
- evo:{idle:900,top:7600,g:[1,1,.9],lo:1300,hi:7600,bov:1},gtr:{idle:850,top:7200,g:[1,1,1,.9],lo:1200,hi:7200,bov:1}};
+ evo:{idle:900,top:7600,g:[1,1,.9],lo:1300,hi:7600,bov:1},
+ imp:{idle:950,top:7400,g:[1.1,1,1],lo:1200,hi:7000,bov:1},m5:{idle:900,top:7200,g:[1,1,1],lo:1100,hi:6800,bov:1},supra:{idle:900,top:7200,g:[1,1,1,1],lo:1300,hi:7600,bov:1},
+ // the recording is a three-cylinder engine; its loops are numbered by the speed at which a four fires as often
+ yaris:{idle:1300,top:8500,g:[1,1,1],lo:1300,hi:7600,bov:1},
+ // recorded inside the cabin, at modest engine speeds
+ fd:{idle:1000,top:7600,g:[1.1,1],lo:1400,hi:7600,bov:1},s12:{idle:1400,top:7200,g:[1,1,1],lo:1400,hi:7200,bov:1},gtr:{idle:850,top:7200,g:[1,1,1,.9],lo:1200,hi:7200,bov:1}};
 export const hasRec=id=>!!CAR[id];
 // where every recording comes from: [car, title, author, file on Wikimedia Commons]
 const SRC=[['911 GT3 RS','2019 NEW Porsche 911 GT3 RS in Lizard Green - HARD Driving SOUND','Supercars67','Porsche_911_GT3_RS_-_engine_and_exhaust_sound_(YouTube_1t2wz1iLHJ4)'],['F40','Ferrari F40 - Burnout and Sounds','Car Trends','Ferrari_F40_-_engine_and_exhaust_sound_(YouTube_yfF5gtwxBzY)'],
- ['エボ(エボVIの録音)','Evo VI Noise','prone','Mitsubishi_Lancer_Evolution_VI_-_engine_and_exhaust_sound_(YouTube_p2UANOqploM)'],['GT-R','Nissan GT-R R35 (2016) w/ Fi EXHAUST Race Version Catback X A90Shop X KickTheTires','FiExhaust','Nissan_GT-R_with_Fi_Exhaust_-_engine_and_exhaust_sound_(YouTube_FC-YlgfD7sc)']];
+ ['エボ(エボVIの録音)','Evo VI Noise','prone','Mitsubishi_Lancer_Evolution_VI_-_engine_and_exhaust_sound_(YouTube_p2UANOqploM)'],['GT-R','Nissan GT-R R35 (2016) w/ Fi EXHAUST Race Version Catback X A90Shop X KickTheTires','FiExhaust','Nissan_GT-R_with_Fi_Exhaust_-_engine_and_exhaust_sound_(YouTube_FC-YlgfD7sc)'],
+ ['インプレッサ(WRX STIの録音)','THE BEST EXHAUST EVER! SUBARU WRX/STi TOMEI EXPREME Ti','Light Heart Media','Subaru_WRX_STI_with_Tomei_exhaust_-_engine_and_exhaust_sound_(YouTube_t9X874j-g1E)'],
+ ['RX-7','Mazda RX-7 Twib Rotar Engine Sound','Taz Ringer','Mazda_RX-7_-_engine_and_exhaust_sound_(YouTube_4z0y1H2REvE)'],
+ ['M5','BMW M5 F10 STAGE 3 STRAIGHT PIPE – NEXT LEVEL POWER!','06GCars06','BMW_M5_(F10)_with_modified_exhaust_-_engine_and_exhaust_sound_(YouTube_dOGXKfXreds)'],
+ ['スープラ(同じ系列の6気筒、レクサスIS300の録音)','IS300 Exhaust Sound','Mathieu Bernier','Lexus_IS300_-_engine_and_exhaust_sound_(YouTube_686ZpNvX1sY)'],
+ ['GRヤリス(BMW i8の録音で代用)','BMW i8 w Aggressive Valvetronic Fi EXHAUST Valves ONOFF Flyby X EDO Tuning 1080p WS CAR','Auto World','BMW_i8_with_Fi_Exhaust_-_engine_and_exhaust_sound_(YouTube_z6QAtl7Fdvw)'],
+ ['雪原12号(ランチア・デルタの録音)','Lancia delta integrale accelerate pure sound','Grzegorz Kalinecki','Lancia_Delta_Integrale_-_engine_and_exhaust_sound_(YouTube_0qq7MZ00ipI)']];
 export const CREDIT=`<details><summary>エンジン音の素材と作者</summary>${SRC.map(([c,t,a,f])=>`${c}:「<a href="https://commons.wikimedia.org/wiki/File:${encodeURIComponent(f)}.opus" target="_blank" rel="noopener">${t}</a>」${a}`).join('<br>')}<br>いずれもYouTubeの動画をWikimedia Commonsから。<a href="https://creativecommons.org/licenses/by/3.0/deed.ja" target="_blank" rel="noopener">CC BY 3.0</a>。短く切り出し、音の高さをそろえて使っています。</details>`;
 // the loops of a car are fetched the first time it is chosen
 const data={},wait={},bufs={};
