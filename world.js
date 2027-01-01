@@ -149,7 +149,7 @@ function thin(T,g,d){const P=g.attributes.position.array,N=g.attributes.normal.a
 function farWheel(T,K){const w=new GB,R=tireR(K),h=K.tire[0]/2000,r=K.tire[2]*.0127,ax=mat(0,0,0,0,0,-Math.PI/2);w.add(new T.CylinderGeometry(R,R,h*1.9,14),ax,[.018,.019,.021],.9);w.add(new T.CircleGeometry(r,12),mat(h*.97,0,0,0,Math.PI/2),[.14,.145,.15],.4,.4);return w.geo()}
 export function buildCar(T,K){GB.T=T;const q=OWN[K.id](T,K,GB,mat,cellUV,tireR);q.body=weld(T,q.body);q.wheel=weld(T,q.wheel);q.low=thin(T,q.body,K.lod||.085);q.wlow=farWheel(T,K);return q}
 // finer versions of a car, where there are any (so far one): 1 for your own car on the road, 2 for the showroom
-const FINE={evo:buildEvo};export const hasFine=K=>!!FINE[K.id];
+const FINE={evo:buildEvo,imp:buildImpreza};export const hasFine=K=>!!FINE[K.id];
 export function buildFine(T,K,hd){GB.T=T;const q=FINE[K.id](T,K,GB,mat,cellUV,tireR,hd);const L=q.lamps||[];q.lamps=[];for(let i=0;i<L.length;i+=4)q.lamps.push(L.slice(i,i+4));q.body=weld(T,q.body);q.wheel=weld(T,q.wheel);q.low=q.body;return q}
 export function repaint(T,K,q,col){const base=K.paint||K.col,to=PAINTS[K.id][col-1],t0=K.trim?.[0],t1=K.trim?.[col],mk=g=>{const o=new T.BufferGeometry;for(const k in g.attributes)o.setAttribute(k,g.attributes[k]);o.setIndex(g.index);const a=g.attributes.aC.array.slice();for(let i=0;i<a.length;i+=3)if(base.every((v,c)=>Math.abs(a[i+c]-v)<2e-4)){a[i]=to[0];a[i+1]=to[1];a[i+2]=to[2]}else if(t0&&t0.every((v,c)=>Math.abs(a[i+c]-v)<2e-4)){a[i]=t1[0];a[i+1]=t1[1];a[i+2]=t1[2]}o.setAttribute('aC',new T.BufferAttribute(a,3));return o};return{...q,body:mk(q.body),low:mk(q.low),src:t1?null:q,...(t1&&{art:()=>q.art(t1),dec:null})}}
 

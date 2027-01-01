@@ -157,10 +157,15 @@ vec3 shade(S s,vec3 V){
  col+=min(sp,14.)*(f0+(1.-f0)*pow(1.-vh,5.))*uSunCol*sh*3.14159*mix(.35,1.,F_ROUGH);
  vec3 R=reflect(-V,s.N);vec2 eb=envB(ro,nv);
  vec3 flatE=vec3(.42,.48,.58)*.5;
-#ifdef CUBE
+#if defined(CUBE)&&!defined(GLOSS)
  vec3 env=textureLod(uCube,R,ro*(log2(float(textureSize(uCube,0).x))-1.5)).rgb;
 #else
+ #ifdef GLOSS
+ // under the clear coat the soft light already looked up will do; the sharp picture is fetched once, for the coat
+ vec3 env=s.coat>.5?amb*.8:mix(flatE,textureLod(uEnv,R,ro*6.5).rgb,F_HDRI);
+ #else
  vec3 env=mix(flatE,textureLod(uEnv,R,ro*6.5).rgb,F_HDRI);
+ #endif
 #endif
  vec3 spec=f0*eb.x+eb.y;
 #ifdef MIRROR
@@ -174,13 +179,9 @@ vec3 shade(S s,vec3 V){
 #ifdef GLOSS
   // a hard, polished clear coat: the surroundings stand in it unblurred, the side near the road stays dark, and the sun leaves a hot point
   f=min(f*1.5+.11,1.);
-#ifdef CUBE
-  vec3 e=min(textureLod(uCube,Rc,0.).rgb,14.);
-#else
   vec3 e=mix(flatE,textureLod(uEnv,Rc,0.).rgb,F_HDRI);
   // trees and banks standing beside the road, guessed from noise where the mirrored ray would meet them, so that they run along the car as it drives
-  {vec2 h=(s.P.xz+Rc.xz/max(length(Rc.xz),.2)*11.)*.021;float k=texture2D(uNz,h).g*.6+texture2D(uNz,h*3.1).r*.4,t=.04+.62*smoothstep(.34,.72,k);e*=mix(mix(.52,.20,uTh),1.,smoothstep(t-.05,t+.07,Rc.y));}
-#endif
+  {vec2 h=(s.P.xz+Rc.xz/max(length(Rc.xz),.2)*11.)*.021;vec2 n2=texture2D(uNz,h*1.5).rg;float k=n2.g*.6+n2.r*.4,t=.04+.62*smoothstep(.34,.72,k);e*=mix(mix(.52,.20,uTh),1.,smoothstep(t-.05,t+.07,Rc.y));}
   e*=mix(1.,.45,sat(.25-Rc.y*2.)*(1.-.5*uTh));col=col*(1.-f)+e*f*mix(1.,ao,.6);{float q;col+=min(ggx(s.Ng,V,L,.055,q),90.)*.035*uSunCol*sh*s.coat*F_ROUGH;}
 #elif defined(CUBE)
   col=col*(1.-f)+min(textureLod(uCube,Rc,.0).rgb,12.)*min(f*1.25,1.)*mix(1.,ao,.6);
@@ -402,6 +403,8 @@ void main(){if(uPass>.5&&dot(vP,uPlane.xyz)<uPlane.w)discard;
  if(ty==11.){vec2 p=vUv;float hd=length((p-vec2(0.,.62))*vec2(1.,1.25)),bd=max(abs(p.x)-.72*smoothstep(.36,-.25,p.y)-.10,p.y-.30);if(min(hd-.34,bd)>0.)discard;if(hd<.34)alb=mix(mix(vec3(.62,.40,.28),vec3(.42,.26,.17),fract(vC.r*9.+floor(vP.x)*.37)),vec3(.03,.022,.018),step(.70,p.y+.12*p.x));ro=.85;} // a spectator
  if(ty==4.){emi=vC*(.9+uBrake*7.);}
  #ifdef GLOSS
+ if(ty==16.)alb=pow(texture2D(uDec,vUv).rgb,vec3(2.2)); // artwork on glass, lamps and tyres
+ if(ty!=9.&&!(ty==7.&&ro>.19&&me<.2))coat=0.; // clear coat on the painted body only
  if(ty==12.){float w=fwidth(vO.y)*62.,h=mix(1.,1.-smoothstep(.10-w,.10+w,hexd(vO.xy*62.).x),clamp(1.6-w*3.,0.,1.));alb*=mix(.08,1.,h);me*=h;}
  if(ty==14.){vec2 p=vUv;float r=length(p),a=atan(p.y,p.x);vec2 g=vec2(fract(a*36./6.28318+floor(r*5.)*.5)-.5,fract(r*5.)-.5);alb*=mix(1.,.12,smoothstep(.2,.14,length(g*vec2(r*1.1,1.))));}
  if(ty==4.){vec2 g=abs(fract(vO.xy*46.)-.5);emi*=.55+1.1*smoothstep(.5,.1,length(g));emi+=step(.12,vC.r)*vec3(1.5,.035,.03)*(.55+uBrake*2.2);} // ribbed lens, round lamps alight
@@ -490,7 +493,7 @@ export const COMBINE = `varying vec2 vUv;uniform sampler2D tC,tA;void main(){vec
  vec3 o=mix(vec3(a.a),mix(vec3(a.a),vec3(1),vec3(.02,.06,.13)),.8);gl_FragColor=vec4(min(c.rgb,60.)*mix(o,vec3(1),smoothstep(1.2,3.5,l)*.6)+a.rgb,c.a);}`;
 export const BRIGHT = `varying vec2 vUv;uniform sampler2D tC;uniform vec2 uPx;void main(){vec3 s=vec3(0);for(int y=0;y<2;y++)for(int x=0;x<2;x++){vec3 c=min(texture2D(tC,vUv+(vec2(x,y)-.5)*uPx).rgb,14.);float l=max(c.r,max(c.g,c.b));s+=c*smoothstep(.9,2.2,l);}gl_FragColor=vec4(s*.25,1);}`;
 export const BLUR = `varying vec2 vUv;uniform sampler2D tC;uniform vec2 uD;void main(){vec3 s=texture2D(tC,vUv).rgb*.227;s+=(texture2D(tC,vUv+uD*1.385).rgb+texture2D(tC,vUv-uD*1.385).rgb)*.316;s+=(texture2D(tC,vUv+uD*3.231).rgb+texture2D(tC,vUv-uD*3.231).rgb)*.0703;gl_FragColor=vec4(s,1);}`;
-export const FINAL = `varying vec2 vUv;uniform sampler2D tC,tD,tB1,tB2;uniform mat4 uRep;uniform float uShut,uAsp,uExp;
+export const FINAL = `varying vec2 vUv;uniform sampler2D tC,tD,tB1,tB2;uniform mat4 uRep;uniform float uShut,uAsp,uExp,uBl;
 vec3 aces(vec3 x){return sat((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14));}
 void main(){vec2 u=vUv;vec4 c0=texture2D(tC,u);vec3 c=c0.rgb;
  if(uFx>.02){vec2 q=u-.5;float r=dot(q,q);vec2 e=q*r*.09*uFx;c=vec3(texture2D(tC,u-e*1.6).r,texture2D(tC,u-e*.8).g,c.b);}
@@ -500,13 +503,13 @@ void main(){vec2 u=vUv;vec4 c0=texture2D(tC,u);vec3 c=c0.rgb;
 #ifdef CG
  // camera-like development: a little sharpening, filmic curve that lets bright colours go pale, neutral balance, fine grain
  {vec2 p=1./vec2(textureSize(tC,0));vec3 a=texture2D(tC,u+vec2(p.x,0.)).rgb,b=texture2D(tC,u-vec2(p.x,0.)).rgb,d=texture2D(tC,u+vec2(0.,p.y)).rgb,e=texture2D(tC,u-vec2(0.,p.y)).rgb;vec3 g=c/uExp;g=clamp(g+(g-(a+b+d+e)*.25)*.45,min(g,min(min(a,b),min(d,e)))*.8,max(g,max(max(a,b),max(d,e)))*1.15)*uExp;
-  g+=texture2D(tB1,u).rgb*.045+texture2D(tB2,u).rgb*.05;g*=mix(.88,mix(.93,.90,uNight),uTh);
+  g+=(texture2D(tB1,u).rgb*.045+texture2D(tB2,u).rgb*.05)*uBl;g*=mix(.88,mix(.93,.90,uNight),uTh);
   g=mat3(.59719,.07600,.02840,.35458,.90834,.13383,.04823,.01566,.83777)*g;g=(g*(g+.0245786)-.000090537)/(g*(.983729*g+.4329510)+.238081);g=sat(mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602)*g);
   g=pow(g,vec3(1./2.2));g=mix(g,g*g*(3.-2.*g),mix(.16,.36,uTh));g=mix(vec3(dot(g,vec3(.2126,.7152,.0722))),g,mix(1.06,1.14,uTh));
   vec2 q=(u-.5)*vec2(mix(1.,uAsp,.4),1.);g*=1.-dot(q,q)*.30;g+=(hash12(gl_FragCoord.xy+fract(uTime)*91.)-.5)*.014;gl_FragColor=vec4(g+(ign(gl_FragCoord.xy)-.5)/255.,1.);return;}
 #endif
  if(F_GRADE>.001){vec3 g=c;
-  g+=(texture2D(tB1,u).rgb*.10+texture2D(tB2,u).rgb*.11);
+  g+=(texture2D(tB1,u).rgb*.10+texture2D(tB2,u).rgb*.11)*uBl;
   g=aces(g*.56);
   float l=dot(g,vec3(.2126,.7152,.0722));
   g=mix(g,g*vec3(.80,.96,1.22),(1.-smoothstep(0.,.42,l))*.75);   // cool shadows
