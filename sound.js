@@ -35,3 +35,10 @@ export function recVoice(ac,out,id,noise){const C=CAR[id],L=load(ac,id),f=ac.cre
   if(w){boost+=((gas>.5&&r>.45?1:0)-boost)*.03;if(pg>.5&&gas<.5&&boost>.4){const u=ac.currentTime;w.v.gain.cancelScheduledValues(u);w.v.gain.setValueAtTime(.55*boost,u);w.v.gain.exponentialRampToValueAtTime(.001,u+.38);w.b.frequency.setValueAtTime(3800,u);w.b.frequency.exponentialRampToValueAtTime(1500,u+.36);boost=0}pg=gas}},
   stop(){const t=ac.currentTime;all.gain.cancelScheduledValues(t);all.gain.setTargetAtTime(0,t,.03);for(const q of V)q.s.stop(t+.25);w?.s.stop(t+.25);setTimeout(()=>all.disconnect(),400)}}}
 const mixf=(a,b,x)=>a+(b-a)*Math.min(1,Math.max(0,x));
+// tyres rolling on the road: a low roar with the grain of the surface in it, and no hiss. A seamless loop made once; speed turns it up and opens it a little
+export function rolling(ac,out){const R=22050,N=R*5,F=R>>1,a=new Float32Array(N+F),B=ac.createBuffer(1,N,R),d=B.getChannelData(0);
+ // two resonances (the air in the tyre, the tread) fed by soft noise, and the knocks of single stones
+ const res=(f,q,g)=>{const w=6.2832*f/R,r=Math.exp(-w/2/q),c=2*r*Math.cos(w),k=-r*r;let y=0,z=0;return x=>{const n=x*(1-r)*g+c*y+k*z;z=y;y=n;return n}},A=res(105,1.1,.55),C=res(230,1.6,.9),D=res(430,1,2.2),E=res(760,.9,1.9);let p=0,m=0,mt=0;
+ for(let i=0;i<a.length;i++){if(i%2600===0)mt=Math.random();m+=(mt-m)*.0006;const w=Math.random()*2-1;p+=(w-p)*.5;const st=Math.random()<.006?(Math.random()*2-1)*9:0;a[i]=(A(p)+C(p)+D(p+st*.5)+E(p+st))*(.8+.4*m)}
+ let e=0;for(let i=0;i<N;i++){const x=i/F;d[i]=x<1?a[i]*Math.sin(x*1.5708)+a[N+i]*Math.cos(x*1.5708):a[i];e+=d[i]**2}e=.2/Math.sqrt(e/N);for(let i=0;i<N;i++)d[i]*=e;
+ const s=ac.createBufferSource(),b=ac.createBiquadFilter(),v=ac.createGain();s.buffer=B;s.loop=true;b.type='lowpass';b.Q.value=.3;b.frequency.value=500;v.gain.value=0;s.connect(b).connect(v).connect(out);s.start();return{s,b,v}}
