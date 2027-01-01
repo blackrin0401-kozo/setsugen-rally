@@ -11,7 +11,7 @@
 <canvas id="gl"></canvas>
 <div id="load"><h1>杜都無頼</h1><p id="lt">仙台の街を組み立てています</p><div class="lbar"><i id="lb"></i></div></div>
 <section id="title" hidden><div class="tt"><h1>杜都無頼</h1><p>もりのみやこ、ぶらい。</p></div>
- <nav><button id="bCont" hidden><b>つづきから</b><span>隠れ家から再開する</span></button><button id="bNew"><b>はじめから</b><span>夜行バスで仙台へ</span></button><button id="bSet"><b>設定</b><span>画質・音量・視点の速さ</span></button></nav>
+ <nav><button id="bCont" hidden><b>つづきから</b><span>家から再開する</span></button><button id="bNew"><b>はじめから</b><span>まず、住む家をえらぶ</span></button><button id="bSet"><b>設定</b><span>画質・音量・視点の速さ</span></button></nav>
  <small>地図 © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>、<a href="https://overturemaps.org">Overture Maps Foundation</a>（ODbL）。建物の形と写真 <a href="https://www.mlit.go.jp/plateau/">国土交通省 PLATEAU</a> 3D都市モデル 仙台市（2024年度）を加工。屋根の色 <a href="https://maps.gsi.go.jp/development/ichiran.html">国土地理院</a>の航空写真を加工。標高 Terrain Tiles。登場する人物・店・団体は架空です（大学・学校・病院などの名前は地図のもの。物語とは関係ありません。建物の写真には実在の看板が写っていることがあります）。</small></section>
 <div id="hud" hidden>
  <canvas id="mini" aria-label="地図を開く"></canvas>
@@ -27,7 +27,7 @@
 <div id="cine"><div></div><div></div></div><div id="sub" hidden></div><div id="end" hidden></div><div id="credits" hidden></div>
 <div id="big" hidden><canvas id="bigc"></canvas><button id="mapX">閉じる</button><p>押した場所に目印を置く。もう一度押すと消える。ホイールで大きくすると、店や施設の種類が出る。</p></div>
 <div id="panel" hidden></div>
-<div id="menu" hidden><div class="card"><h2>一服</h2><dl id="stats"></dl><ul><li><button id="bRes"><b>再開する</b></button></li><li><button id="bMap"><b>地図を見る</b></button></li><li><button id="bQuit2" hidden><b>この依頼をやめる</b></button></li><li><button id="bSet2"><b>設定</b></button></li><li><button id="bTitle"><b>記録してタイトルへ</b></button></li></ul></div></div>
+<div id="menu" hidden><div class="card"><h2>一服</h2><dl id="stats"></dl><ul><li><button id="bRes"><b>再開する</b></button></li><li><button id="bMap"><b>地図を見る</b></button></li><li><button id="bHome"><b>引っ越す</b></button></li><li><button id="bQuit2" hidden><b>この依頼をやめる</b></button></li><li><button id="bSet2"><b>設定</b></button></li><li><button id="bTitle"><b>記録してタイトルへ</b></button></li></ul></div></div>
 <div id="set" hidden><div class="card"><h2>設定</h2><p>画質</p><div id="qs"><button data-q="0">軽い</button><button data-q="1">標準</button><button data-q="2">きれい</button><button data-q="3">最高</button></div><label>音楽<input id="oM" type="range" min="0" max="1" step=".05"></label><label>効果音<input id="oS" type="range" min="0" max="1" step=".05"></label><label>視点の速さ<input id="oN" type="range" min=".3" max="2.2" step=".1"></label>
 <details><summary>操作の一覧</summary><table><tr><td>移動 / 運転</td><td>WASD・矢印</td></tr><tr><td>見回す</td><td>マウス</td></tr><tr><td>乗る・降りる</td><td>F</td></tr><tr><td>走る</td><td>Shift</td></tr><tr><td>跳ぶ / 横すべり</td><td>Space</td></tr><tr><td>攻撃 / ねらう</td><td>左クリック / 右クリック</td></tr><tr><td>武器</td><td>1〜6・ホイール・Q</td></tr><tr><td>装填</td><td>R</td></tr><tr><td>ラジオ / 警笛 / ライト</td><td>B / H / G</td></tr><tr><td>視点 / 地図 / メニュー</td><td>C / M / Esc</td></tr></table><p>ゲームパッドにも対応しています。</p></details><button id="setX" class="x">決定</button></div></div>
 <div id="fade"></div>

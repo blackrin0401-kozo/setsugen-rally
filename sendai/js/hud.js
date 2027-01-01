@@ -8,7 +8,7 @@ import {sfx} from './audio.js';
 import {I} from './input.js';
 import {PLACE} from './place.js';
 import {K,campus,title} from './kind.js';
-const AR=[['仙台駅前',140.8800,38.2607],['仙台駅東口',140.8855,38.2600],['定禅寺通',140.8685,38.2657],['勾当台公園',140.8713,38.2672],['仙台城跡',140.8562,38.2525],['榴岡公園',140.8967,38.2604],['西公園',140.8617,38.2607],['宮城野原',140.9030,38.2570],['霊屋下',140.8665,38.2520],['八木山動物公園',140.8455,38.2453]].map(([n,a,b])=>[n,...C.at(a,b)]).concat(PLACE);
+export const AR=[['仙台駅前',140.8800,38.2607],['仙台駅東口',140.8855,38.2600],['定禅寺通',140.8685,38.2657],['勾当台公園',140.8713,38.2672],['仙台城跡',140.8562,38.2525],['榴岡公園',140.8967,38.2604],['西公園',140.8617,38.2607],['宮城野原',140.9030,38.2570],['霊屋下',140.8665,38.2520],['八木山動物公園',140.8455,38.2453]].map(([n,a,b])=>[n,...C.at(a,b)]).concat(PLACE);
 // 学校・大学・大きな病院の敷地に入ったら、その名前を出す
 const SITE=campus.filter(c=>c[4]>14000).map(c=>[...c,Math.sqrt(c[4]/Math.PI)*.95]);
 export const area=(x,z)=>{for(const c of SITE)if(d2(x,z,c[1],c[2])<c[5])return c[0];let b=AR[0],d=1e9;for(const a of AR){const q=d2(x,z,a[1],a[2]);if(q<d){d=q;b=a}}return b[0]};
@@ -42,7 +42,7 @@ export function hud(dt){const P=S.P,c=P.car,x=P.x,z=P.z;nav.t-=dt;const G=goals(
  look(dt,ca);
  arT-=dt;if(arT<0){arT=.6;const a=area(x,z);if(a!==arN){arN=a;$('area').textContent=a;if(!S.cut)show('area',3.2)}}}
 // 目の前の建物の種類。公共の施設は実名、店は種類だけ
-let lkT=0,lkS='';function look(dt,ca){lkT-=dt;if(lkT>0)return;lkT=.25;const P=S.P;let t=null;if(!S.cut&&S.mode!=='title'){const sx=Math.sin(ca),cz=Math.cos(ca),a=P.car?P.car.yaw:0,f=P.car?[Math.sin(a),Math.cos(a)]:[sx,cz];for(let r=1;r<(P.car?46:34)&&!t;r+=1.2){const b=C.inBuilding(P.x+f[0]*r,P.z+f[1]*r);if(b){t=title(b);break}}}
+let lkT=0,lkS='';function look(dt,ca){lkT-=dt;if(lkT>0)return;lkT=.25;const P=S.P;let t=null;if(!S.cut&&S.mode!=='title'){const sx=Math.sin(ca),cz=Math.cos(ca),a=P.car?P.car.yaw:0,f=P.car?[Math.sin(a),Math.cos(a)]:[sx,cz];for(let r=1;r<(C.inRoom(P.x,P.z,P.y)?0:P.car?46:34)&&!t;r+=1.2){const b=C.inBuilding(P.x+f[0]*r,P.z+f[1]*r);if(b){t=title(b);break}}}
  const s=t?`<b>${esc(t[0])}</b>${t[1]&&t[1]!==t[0]?`<span>${esc(t[1])}</span>`:''}`:'';if(s!==lkS){lkS=s;if(s)$('bld').innerHTML=s;$('bld').classList.toggle('on',!!s)}}
 const MK=[['コンビニ','コ','#58c48a'],['スーパー','ス','#ff9a4a'],['ドラッグ','薬','#7ad0c8'],['給油所','油','#ff6a5a'],['病院','病','#ff8fa3'],['診療所','医','#ffb7c2'],['郵便','〒','#ff7a6a'],['銀行','銀','#8fb4ff'],['ホテル','宿','#c7a0ff'],['駐車場','P','#6aa8ff'],['警察','交','#9ab6ff'],['消防','消','#ff5a3a'],['役所','役','#d8d2c0'],['大学','大','#ffd76a'],['学校','学','#e7d9a0'],['幼稚園','園','#f3b6d6'],['図書館','本','#c8e08a'],['文化','文','#c8e08a'],['寺社','卍','#d8b48a'],['商業施設','店','#ff9ad0'],['電器','電','#ffd23a'],['家具・工具','家','#e8a86a'],['自動車','車','#b8c4c8'],['娯楽','遊','#ff8ae0'],['葬祭','葬','#b0b0b0'],['食堂','食','#ffb86a',1],['中華','麺','#ffb86a',1],['寿司','鮨','#ffb86a',1],['焼肉','焼','#ffb86a',1],['居酒屋','酒','#ffb86a',1],['レストラン','洋','#ffb86a',1],['ファストフード','軽','#ffb86a',1],['カフェ','茶','#d9b38a',1],['ベーカリー','菓','#d9b38a',1],['バー','夜','#c890ff',1],['衣料','服','#a8d0ff',1],['美容','髪','#a8d0ff',1],['歯科','歯','#ffb7c2',1]];let mk=null;
 function marks(X,Z,W,H){if(!mk){const m=new Map(MK.map(([n,...v])=>[K[n],v]));mk=[];for(const b of C.blds){const v=m.get(b.k);if(!v||b.open||b.area<(v[2]?30:45))continue;if((b.k===K.大学||b.k===K.学校||b.k===K.病院||b.k===K.寺社||b.k===K.役所)&&b.area<250)continue;mk.push([b.cx,b.cz,v[0],v[1],v[2]||0])}}

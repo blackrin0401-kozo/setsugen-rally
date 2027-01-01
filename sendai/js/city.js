@@ -44,19 +44,22 @@ const CS=20,CNX=Math.ceil((B.x1-B.x0)/CS),grid=new Map,eg=new Map;
 const cell=(x,z)=>Math.floor((z-B.z0)/CS)*CNX+Math.floor((x-B.x0)/CS);
 const addTo=(m,x0,z0,x1,z1,v)=>{for(let x=Math.floor((x0-B.x0)/CS);x<=Math.floor((x1-B.x0)/CS);x++)for(let z=Math.floor((z0-B.z0)/CS);z<=Math.floor((z1-B.z0)/CS);z++){const k=z*CNX+x;const l=m.get(k);l?l.push(v):m.set(k,[v])}};
 const EMPTY=[];
+// 自分の部屋。この中にいるあいだは、建物の外壁に押し出されない
+export const room={p:null,F:0,H:2.5},inRoom=(x,z,y)=>!!room.p&&y>room.F-1&&y<room.F+3&&inside(room.p,x,z);
+export const addWall=(l,y0,y1)=>{const xs=l.map(q=>q[0]),zs=l.map(q=>q[1]),s={l,y0,y1};addTo(grid,Math.min(...xs)-.1,Math.min(...zs)-.1,Math.max(...xs)+.1,Math.max(...zs)+.1,s);return s};
 export function solids(x,z,r=0){const s=new Set;for(const a of[x-r,x+r])for(const b of[z-r,z+r])for(const v of grid.get(cell(a,b))||EMPTY)s.add(v);return s}
 export const inside=(p,x,z)=>{let c=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const a=p[i],b=p[j];if(a[1]>z!==b[1]>z&&x<(b[0]-a[0])*(z-a[1])/(b[1]-a[1])+a[0])c=!c}return c};
 export function inBuilding(x,z){for(const s of grid.get(cell(x,z))||EMPTY)if(s.p&&!s.open&&x>=s.x0&&x<=s.x1&&z>=s.z0&&z<=s.z1&&inside(s.p,x,z))return s;return null}
 // 半径rの円を壁の外へ押し出す。hit に法線を返す
-export function push(o,r,y,h=1.7){let hit=null;for(const s of solids(o.x,o.z,r+.1)){
+export function push(o,r,y,h=1.7){let hit=null;const my=inRoom(o.x,o.z,y);for(const s of solids(o.x,o.z,r+.1)){
   if(s.r){if(y>s.y1||y+h<s.y0)continue;const dx=o.x-s.x,dz=o.z-s.z,d=Math.hypot(dx,dz),m=r+s.r;if(d<m&&d>1e-4){o.x+=dx/d*(m-d);o.z+=dz/d*(m-d);hit={nx:dx/d,nz:dz/d,d:m-d,s}}continue}
-  if(s.p){if(o.x<s.x0-r||o.x>s.x1+r||o.z<s.z0-r||o.z>s.z1+r||y>s.y1-.3||y+h<s.y0)continue;const n=s.ring||(s.ring=[...s.p,s.p[0]]),q=near(n,o.x,o.z),ins=inside(s.p,o.x,o.z);if(q.d<r||ins){let nx=(o.x-q.x)/(q.d||1e-4),nz=(o.z-q.z)/(q.d||1e-4);if(ins){nx=-nx;nz=-nz}const m=ins?r+q.d:r-q.d;if(q.d<1e-3){nx=-q.dz;nz=q.dx}o.x+=nx*m;o.z+=nz*m;hit={nx,nz,d:m,s}}continue}
+  if(s.p){if(my)continue;if(o.x<s.x0-r||o.x>s.x1+r||o.z<s.z0-r||o.z>s.z1+r||y>s.y1-.3||y+h<s.y0)continue;const n=s.ring||(s.ring=[...s.p,s.p[0]]),q=near(n,o.x,o.z),ins=inside(s.p,o.x,o.z);if(q.d<r||ins){let nx=(o.x-q.x)/(q.d||1e-4),nz=(o.z-q.z)/(q.d||1e-4);if(ins){nx=-nx;nz=-nz}const m=ins?r+q.d:r-q.d;if(q.d<1e-3){nx=-q.dz;nz=q.dx}o.x+=nx*m;o.z+=nz*m;hit={nx,nz,d:m,s}}continue}
   if(y>s.y1||y+h<s.y0)continue;const q=near(s.l,o.x,o.z);if(q.d<r){const nx=(o.x-q.x)/(q.d||1e-4),nz=(o.z-q.z)/(q.d||1e-4);o.x+=nx*(r-q.d);o.z+=nz*(r-q.d);hit={nx,nz,d:r-q.d,s}}}
  return hit}
 // 光線。建物の壁と地面に当たるまでの距離
-export function ray(x,y,z,dx,dy,dz,max,ground=true){let best=max,n=null;const L=Math.hypot(dx,dz);if(L>1e-4){const seen=new Set,st=CS*.45/L;for(let t=0;t<=max+st;t+=st){const T_=Math.min(t,max),k=cell(x+dx*T_,z+dz*T_);if(seen.has(k))continue;seen.add(k);
+export function ray(x,y,z,dx,dy,dz,max,ground=true){let best=max,n=null;const my=inRoom(x,z,y-1);const L=Math.hypot(dx,dz);if(L>1e-4){const seen=new Set,st=CS*.45/L;for(let t=0;t<=max+st;t+=st){const T_=Math.min(t,max),k=cell(x+dx*T_,z+dz*T_);if(seen.has(k))continue;seen.add(k);
    for(const s of grid.get(k)||EMPTY){if(s.r){const ox=s.x-x,oz=s.z-z,t0=(ox*dx+oz*dz)/(L*L),mx=ox-dx*t0,mz=oz-dz*t0;if(t0>0&&t0<best&&mx*mx+mz*mz<s.r*s.r){const Y=y+dy*t0;if(Y<s.y1&&Y>s.y0){best=t0;n=[-dx/L,0,-dz/L]}}continue}
-    const p=s.p?(s.ring||(s.ring=[...s.p,s.p[0]])):s.l;for(let i=0;i<p.length-1;i++){const ax=p[i][0]-x,az=p[i][1]-z,ex=p[i+1][0]-p[i][0],ez=p[i+1][1]-p[i][1],D=dx*ez-dz*ex;if(Math.abs(D)<1e-9)continue;const q=(ax*ez-az*ex)/D,u=(ax*dz-az*dx)/D;if(q>0&&q<best&&u>=0&&u<=1){const Y=y+dy*q;if(Y<s.y1&&Y>s.y0){best=q;const l=Math.hypot(ex,ez);n=[-ez/l,0,ex/l];if(n[0]*dx+n[2]*dz>0){n[0]*=-1;n[2]*=-1}}}}}
+    if(my&&s.p)continue;const p=s.p?(s.ring||(s.ring=[...s.p,s.p[0]])):s.l;for(let i=0;i<p.length-1;i++){const ax=p[i][0]-x,az=p[i][1]-z,ex=p[i+1][0]-p[i][0],ez=p[i+1][1]-p[i][1],D=dx*ez-dz*ex;if(Math.abs(D)<1e-9)continue;const q=(ax*ez-az*ex)/D,u=(ax*dz-az*dx)/D;if(q>0&&q<best&&u>=0&&u<=1){const Y=y+dy*q;if(Y<s.y1&&Y>s.y0){best=q;const l=Math.hypot(ex,ez);n=[-ez/l,0,ex/l];if(n[0]*dx+n[2]*dz>0){n[0]*=-1;n[2]*=-1}}}}}
    if(best<t)break}}
  if(ground)for(let t=1;t<best;t+=Math.max(1,t*.04)){const pl=SD.ceilY(x+dx*t,z+dz*t,y);if(pl<1e8&&y+dy*t>pl-1.4){best=t;n=[0,-1,0];break}const g=floorY(x+dx*t,z+dz*t,y+dy*t+1);if(y+dy*t<g){best=t;n=[0,1,0];break}}
  return{t:best,n,hit:!!n}}
