@@ -1,0 +1,4 @@
+// みんなで共有する状態
+export const S={P:null,cars:[],peds:[],picks:[],shots:[],money:3000,pts:0,stars:0,unseen:0,seen:0,time:0,dt:0,mission:null,kokeshi:[],done:[],stats:{},cut:null,cine:0,pause:true,heli:null,copT:0,camYaw:0,camPitch:0,armed:0,noPolice:0,ev:{},garage:null,flags:{}};
+export const on=(k,f)=>(S.ev[k]||(S.ev[k]=[])).push(f),fire=(k,...a)=>{for(const f of S.ev[k]||[])f(...a)};
+export const WP={fist:{n:'素手',dmg:11,r:1.5,rate:.36},bat:{n:'木刀',dmg:26,r:2.0,rate:.52},pis:{n:'拳銃',dmg:24,r:70,rate:.26,mag:12,sp:.012,price:12000,ammo:36,ap:1500},smg:{n:'短機関銃',dmg:14,r:60,rate:.085,mag:32,sp:.032,price:38000,ammo:96,ap:3000,auto:1},sho:{n:'散弾銃',dmg:14,r:26,rate:.8,mag:6,sp:.075,n8:8,price:32000,ammo:18,ap:2500},tub:{n:'打ち上げ花火筒',dmg:130,r:120,rate:1.1,mag:1,price:60000,ammo:5,ap:6000}},WO=['fist','bat','pis','smg','sho','tub'];
