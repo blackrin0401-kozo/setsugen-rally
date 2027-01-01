@@ -1,6 +1,7 @@
 // The showroom behind the car choice: one finely modelled car under studio light, a wet floor and embers in the air.
 // The paint mirrors one small picture of the surroundings, painted once at the start and used for every car. Nothing is mirrored live.
 // It draws nothing of the course, so it costs less than the road even at a much higher sharpness.
+import {LIVERY} from './shaders.js';
 export const HEX=`vec2 hexd(vec2 p){const vec2 s=vec2(1.,1.7320508);vec4 h=floor(vec4(p,p-vec2(.5,1.))/s.xyxy)+.5;vec4 q=vec4(p-h.xy*s,p-(h.zw+.5)*s);vec2 a=dot(q.xy,q.xy)<dot(q.zw,q.zw)?q.xy:q.zw;a=abs(a);return vec2(.5-max(dot(a,s*.5),a.x),0.);}`;
 const FIRE=`uniform sampler2D uNz;
 vec3 glow(vec3 d,float fine){float az=abs(atan(d.x,d.z))/6.28318,y=d.y;
@@ -27,17 +28,17 @@ const vec3 L1=vec3(.52,.74,.43),L2=vec3(-.72,.34,-.60);const vec3 C1=vec3(2.5,2.
 // the floor also hides light from below and throws a little of its own colour back
 float occ(vec3 o,vec3 n){return mix(1.,smoothstep(-.05,.72,o.y),.86*sat(.80-n.y*.6));}`;
 const CAR_V=`attribute vec3 aC;attribute vec4 aM;varying vec3 vP,vN,vO,vC;varying vec4 vM;varying vec2 vUv;uniform mat4 uBody;void main(){vUv=uv;vC=aC;vM=aM;vec4 o=uBody*vec4(position,1.);vO=o.xyz;vec4 w=modelMatrix*vec4(position,1.);vP=w.xyz;vN=mat3(modelMatrix)*normal;gl_Position=projectionMatrix*viewMatrix*w;}`;
-const CAR_F=COM+HEX+`varying vec3 vC;varying vec4 vM;varying vec2 vUv;uniform sampler2D uNz,uAtlas,uDec;uniform float uLamp;
+const CAR_F=COM+HEX+`uniform float uLiv;${LIVERY}varying vec3 vC;varying vec4 vM;varying vec2 vUv;uniform sampler2D uNz,uAtlas,uDec;uniform float uLamp;
 void main(){vec3 V=normalize(cameraPosition-vP),N=normalize(vN);bool bk=!gl_FrontFacing;if(bk)N=-N;float ty=floor(vM.w+.5),ro=vM.x,me=vM.y,coat=0.,fl=0.;vec3 alb=vC,emi=vC*vM.z;
   // clear coat on the painted body only; glass, lamps and metal just mirror by their own smoothness
- if(ty==7.)fl=coat=step(.19,ro)*step(me,.19);if(ty==9.||ty==16.)alb=pow(texture2D(uDec,vUv).rgb,vec3(2.2));if(ty==9.)fl=coat=1.;
+ if(ty==7.)fl=coat=step(.19,ro)*step(me,.19);if(ty==9.||ty==16.)alb=pow(texture2D(uDec,vUv).rgb,vec3(2.2));if(ty==9.)fl=coat=1.;if(ty==1.){alb=livery(vO);ro=.30;fl=coat=1.;}
  if(ty==5.){vec4 t=texture2D(uAtlas,vUv);if(t.a<.4)discard;alb=pow(t.rgb,vec3(2.2));ro=.4;}
  if(ty==4.)emi=vC*.55;if(ty==3.)emi*=uLamp*9.;
  float hole=1.;
  if(ty==12.){float h=hexd(vO.xy*62.).x;float w=fwidth(vO.y)*62.;hole=mix(1.,1.-smoothstep(.10-w,.10+w,h),clamp(1.6-w*3.,.0,1.));alb=mix(vec3(.004),vec3(.05,.052,.056),hole);ro=.32;me=.6*hole;}
  if(ty==14.){vec2 p=vUv;float r=length(p),a=atan(p.y,p.x);vec2 g=vec2(fract(a*36./6.28318+floor(r*5.)*.5)-.5,fract(r*5.)-.5);ro=.24+.05*sin(r*420.);alb=vec3(.46,.455,.45);me=.95;N=normalize(N+(vec3(0.,1.,0.)*sin(r*900.)+.0)*.02);alb*=mix(1.,.10,smoothstep(.2,.14,length(g*vec2(r*1.1,1.))));}
  if(fl>.5)alb*=.80;float d1=sat(dot(N,L1)),d2=sat(dot(N,L2)),nv=sat(dot(N,V)),ao=occ(vO,N);
- if(ty==8.)ao*=.12;if(bk&&(ty==7.||ty==9.)){alb=vec3(.02);coat=0.;ro=.8;}
+ if(ty==8.)ao*=.12;if(bk&&(ty==7.||ty==9.||ty==1.)){alb=vec3(.02);coat=0.;ro=.8;}
  // paint: a colour layer with fine flakes under a hard clear coat
  vec3 Nf=N;if(fl>.5){vec4 k=texture2D(uNz,vO.xz*9.+vO.y*7.),j=texture2D(uNz,vO.zy*31.);Nf=normalize(N+(vec3(k.a,j.a,k.g)-.5)*.10);}
  vec3 f0=mix(vec3(.04),alb,me),c=alb*(1.-me)*(irr(N)*ao*.66+(C1*d1*.46+C2*d2*.9)*mix(ao,1.,.25));
@@ -78,7 +79,7 @@ float h12(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return f
 void main(){vec3 c=texture2D(tC,vUv).rgb+(texture2D(tB1,vUv).rgb*.055+texture2D(tB2,vUv).rgb*.065)*uBl;c=aces(c*.92);float l=dot(c,vec3(.2126,.7152,.0722));c=mix(c,c*vec3(.86,.97,1.20),(1.-smoothstep(0.,.35,l))*.6);c=mix(vec3(l),c,1.12);c=pow(c,vec3(1./2.2));c=mix(c,c*c*(3.-2.*c),.22);
  vec2 q=(vUv-.5)*vec2(mix(1.,uAsp,.4),1.);c*=1.-dot(q,q)*.45;c+=(h12(gl_FragCoord.xy+fract(uT)*91.)-.5)*.014;gl_FragColor=vec4(c,1.);}`;
 export function makeShow(T,renderer,{nz,atlas,BRIGHT,BLUR,FS_V,DEFS,calm}){
- const HF=T.HalfFloatType,sc=new T.Scene,cam=new T.PerspectiveCamera(30,1,.1,60),U={uNz:{value:nz},uAtlas:{value:atlas},uE:{value:null},uT:{value:0},uTint:{value:new T.Vector3},uDec:{value:null},uBl:{value:1},uAsp:{value:1},uLamp:{value:1}};
+ const HF=T.HalfFloatType,sc=new T.Scene,cam=new T.PerspectiveCamera(30,1,.1,60),U={uNz:{value:nz},uAtlas:{value:atlas},uE:{value:null},uT:{value:0},uTint:{value:new T.Vector3},uDec:{value:null},uBl:{value:1},uAsp:{value:1},uLamp:{value:1},uLiv:{value:0}};
  {const c=new T.WebGLCubeRenderTarget(128,{type:HF,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter}),s=new T.Scene,m=new T.Mesh(new T.SphereGeometry(10,48,24),new T.ShaderMaterial({vertexShader:'varying vec3 vP;void main(){vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:ENV,uniforms:U,side:T.DoubleSide,depthTest:false}));s.add(m);const a=renderer.autoClear;renderer.autoClear=true;new T.CubeCamera(.1,50,c).update(renderer,s);renderer.autoClear=a;U.uE.value=c.texture;m.geometry.dispose();m.material.dispose()}
  const WV='varying vec3 vP,vN,vO;void main(){vec4 w=modelMatrix*vec4(position,1.);vP=vO=w.xyz;vN=normal;gl_Position=projectionMatrix*viewMatrix*w;}';
  const mk=(v,f,o={},u={})=>new T.ShaderMaterial({vertexShader:v,fragmentShader:f,uniforms:{...U,...u},...o}),ADD={transparent:true,depthWrite:false,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor,side:T.DoubleSide},A1={...ADD,blendDst:T.OneFactor};
@@ -96,7 +97,7 @@ export function makeShow(T,renderer,{nz,atlas,BRIGHT,BLUR,FS_V,DEFS,calm}){
  const ready=new Map;
  return{U,cam,car,free,get key(){return cur},get on(){return !!R},
   // q: {body, wheel, lamps}; pos: wheel places [x,y,z,side]
-  set(key,q,pos){if(cur===key)return;cur=key;car.clear();U.uDec.value=q.dec||null;U.uTint.value.set(...q.tint);let s=ready.get(q.body);if(!s){for(const o of ready.values())for(const g of o.g)g.dispose();ready.clear();const[a,b]=split(q.body);s={g:[a,b],c:mk(CAR_V,CAR_F,{side:T.DoubleSide},{uBody:{value:new T.Matrix4}}),l:mk(CAR_V,GLASS_F,{...ADD,side:T.DoubleSide},{uBody:{value:new T.Matrix4}})};ready.set(q.body,s)}
+  set(key,q,pos){if(cur===key)return;cur=key;car.clear();U.uDec.value=q.dec||null;U.uTint.value.set(...q.tint);U.uLiv.value=q.liv||0;let s=ready.get(q.body);if(!s){for(const o of ready.values())for(const g of o.g)g.dispose();ready.clear();const[a,b]=split(q.body);s={g:[a,b],c:mk(CAR_V,CAR_F,{side:T.DoubleSide},{uBody:{value:new T.Matrix4}}),l:mk(CAR_V,GLASS_F,{...ADD,side:T.DoubleSide},{uBody:{value:new T.Matrix4}})};ready.set(q.body,s)}
    {const G=car,m=new T.Mesh(s.g[0],s.c),l=new T.Mesh(s.g[1],s.l);l.renderOrder=3;G.add(m);G.add(l);for(const[x,y,z,sd]of pos){const B=new T.Matrix4().makeTranslation(x,y,z),w=new T.Mesh(q.wheel,mk(CAR_V,CAR_F,{side:T.DoubleSide},{uBody:{value:B}}));w.position.set(x,y,z);if(sd<0){w.rotation.y=Math.PI;B.makeRotationY(Math.PI).setPosition(x,y,z)}w.name='w';w.frustumCulled=false;G.add(w)}for(const c of G.children)c.frustumCulled=false}
    if(flare){flare.geometry.dispose();flare.material.dispose()}const L=q.lamps||[];flare=new T.Mesh(quad(L.length,(_,i)=>L[i>>2][i&3]),mk(FLARE_V,FLARE_F,{...A1,depthTest:true}));flare.frustumCulled=false;flare.renderOrder=7;car.add(flare)},
   render(w,h,dt){size(w,h);if(!calm)U.uT.value+=dt;cam.updateProjectionMatrix();cam.updateMatrixWorld();const a=renderer.autoClear;renderer.autoClear=false;

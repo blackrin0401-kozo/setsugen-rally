@@ -359,14 +359,7 @@ void main(){if(uPass>.5&&dot(vP,uPlane.xyz)<uPlane.w)discard;
  S s;s.P=vP;s.N=Nn;s.Ng=N;s.alb=mix(g,vec3(.84,.89,.96),sn);s.ro=mix(.75,.85,sn);s.me=0.;s.sss=mix(.35,.9,sn);s.ao=mix(.38,1.,smoothstep(.1,.95,vT.x))*(up>.5||lf>.5?1.:.5);s.thin=mix(mix(.25,1.6,lf),.9,sn)*smoothstep(.1,1.,vT.x);s.sss=mix(s.sss,.95,lf);s.mir=0.;s.coat=0.;
  gl_FragColor=vec4(fogged(shade(s,V),vP),1.);}`;
 
-export const OBJ_V = `attribute vec3 aC;attribute vec4 aM;varying vec3 vP,vN,vO,vC;varying vec4 vM;varying vec2 vUv;
-void main(){vO=position;vC=aC;vM=aM;vUv=uv;vec4 w=modelMatrix*vec4(position,1.);vP=w.xyz;vN=mat3(modelMatrix)*normal;gl_Position=projectionMatrix*viewMatrix*w;}`;
-export const OBJ_F = `varying vec3 vP,vN,vO,vC;varying vec4 vM;varying vec2 vUv;uniform sampler2D uAtlas,uDec;uniform float uCar,uBrake,uLiv,uBP;
-#ifdef GLOSS
-// your own car in the fine version: woven grille, drilled discs
-vec2 hexd(vec2 p){const vec2 s=vec2(1.,1.7320508);vec4 h=floor(vec4(p,p-vec2(.5,1.))/s.xyxy)+.5;vec4 q=vec4(p-h.xy*s,p-(h.zw+.5)*s);vec2 a=dot(q.xy,q.xy)<dot(q.zw,q.zw)?q.xy:q.zw;a=abs(a);return vec2(.5-max(dot(a,s*.5),a.x),0.);}
-#endif
-vec3 livery(vec3 o){vec3 red=vec3(.70,.022,.016),wh=vec3(.86,.87,.88),bk=vec3(.018,.02,.026);
+export const LIVERY=`vec3 livery(vec3 o){vec3 red=vec3(.70,.022,.016),wh=vec3(.86,.87,.88),bk=vec3(.018,.02,.026);
  float a=abs(o.x);vec3 c;
  #define BAND(v,p,q) (smoothstep(0.,.012,(v)-(p))*smoothstep(.012,0.,(v)-(q)))
  if(uLiv<.5){c=red;if(o.y>.55)c=mix(c,wh,step(.10,a)*step(a,.30));
@@ -381,7 +374,15 @@ vec3 livery(vec3 o){vec3 red=vec3(.70,.022,.016),wh=vec3(.86,.87,.88),bk=vec3(.0
   if(a>.55&&o.y<.92){float s=o.y-.50-.16*sin(o.z*1.5+.6);c=mix(c,vec3(.90,.62,.03),max(BAND(s,-.10,.02),BAND(s,.05,.075)));c=mix(c,vec3(.75,.05,.18),BAND(s,-.145,-.115));}
   if(o.y<.32)c=mix(c,bk,.6);}
  return c;}
-void main(){if(uPass>.5&&dot(vP,uPlane.xyz)<uPlane.w)discard;
+`;
+export const OBJ_V = `attribute vec3 aC;attribute vec4 aM;varying vec3 vP,vN,vO,vC;varying vec4 vM;varying vec2 vUv;
+void main(){vO=position;vC=aC;vM=aM;vUv=uv;vec4 w=modelMatrix*vec4(position,1.);vP=w.xyz;vN=mat3(modelMatrix)*normal;gl_Position=projectionMatrix*viewMatrix*w;}`;
+export const OBJ_F = `varying vec3 vP,vN,vO,vC;varying vec4 vM;varying vec2 vUv;uniform sampler2D uAtlas,uDec;uniform float uCar,uBrake,uLiv,uBP;
+#ifdef GLOSS
+// your own car in the fine version: woven grille, drilled discs
+vec2 hexd(vec2 p){const vec2 s=vec2(1.,1.7320508);vec4 h=floor(vec4(p,p-vec2(.5,1.))/s.xyxy)+.5;vec4 q=vec4(p-h.xy*s,p-(h.zw+.5)*s);vec2 a=dot(q.xy,q.xy)<dot(q.zw,q.zw)?q.xy:q.zw;a=abs(a);return vec2(.5-max(dot(a,s*.5),a.x),0.);}
+#endif
+${LIVERY}void main(){if(uPass>.5&&dot(vP,uPlane.xyz)<uPlane.w)discard;
 #ifdef GHOST
  if(mod(floor(gl_FragCoord.x)+floor(gl_FragCoord.y),2.)>.5)discard;
 #endif
@@ -404,7 +405,7 @@ void main(){if(uPass>.5&&dot(vP,uPlane.xyz)<uPlane.w)discard;
  if(ty==4.){emi=vC*(.9+uBrake*7.);}
  #ifdef GLOSS
  if(ty==16.)alb=pow(texture2D(uDec,vUv).rgb,vec3(2.2)); // artwork on glass, lamps and tyres
- if(ty!=9.&&!(ty==7.&&ro>.19&&me<.2))coat=0.; // clear coat on the painted body only
+ if(ty!=9.&&ty!=1.&&!(ty==7.&&ro>.19&&me<.2))coat=0.; // clear coat on the painted body only
  if(ty==12.){float w=fwidth(vO.y)*62.,h=mix(1.,1.-smoothstep(.10-w,.10+w,hexd(vO.xy*62.).x),clamp(1.6-w*3.,0.,1.));alb*=mix(.08,1.,h);me*=h;}
  if(ty==14.){vec2 p=vUv;float r=length(p),a=atan(p.y,p.x);vec2 g=vec2(fract(a*36./6.28318+floor(r*5.)*.5)-.5,fract(r*5.)-.5);alb*=mix(1.,.12,smoothstep(.2,.14,length(g*vec2(r*1.1,1.))));}
  if(ty==4.){vec2 g=abs(fract(vO.xy*46.)-.5);emi*=.55+1.1*smoothstep(.5,.1,length(g));emi+=step(.12,vC.r)*vec3(1.5,.035,.03)*(.55+uBrake*2.2);} // ribbed lens, round lamps alight
