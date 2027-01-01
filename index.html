@@ -84,7 +84,7 @@ body:not(.touch) .tu{display:none}@media(max-height:460px){#set{gap:5px!importan
 .chip{min-height:44px;padding:4px 16px;background:var(--panel);border:2px solid var(--line);font-weight:700;font-size:15px;white-space:nowrap}
 .chip[aria-checked=true],.chip[aria-pressed=true]{background:#fff;color:var(--deep);border-color:#fff}
 #carBox{grid-area:car;display:flex;flex-direction:column;justify-content:flex-end;min-height:0}
-#carN{font:400 clamp(30px,3.6vw,50px)/1.1 var(--disp);text-shadow:0 3px 18px #0b1a2e}#carU{font-weight:700;margin:2px 0 10px}
+#carN{font:400 clamp(30px,3.6vw,50px)/1.1 var(--disp);text-shadow:0 3px 18px #0b1a2e}#carU{font-weight:700;margin:2px 0 10px}#carN{word-break:keep-all}#carN.long{font-size:clamp(19px,2.4vw,32px)!important}#cars button{overflow:hidden;text-overflow:ellipsis}
 #carS span{display:grid;grid-template-columns:6em 1fr;align-items:center;font-size:14px;line-height:1.75}#carS i{height:8px;transform:skewX(-20deg);background:linear-gradient(90deg,#fff calc(var(--v)*100%),#ffffff33 0)}
 #carB{font-size:14px;margin-top:6px;color:#d5e1ee}
 #paint{display:flex;gap:4px;margin:8px 0 0 -6px;min-height:40px}#paint button{width:40px;height:40px;display:grid;place-content:center}#paint i{display:block;width:26px;height:26px;border-radius:50%;background:var(--c);border:2px solid #ffffff80}#paint button[aria-checked=true] i{border:3px solid #fff;outline:2px solid var(--deep);width:32px;height:32px}
