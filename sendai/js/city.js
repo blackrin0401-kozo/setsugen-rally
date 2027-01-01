@@ -7,6 +7,8 @@ import * as KD from './kind.js';
 import {trees as airTrees,drop as airDrop,wood as airWood,street as airStreet} from './air-data.js';
 import * as MI from './mise.js';
 import * as OM from './omise.js';
+import * as MJ from './moji.js';
+import {ST,look} from './mei.js';
 import * as KO from './koku.js';
 import * as ME from './meisho.js';
 import * as NW from './niwa.js';
@@ -15,6 +17,7 @@ import * as EK from './eki.js';
 import * as AR from './arcade.js';
 import * as RL from './real.js';
 import * as SD from './sendai.js';
+import * as MK from './mikake.js';
 export const walks=SD.walks,taxis=SD.taxis,sdTick=SD.tick,indoor=(x,y,z)=>EK.indoor({x,y:y+1.2,z})||TH.indoor({x,y:y+1.2,z});
 export const B={x0:head.b[0],z0:head.b[1],x1:head.b[2],z1:head.b[3]},TS=head.ts,NTX=(B.x1-B.x0)/TS,NTZ=(B.z1-B.z0)/TS;
 const GR=head.gr,GX=B.x0-head.pad,GZ=B.z0-head.pad,NX=head.nx,NZ=head.nz;
@@ -90,7 +93,7 @@ export const laneOff=(e,k)=>{const l=lanes(e);return l.two?(e.c>4?e.w*.23:e.w/2-
 export let mapCv,satCv;
 let farB;
 export async function load(prog){
- await Promise.all([KD.load(),OM.load()]);const fb=fetch('a/far.bin').then(r=>r.arrayBuffer());
+ await Promise.all([KD.load(),OM.load()]);MJ.init(OM.chars(ST).map((s,i)=>s+MK.EXTRA[i]));const fb=fetch('a/far.bin').then(r=>r.arrayBuffer());
  const bin=Uint8Array.from(atob(data),c=>c.charCodeAt(0));A=new(head.i4?Int32Array:Int16Array)(await new Response(new Blob([bin]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer());prog(.12);
  const un=k=>{const s=sec(k),o=new Float32Array(NX*NZ);for(let j=0;j<NZ;j++){let v=0;for(let i=0;i<NX;i++){v+=s[j*NX+i];o[j*NX+i]=v/100}}return o};H=un('H');W=un('W');
  let a=sec('N');for(let i=0;i<a.length;i+=3)nodes.push({x:a[i]/10,z:a[i+1]/10,sg:a[i+2],e:[],i:i/3});
@@ -112,7 +115,7 @@ export async function load(prog){
  for(const[k,o]of[['A',arcades],['T',rails]]){const s=sec(k);for(let i=0;i<s.length;){const n=s[i++],p=[];for(let j=0;j<n;j++,i+=2)p.push([s[i]/10,s[i+1]/10]);const e={p,cum:[0]};for(let j=1;j<n;j++)e.cum.push(e.cum[j-1]+d2(...p[j],...p[j-1]));e.len=e.cum[n-1];o.push(e)}}
  for(const[k,n]of[['vending_machine','vend'],['bus_stop','stop'],['bench','bench'],['post_box','post']])for(let[x,z]of pt(k)){const e=nearEdge(x,z,30);let yaw=e?Math.atan2(e.x-x,e.z-z):0;if(n==='post')for(const a of arcades){const q=near(a.p,x,z);if(q.d<4.6){const d=q.d||1,ux=(x-q.x)/d,uz=(z-q.z)/d;x=q.x+ux*4.75;z=q.z+uz*4.75;yaw=Math.atan2(-ux,-uz);break}}spots[n].push({x,z,yaw});addT(ts,x,z,{k:n,x,z,yaw});if(n!=='bench'){const g=gh(x,z);addTo(grid,x-.4,z-.4,x+.4,z+.4,{x,z,r:n==='vend'?.5:.22,y0:g-1,y1:g+1.8})}}
  prog(.42);makePoles();makeSignals();prog(.5);await new Promise(r=>setTimeout(r));
- station();maps();prog(.6);await new Promise(r=>setTimeout(r));lightMap();M.U.uSigns.value=drawSigns();prog(.68);farB=await fb;farLand();farB=null;viaducts();landmarks();group.add(sigMesh());prog(.75)}
+ station();maps();prog(.6);await new Promise(r=>setTimeout(r));lightMap();M.U.uSigns.value=drawSigns();prog(.68);farB=await fb;farLand();farB=null;viaducts();landmarks();group.add(sigMesh(),...MJ.meshes());prog(.75)}
 const tb=[],tt=[],ts=[],tp=[],addT=(a,x,z,v)=>{const t=tileOf(x,z);if(t>=0)(a[t]||(a[t]=[])).push(v)};
 export const JZ=()=>edges.filter(e=>names[e.n]==='定禅寺通');
 
@@ -243,13 +246,15 @@ function building(b,g,rich,sg){if(SD.SKIP.has(b.i))return;if(RL.ids.has(b.i)){if
  if(rich&&!house&&b.h>9&&b.area>60){const R=rng(b.i),k=1+(b.area>300)+(b.area>900),gc=hex(0xb9bcbb);for(let i=0;i<k;i++){const x=b.cx+(R()-.5)*(b.x1-b.x0)*.4,z=b.cz+(R()-.5)*(b.z1-b.z0)*.4;if(!inside(b.p,x,z)||!inside(b.p,x+2,z+2)||!inside(b.p,x-2,z-2))continue;const w=mix(2.2,4.5,R()),h=mix(1.4,3.4,R());g.box(x,eave+h/2,z,w,h,w*.8,gc,{bi:[5,.1,0,0],bu:[0,0]},rect?0:Math.atan2(b.p[1][0]-b.p[0][0],b.p[1][1]-b.p[0][1]),'u')}}}
 function obb(p){let best=null,lm=0;for(let i=0;i<p.length;i++)lm=Math.max(lm,d2(...p[i],...p[(i+1)%p.length]));for(let i=0;i<p.length;i++){const a=p[i],b=p[(i+1)%p.length],l=d2(...a,...b);if(l<Math.min(1,lm*.9))continue;const ux=(b[0]-a[0])/l,uz=(b[1]-a[1])/l;let s0=1e9,s1=-1e9,t0=1e9,t1=-1e9;for(const q of p){const s=q[0]*ux+q[1]*uz,t=-q[0]*uz+q[1]*ux;s0=Math.min(s0,s);s1=Math.max(s1,s);t0=Math.min(t0,t);t1=Math.max(t1,t)}const ar=(s1-s0)*(t1-t0);if(!best||ar<best.a)best={a:ar,ux,uz,s0,s1,t0,t1}}const{ux,uz,s0,s1,t0,t1}=best,s=(s0+s1)/2,t=(t0+t1)/2,cx=s*ux-t*uz,cz=s*uz+t*ux,l=s1-s0,w=t1-t0;return l>=w?{a:best.a,cx,cz,ux,uz,l,w}:{a:best.a,cx,cz,ux:-uz,uz:ux,l:w,w:l}}
 // 看板: 縦の袖看板、店の上の横看板、屋上広告
-function signs(b,f,shop,zn,g,top){const R=rng(b.i*31+(f.x*7|0)),yaw=Math.atan2(f.nx,f.nz),tx=f.nz,tz=-f.nx,C=[1,1,1],K=hex(0x2a2c2e),blank=[.999,.999];
+// 1階の店の正面 (mikake.js)。タイルごとの書き込み先 FR へ
+let FR=null;function shopFront(s,b,f,w,sg,h){const a=b.p[f.i],o=SD.swap(FR,null);MK.front(s,look(s,OM.kname(s)),OM.kname(s),b.g,a[0]-f.nz*s.u,a[1]+f.nx*s.u,f.nz,-f.nx,f.nx,f.nz,w,sg,h,RL.ids.has(b.i)?.09:.04);SD.swap(...o)}
+function signs(b,f,shop,zn,g,top){const real=(x,y,z,w,h,a,s,fl,two)=>{const c=Math.cos(a),n=Math.sin(a),o=look(s,OM.kname(s));MJ.sign(g,(u,v)=>[x+c*u+n*.09,y+v,z-n*u+c*.09],w,h,o,fl,two);if(two)MJ.sign(g,(u,v)=>[x-c*u-n*.09,y+v,z+n*u-c*.09],w,h,o,fl,two)};const R=rng(b.i*31+(f.x*7|0)),yaw=Math.atan2(f.nx,f.nz),tx=f.nz,tz=-f.nx,C=[1,1,1],K=hex(0x2a2c2e),blank=[.999,.999];
  const board=(x,y,z,w,h,a,uv,fl,two)=>{const c=Math.cos(a),s=Math.sin(a),P=(o,v,d)=>[x+c*o+s*d,y+v,z-s*o+c*d],[u0,v0,u1,v1]=uv,E=(u,v)=>({su:[u,v],sf:fl});g.quad(P(-w/2,-h/2,.09),P(w/2,-h/2,.09),P(w/2,h/2,.09),P(-w/2,h/2,.09),C,[E(u0,v0),E(u1,v0),E(u1,v1),E(u0,v1)]);if(two)g.quad(P(w/2,-h/2,-.09),P(-w/2,-h/2,-.09),P(-w/2,h/2,-.09),P(w/2,h/2,-.09),C,[E(u0,v0),E(u1,v0),E(u1,v1),E(u0,v1)])};
  const pickS=(i,v)=>{const l=b.ten||(b.fr1?[b.k]:null);if(l)for(let j=0;j<l.length;j++){const q=signOf(l[(i+j)%l.length],v,R());if(q>=0)return q}return-1},O=b.os,A0=b.p[f.i],vs=i=>{const q=pickS(i,1);return q>=0?q:zn>.3?R()*64|0:27};
- const W1=O&&O.w.get(f.i);if(W1){for(const s of W1){const q=s.gy?0:signOf(s.k,0,R());if(q<0)continue;s.nm=s.nm||HN(q);if(RL.ids.has(b.i)){const Y=RL.roofY(b.i,A0[0]-tx*s.u-f.nx*.7,A0[1]-tz*s.u-f.nz*.7);if(!(Y>b.g+3))continue}board(A0[0]+tx*-s.u+f.nx*.12,b.g+3.18,A0[1]+tz*-s.u+f.nz*.12,Math.min(3.7,s.m-.3),.92,yaw,HS(q),R()*.92)}}
+ const W1=O&&O.w.get(f.i);if(W1){for(const s of W1){if(FR&&s.sg)shopFront(s,b,f,Math.min(s.m-.12,4.3),g,2.72);const q=s.nm?0:s.gy?0:signOf(s.k,0,R());if(q<0)continue;s.nm=s.nm||HN(q);if(RL.ids.has(b.i)){const Y=RL.roofY(b.i,A0[0]-tx*s.u-f.nx*.7,A0[1]-tz*s.u-f.nz*.7);if(!(Y>b.g+3))continue}(s.sg?real:board)(A0[0]+tx*-s.u+f.nx*.12,b.g+3.18,A0[1]+tz*-s.u+f.nz*.12,Math.min(3.7,s.m-.3),.92,yaw,s.sg?s:HS(q),R()*.92)}}
  else if(shop&&!O){const n=Math.floor(f.l/4.2),nt=b.ten?b.ten.length:1;for(let i=0;i<n;i++)if(zn>.3?R()<.7+zn*.4:i<nt+1){const q0=pickS(i,0);if(q0<0&&(zn<.3||b.k&&b.fr1))continue;const o=(i+.5-n/2)*f.l/n;board(f.x+tx*o+f.nx*.12,b.g+3.18,f.z+tz*o+f.nz*.12,Math.min(3.7,f.l/n-.3),.92,yaw,HS(q0>=0?q0:R()*64|0),R()*.92)}}
  // 上や地下の店は、その階の高さに袖看板
- if(O){if(O.f.i===f.i){const sd=[0,0];for(const s of O.up){const q=signOf(s.k,1,R()),k=sd[0]<=sd[1]?0:1;if(sd[k]>4||q<0&&!s.gy)continue;const at=Math.max(1.6,s.at),h=2.7,y=Math.min(top-h/2+.6,Math.max(b.g+5.4+sd[k]*2.9,b.g+(at-.5)*3.3+.4));if(y+h/2>top+.9)continue;sd[k]++;const o=(k?1:-1)*(f.l/2-.35);board(f.x+tx*o+f.nx*.75,y,f.z+tz*o+f.nz*.75,.95,h,yaw+Math.PI/2,VS(s.gy?0:q),R(),1)}}return}
+ if(O){if(O.f.i===f.i){const sd=[0,0];for(const s of O.up){const q=s.sg?0:signOf(s.k,1,R()),k=sd[0]<=sd[1]?0:1;if(sd[k]>4||q<0&&!s.gy)continue;const at=Math.max(1.6,s.at),h=2.7,y=Math.min(top-h/2+.6,Math.max(b.g+5.4+sd[k]*2.9,b.g+(at-.5)*3.3+.4));if(y+h/2>top+.9)continue;sd[k]++;const o=(k?1:-1)*(f.l/2-.35);(s.sg?real:board)(f.x+tx*o+f.nx*.75,y,f.z+tz*o+f.nz*.75,.95,h,yaw+Math.PI/2,s.sg?s:VS(s.gy?0:q),R(),1)}}return}
  const tn=b.ten,m=b.h>7&&f.d&&(tn&&(b.t===4||b.t===2||zn>.3)?Math.min(tn.length,1+Math.floor(f.l/7)+Math.round(zn*4)):zn>.4&&b.h<48&&!b.wt&&(b.t===4||b.t===2||b.t===1)?Math.round(zn*2.4*R()+zn):0);for(let i=0;i<m;i++){const h=mix(2.6,5.2,R()),y=b.g+4.4+R()*Math.max(.1,Math.min(top-b.g-5.4-h,14))+h/2;if(y+h/2>top+1)continue;const o=(R()<.5?-1:1)*(f.l/2-.35)*(i<2?1:R());board(f.x+tx*o+f.nx*.75,y,f.z+tz*o+f.nz*.75,1.05,h,yaw+Math.PI/2,VS(vs(i)),R(),1)}
  if(zn>.45&&b.h>17&&b.h<48&&f.l>11&&R()<.3){const w=Math.min(f.l*.8,14);board(f.x-f.nx*1,top+w*.14+.6,f.z-f.nz*1,w,w*.25,yaw,HS((q=>q>=0?q:R()*64|0)(pickS(0,0))),R()*.92,1)}}
 
@@ -306,7 +311,8 @@ function*build(c){const t=c.id,ps=polys[t]||[],out=new T.Group;raster(c,ps);yiel
   if(q.k===1)for(const r of q.rs)for(let i=0;i<r.length;i++){const a=r[i],b=r[(i+1)%r.length],l=d2(...a,...b);if(l<.05)continue;const nx=(b[1]-a[1])/l,nz=-(b[0]-a[0])/l;if(Math.abs(nx)>.999&&Math.abs((a[0]-c.x0)%TS)<.06||Math.abs(nz)>.999&&Math.abs((a[1]-c.z0)%TS)<.06)continue;const n=Math.ceil(l/8);for(let k=0;k<n;k++){const p=[mix(a[0],b[0],k/n),mix(a[1],b[1],k/n)],s=[mix(a[0],b[0],(k+1)/n),mix(a[1],b[1],(k+1)/n)],y=gh(...p),v=gh(...s),K={gm:1};const o=[[p[0],y+.14,p[1]],[s[0],v+.14,s[1]],[s[0],v-.08,s[1]],[p[0],y-.08,p[1]]];g.quad(o[0],o[1],o[2],o[3],[1,1,1],K);g.quad(o[3],o[2],o[1],o[0],[1,1,1],K)}}}
  {const m=new T.Mesh(g.make(),M.ground);m.receiveShadow=true;out.add(m);if(w.count)out.add(new T.Mesh(w.make(),M.water))}yield;
  {const g=new Geo;for(const e of tileEdges(t))marks(g,e);if(g.count){const m=small(new T.Mesh(g.make(),M.paint));m.receiveShadow=true;out.add(m);c.near.push(m)}}yield;
- const bg=new Geo({bi:4,bu:2}),sg=new Geo({su:2,sf:1});let n=0;for(const b of tb[t]||[]){building(b,bg,1,sg);if(++n%30===0)yield}
+ const bg=new Geo({bi:4,bu:2}),sg=new Geo({su:2,sf:1,sg:1}),fr=new Geo({ak:4,au:2});let n=0;for(const b of tb[t]||[]){FR=fr;building(b,bg,1,sg);if(b.solo&&b.os&&!SD.SKIP.has(b.i)&&!b.open)for(const l of b.os.w.values())for(const s of l)if(s.sg&&!KO.own(b,{x:(s.f.a[0]+s.f.q[0])/2,z:(s.f.a[1]+s.f.q[1])/2}))shopFront(s,b,s.f,Math.min(s.f.l-.3,l.length>1?s.m-.1:7.5),sg,2.66);FR=null;if(++n%30===0)yield}
+ if(fr.count){const m=small(new T.Mesh(fr.make(),M.arch));m.castShadow=m.receiveShadow=true;out.add(m);c.near.push(m)}
  if(bg.count){const m=new T.Mesh(bg.make(),M.wall);m.castShadow=m.receiveShadow=true;out.add(m)}yield;if(sg.count){const m=new T.Mesh(sg.make(),M.sign);m.castShadow=false;out.add(m)}
  {const p=new Geo({em:1}),wi=[];propsOf(p,wi,t);if(p.count){const m=small(new T.Mesh(p.make(),M.props));m.castShadow=true;out.add(m);c.near.push(m)}if(wi.length){const q=new T.BufferGeometry;q.setAttribute('position',new T.Float32BufferAttribute(wi,3));const m=small(new T.LineSegments(q,wireMat));out.add(m);c.wire=m}}yield;
  trees(c,t,out);arcadeRoof(c,out);c.full=out;group.add(out);if(c.lo){c.lo.visible=false}}

@@ -10,6 +10,9 @@ import {frame,lb} from './eki.js';
 import {mine,key,nearP} from './koku.js';
 import * as OM from './omise.js';
 import {KN} from './kind.js';
+import * as MK from './mikake.js';
+import * as MJ from './moji.js';
+import {look} from './mei.js';
 const C=hex,PLN=[-1,1,.5,0],MT=[-1,1,.3,3],LITE=k=>[-1,k,.4,12],SLT=v=>[0,v,.55,7],STN=s=>[1,s,.3,6],POL=s=>[1,s,.12,6],GOODS=s=>[s,1,.4,10],GLZ=(s,w)=>[s,w,.05,1];
 // ev=軒 tp=頂部 hw=屋根の半幅 sh=形 fl=床の色 c=骨の色 b=看板の色
 const ST=[
@@ -40,7 +43,7 @@ function face(b,a,c,l,S,gh,i0){const dx=(c[1]-a[1])/l,dz=-(c[0]-a[0])/l,f=frame(
  // 2階から上: 大きな窓、布、文字の看板
  const nf=rl?0:Math.max(0,Math.floor((H-4.7)/2.9)),n=Math.max(1,Math.round(l/3.2)),w=l/n;for(let q=0;q<nf;q++){const y=g+4.9+q*((H-4.9)/nf),h=(H-4.9)/nf;for(let i=0;i<n;i++){const u0=i*w+.3,u1=(i+1)*w-.3;if(R()<.14){const t=(i0+i*3+q*5)%26;quad(f,u0,u1,v-.05,y+.5,y+.5+Math.min(h-.8,(u1-u0)*.42),nameUV(t),.45,.7);continue}K.wall(f(u0,v-.03),f(u1,v-.03),y+.35,y+h-.35,C(0x9fb0b2),GLZ(b.i%50+i+q*7,1.6),0,y);lb(f,u0-.05,v-.1,u1+.05,v,y+.25,y+.35,C(0xe3e1da));lb(f,(u0+u1)/2-.03,v-.07,(u0+u1)/2+.03,v,y+.35,y+h-.35,C(0x6b6f70))}}
  // 1階の店
- const sl=slots(b,a,l);for(let i=0;i<sl.length;i++){const u0=sl[i][0]+.12,u1=sl[i][1]-.12,w=u1-u0,sh=sl[i][2],t0=sh?pickN(sh):-1,t=t0>=0?t0:(cnt++*7)%26,ty=NM[t][3],W=(a_,b_,p,q,c_,k_,d=.03)=>K.wall(f(a_,v-d),f(b_,v-d),g+p,g+q,c_,k_,a_,g);if(w<1.4)continue;if(sh)sh.nm=t0<0?'':NM[t][0];
+ const sl=slots(b,a,l);for(let i=0;i<sl.length;i++){const u0=sl[i][0]+.12,u1=sl[i][1]-.12,w=u1-u0,sh=sl[i][2],t0=sh?pickN(sh):-1,t=t0>=0?t0:(cnt++*7)%26,ty=NM[t][3],W=(a_,b_,p,q,c_,k_,d=.03)=>K.wall(f(a_,v-d),f(b_,v-d),g+p,g+q,c_,k_,a_,g);if(w<1.4)continue;if(sh?.sg){const o=look(sh,OM.kname(sh)),u=u0+.5,y=g+4.55;lb(f,u0-.12,v-.22,u0+.06,v,g,g+3.55,C(0xe8e6df));W(u0,u1,2.95,3.2,C(0xffffff),LITE(1.25),.02);lb(f,u0-.02,v-.32,u1+.02,v,g+3.2,g+4.25,C(0xf0eee8));MK.bay(sh,o,OM.kname(sh),f,g,u0,u1,v,2.95,3.28,4.17,.32);const p={...o,s:'',st:[]};lb(f,u-.07,-1.28,u+.07,-.32,y-.03,y+.93,C(0x4a4d4f));MJ.board(f(u-.085,-.35),f(u-.085,-1.25),y,y+.9,p,.5,0);MJ.board(f(u+.085,-1.25),f(u+.085,-.35),y,y+.9,p,.5,0);const a=f(u,-.35),e=f(u,.1);K.rod([a[0],y+.7,a[1]],[e[0],y+.7,e[1]],.03,C(0x4a4d4f),MT,4);continue}if(sh)sh.nm=t0<0?'':NM[t][0];
   lb(f,u0-.12,v-.22,u0+.06,v,g,g+3.55,C(0xe8e6df));W(u0,u1,3.0,3.2,C(0xffffff),LITE(1.25),.02);
   if(ty==='drug'||ty==='gift'||ty==='book'){W(u0,u1,0,3.0,C(0xffffff),GOODS(t+1));const m=Math.floor(w/1.7);for(let q=0;q<m;q++){if(q===(m>>1)&&m>2)continue;const a=u0+q*w/m+.12,e=a+w/m-.3,d=v-.95;const p=lb(f,a,d,e,v-.15,g,g+.78,C(ty==='drug'?0xe9ecee:0x9a7048));K.wall(f(a,d-.01),f(e,d-.01),g+.05,g+.74,C(0xffffff),GOODS(q+t));K.solid(p,g-.3,g+.8);for(let z=0;z<6;z++){const s=a+.06+z%3*((e-a)/3),hh=.1+R()*.2;lb(f,s,d+.08+(z/3|0)*.36,s+(e-a)/3-.08,d+.38+(z/3|0)*.36,g+.78,g+.78+hh,C([0xc4202a,0xf0e2c0,0x2f6fa0,0xe7b43a,0x3f8a4a,0xe79ab4][R()*6|0]))}if(q%2===0){const uv=sale(t+q);const y0=g+1.15;for(const s of[0])at.quad(f(e-.35,d+.05),f(e-.02,d+.05),y0,y0+.9,uv,.6,.8,1)}}}
   else if(ty==='game'){W(u0,u1,0,3.0,C(0x1c1430),STN(.9));for(let q=0;q<Math.floor(w/1.15);q++){const a=u0+.2+q*1.15;lb(f,a,v-.5,a+.85,v-.05,g,g+1.9,C([0xe23a8a,0x2fa8e8,0xf2c21c][q%3]));K.wall(f(a+.08,v-.52),f(a+.77,v-.52),g+.85,g+1.7,C([0xbff2ff,0xffd9ef,0xfff2b0][q%3]),LITE(1.2))}W(u0,u1,2.7,3.0,C(0xff4fc0),LITE(1.6),.05)}

@@ -5,6 +5,7 @@ import sys,re,json,zlib,base64,collections,difflib,unicodedata
 import numpy as np,shapely,shapely.wkb as wkb
 from shapely.strtree import STRtree
 import build_use as U
+D_=sys.argv[1]
 K=U.K;KN=U.KN;nm=U.nm
 SHOP=set('コンビニ スーパー ドラッグ 食堂 中華 寿司 焼肉 居酒屋 バー カフェ ベーカリー ファストフード レストラン 衣料 宝飾 美容 整体 診療所 歯科 ホテル 銀行 不動産 塾 娯楽 ジム 本・趣味 電器 花・雑貨 百円 酒 洗濯 家具・工具 自動車 郵便 眼鏡 旅行 食料品 動物 商業施設'.split())
 STRONG=set('コンビニ スーパー 商業施設 ドラッグ 電器 家具・工具 百円 郵便 銀行'.split())
@@ -51,8 +52,9 @@ if __name__=='__main__':
         if d>12:far+=1;continue
         if fl>max(1,H/2.7+1):fl=0                     # 建物より高い階は、住所の読みちがい
         if k=='スーパー' and not br and T.geometries[j].area<240:k='食料品'
-        D.append(d);cnt[k]+=1;R.append([i,K[k],br,fl,round(x*10),round(z*10),int(gy),int(c*100)])
+        D.append(d);cnt[k]+=1;R.append([i,K[k],br,fl,round(x*10),round(z*10),int(gy),int(c*100),n])
     R.sort(key=lambda r:(r[0],-r[7]));a=np.array([r[:7] for r in R],'<i4');a[1:,0]-=a[:-1,0].copy() if 0 else np.array([r[0] for r in R],'<i4')[:-1]
     open(U.R+'/js/omise-data.js','w').write('// 自動生成: tools/build_shops.py  地図 © OpenStreetMap contributors, Overture Maps Foundation (店の位置: Meta, Foursquare, Microsoft, AllThePlaces ほか)\nexport const n='+str(len(R))+',data="'+base64.b64encode(zlib.compress(a.T.astype('<i4').tobytes(),9)).decode()+'";\n')
+    json.dump([[r[1],r[2],r[3],r[6],r[8],r[4],r[5],r[0]] for r in R],open(D_+'/shops.json','w'),ensure_ascii=False)
     print('店',len(R),'重なり',dup,'遠い',far,'建物の中に点',sum(d==0 for d in D),'階がわかる',sum(r[3]!=0 for r in R),'牛たん',sum(r[6] for r in R));print(cnt.most_common());print('建物',len({r[0] for r in R}))
     import os;print('大きさ',os.path.getsize(U.R+'/js/omise-data.js'))

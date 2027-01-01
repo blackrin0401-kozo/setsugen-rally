@@ -2,6 +2,7 @@
 // 看板 (city.js)、アーケード (arcade.js)、国分町 (koku.js) の店先も、使える店と地図の印も、ここの位置を使う
 import {K,KN} from './kind.js';
 import {data,n as N} from './omise-data.js';
+import {names} from './name-data.js';
 import {clamp} from './util.js';
 const d2=(a,b,c,d)=>Math.hypot(a-c,b-d),S_=s=>new Set(s.split(' ').map(n=>K[n]));
 // 1階にあることが多い業種。階が書いていない店をどこに置くかに使う
@@ -11,7 +12,11 @@ let IN=null;export const doors=[],list=[];const G=new Map,CS=24,ky=(x,z)=>Math.f
 // 正面: 道に向いた壁を、よい順に。大きい店は駐車場のむこうの道まで見る
 export const fronts=(b,nearEdge)=>{const l=[],n=b.p.length;for(let i=0;i<n;i++){const a=b.p[i],q=b.p[(i+1)%n],L=d2(...a,...q);if(L<2.8)continue;const nx=(q[1]-a[1])/L,nz=-(q[0]-a[0])/L,x=(a[0]+q[0])/2,z=(a[1]+q[1])/2,e=nearEdge(x+nx*6,z+nz*6,b.area>400?95:32,e=>e.c<8);if(!e)continue;const D=d2(e.x,e.z,x,z),dot=((e.x-x)*nx+(e.z-z)*nz)/(D||1);if(dot<.45)continue;l.push({i,a,q,l:L,nx,nz,x,z,D:Math.max(0,D-e.e.w/2-e.e.s),s:(Math.min(L,30)+3)/(6+D*(b.area>400?.45:1))*(e.e.c<=4?1.5:e.e.c===7?.7:1)*dot})}l.sort((a,b)=>b.s-a.s);return l};
 const seg=(f,x,z)=>{const ux=(f.q[0]-f.a[0])/f.l,uz=(f.q[1]-f.a[1])/f.l,s=clamp((x-f.a[0])*ux+(z-f.a[1])*uz,0,f.l);return[s,d2(f.a[0]+ux*s,f.a[1]+uz*s,x,z)]};
-export async function load(){const b=Uint8Array.from(atob(data),c=>c.charCodeAt(0)),a=new Int32Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer());let i=0;for(let k=0;k<N;k++){i+=a[k];list.push({i,k:a[N+k],br:a[2*N+k],fl:a[3*N+k],x:a[4*N+k]/10,z:a[5*N+k]/10,gy:a[6*N+k]})}}
+const inf=d=>new Response(new Blob([Uint8Array.from(atob(d),c=>c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('deflate')));
+// 名前: nm 正式な名前, sg 看板の字, sb 小さい字, key 系列 (mei.js), ft 書体
+export async function load(){const[a,t]=await Promise.all([inf(data).arrayBuffer().then(b=>new Int32Array(b)),inf(names).text()]),L=t.split('\n');let i=0;for(let k=0;k<N;k++){i+=a[k];list.push({i,k:a[N+k],br:a[2*N+k],fl:a[3*N+k],x:a[4*N+k]/10,z:a[5*N+k]/10,gy:a[6*N+k]});const s=list[k],[n,m,b,y,f]=L[k].split('\t');if(n){s.nm=n;s.sg=m||n;s.sb=b||'';s.key=y||'';s.ft=+f||0;s.hs=[...s.sg].reduce((a,c)=>(a*33+c.charCodeAt(0))>>>0,5)}}}
+// 看板に使う字 [角ゴシック, 極太, 筆]
+export const chars=ST=>{const C=[new Set,new Set,new Set];for(const s of list)if(s.nm&&!ST[s.key]){for(const c of s.sg)C[s.ft].add(c);for(const c of s.sb)C[0].add(c)}for(const k in ST)for(const c of ST[k][0])C[ST[k][4]].add(c);return C.map(s=>[...s].join(''))}
 // 建物ごとに割り当てる。b.os = {w:壁の番号→1階の店, up:上や地下の店, f:正面}
 export function assign(blds,{nearEdge,skip,inBuilding}){IN=inBuilding;const by=new Map;for(const b of blds)by.set(b.i,b);let l=null;for(const s of list){const b=by.get(s.i);if(!b||b.open||b.uni||skip.has(b.i))continue;s.b=b;if(l?.b!==b){l={b,s:[]};b.os=l}l.s.push(s)}
  for(const b of blds){const o=b.os;if(!o)continue;const ok=f=>!IN(f.x+f.nx*1.1,f.z+f.nz*1.1)||!IN(f.a[0]*.8+f.q[0]*.2+f.nx*1.1,f.a[1]*.8+f.q[1]*.2+f.nz*1.1);let F=fronts(b,nearEdge).filter(ok);

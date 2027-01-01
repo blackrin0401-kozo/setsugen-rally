@@ -8,6 +8,9 @@ import * as K from './sendai.js';
 import * as RL from './real.js';
 import {Atlas,board,ZEN,DELA,YUJI} from './atlas.js';
 import {frame,lb} from './eki.js';
+import * as MK from './mikake.js';
+import * as MJ from './moji.js';
+import {look} from './mei.js';
 const C=hex,PLN=[-1,1,.5,0],MT=[-1,1,.3,3],PAVE=[1,.6,.62,6],SLT=v=>[0,v,.55,7],ROCK=v=>[0,v,.9,8],LITE=k=>[-1,k,.4,12],NEON=k=>[-1,k,.3,2],GL=K.GL;
 const ST={'国分町通':1,'稲荷小路':.92,'虎屋横丁':.95,'元鍛治丁線':.75,'本櫓丁線':.6,'七福通り':.5};
 const inZ=(x,z)=>x>-850&&x<-600&&z<-186&&z>-585;
@@ -56,7 +59,7 @@ function face(b,a,c,l,e,main,gh){const R=rng(b.i*17+(l*13|0)),dx=(c[1]-a[1])/l,d
   const m=clamp(nf+1,3,8);for(let k=0;k<m;k++){const q=(b.i*3+k*5)%SN.length;quadF(f,hu+1.1,hu+hw-.06,v-.06,g0+.62+k*.23,g0+.83+k*.23,cell(q),.5,1.05)}
   const cn=CN[b.i%CN.length];quadF(f,hu-.05,hu+hw+.05,v-.14,g0+2.62,g0+3.12,txt(cn,320,76,{b:'#1d1d1f',f:'#efe6d0'}),.35,.8);lb(f,hu-.1,v-.13,hu+hw+.1,v,g0+2.58,g0+3.16,C(0x1d1d1f))}
  // 店
- const s0=hw&&!hallR?hu+hw+.35:.2,s1=hw&&hallR?hu-.35:l-.2,sw=s1-s0,os=OM.onWall(b,a).map(s=>({s,u:l-s.u})).sort((a,b)=>a.u-b.u),ns=Math.max(1,Math.round(sw/5.6),Math.min(os.length,Math.floor(sw/2.6)));for(let i=0;i<ns;i++){const u0=s0+sw*i/ns+.08,u1=s0+sw*(i+1)/ns-.08,w=u1-u0;if(w<1.3)continue;const qs=os.length?slot(os,i,ns,s0,sw):null,ty=qs&&FT[qs.gy?'牛たん':KN[qs.k]],t=ty?ty[0]:b.k24&&i===0?6:R()*(qs?5:6)|0,q=ty?ty[1][(b.i+i)%ty[1].length]:R()*FN.length|0,y=g0;if(ty)qs.nm=t===6?'NEW DAYBREAK 24':FN[q][0];
+ const s0=hw&&!hallR?hu+hw+.35:.2,s1=hw&&hallR?hu-.35:l-.2,sw=s1-s0,os=OM.onWall(b,a).map(s=>({s,u:l-s.u})).sort((a,b)=>a.u-b.u),ns=Math.max(1,Math.round(sw/5.6),Math.min(os.length,Math.floor(sw/2.6)));for(let i=0;i<ns;i++){const u0=s0+sw*i/ns+.08,u1=s0+sw*(i+1)/ns-.08,w=u1-u0;if(w<1.3)continue;const qs=os.length?slot(os,i,ns,s0,sw):null,ty=qs&&FT[qs.gy?'牛たん':KN[qs.k]],t=ty?ty[0]:b.k24&&i===0?6:R()*(qs?5:6)|0,q=ty?ty[1][(b.i+i)%ty[1].length]:R()*FN.length|0,y=g0;if(qs?.sg){lb(f,u0,v-.24,u1,v,y+2.8,y+3.62,C(0x1c1c1c));MK.bay(qs,look(qs,OM.kname(qs)),OM.kname(qs),f,y,u0,u1,v,2.76,2.84,3.58,.24);continue}if(ty)qs.nm=t===6?'NEW DAYBREAK 24':FN[q][0];
   const W=(a,b_,p,r,c_,k_,dv=.03)=>K.wall(f(a,v-dv),f(b_,v-dv),y+p,y+r,c_,k_,a,y);
   if(t===6){W(u0,u1,.05,2.75,C(0xdfe9ea),GL(b.i%40,2.6));W(u0,u1,0,.4,C(0xe6e8e6),PLN,.05);quadF(f,u0,u1,v-.14,y+2.8,y+3.6,txt('NEW DAYBREAK 24',700,86,{b:'#157a50',f:'#fff',bar:'#f2f4f2'}),.7,1.2);lb(f,u0,v-.13,u1,v,y+2.78,y+3.62,C(0x157a50));K.wall(f(u0,v-.06),f(u1,v-.06),y+2.5,y+2.75,C(0xffffff),LITE(1.3));continue}
   if(t<=2){// 和風の居酒屋: 格子、のれん、赤ちょうちん
@@ -74,8 +77,8 @@ function face(b,a,c,l,e,main,gh){const R=rng(b.i*17+(l*13|0)),dx=(c[1]-a[1])/l,d
   if(R()<.55){// 道ばたの電飾スタンド
    const p=f(u0+w*(.2+.6*R()),v-1.0),an=R()*.6-.3,ca=Math.cos(an),sa=Math.sin(an),d=[(-dz)*ca-dx*-sa,0],rx=-(-dx)*0;const F2=frame(p[0],p[1],-dx*ca-dz*sa,-dz*ca+dx*sa),yy=gh(...p)+.15,h=1.15;const cl=cell(q*2+i);lb(F2,-.3,-.09,.3,.09,yy,yy+h+.06,C(0xd8d8d4));quadF(F2,-.27,.27,-.1,yy+.12,yy+h,at.add('sb'+(q%14),120,200,board(['生ビール','飲み放題','二軒目','営業中','日替わり','焼酎','カラオケ','御宴会','地酒','ワイン','深夜営業','個室','はしご酒','空席あり'][q%14],{b:PAL[q%16][0],f:PAL[q%16][1],vert:1})),.6,1.15);const G2=frame(p[0],p[1],dx*ca+dz*sa,dz*ca-dx*sa);quadF(G2,-.27,.27,-.1,yy+.12,yy+h,at.add('sb'+(q%14),0,0,()=>{}),.6,1.15)}}
  // 袖看板の塔: 各階の店名が縦に積み上がる
- const tw=(u,sd)=>{const w=main?1.35:1.05,ph=main?.74:.60,y1=Math.min(top+(main?.6:.2),g0+30);let y=g0+3.95;const n=Math.floor((y1-y)/ph);if(n<2)return;const yt=y+n*ph,i0=R()*SN.length|0;lb(f,u-.12,-w-.42,u+.12,-.36,y-.07,yt+.07,C(0x2a2c2f));for(const h of[.3,.98])for(let k=0;k<3;k++){const yy=mix(y+.4,yt-.4,k/2),p=f(u,-.4),q=f(u,0);K.rod([p[0],yy,p[1]],[q[0],yy,q[1]],.05,C(0x3a3d40),MT,5);if(h>.5)break}for(let k=0;k<n;k++)box2(f,u,.42,w+.36,y+k*ph+.02,y+(k+1)*ph-.02,cell((i0+k*7)%SN.length),.78);if(main)box2(f,u,.42,w+.36,yt-.02,yt+.0,cell(0))};
- if(H>7){if(main||R()<.75)tw(hallR?l-.35:.35);if(main&&l>8)tw(hallR?.35:l-.35)}
+ const tw=(u,sd)=>{const w=main?1.35:1.05,ph=main?.74:.60,y1=Math.min(top+(main?.6:.2),g0+30);let y=g0+3.95;let n=Math.floor((y1-y)/ph);const up=(b.os?.up||[]).filter(s=>s.sg);if(up.length)n=Math.min(n,Math.max(3,up.length));if(n<2)return;const yt=y+n*ph,i0=R()*SN.length|0;lb(f,u-.12,-w-.42,u+.12,-.36,y-.07,yt+.07,C(0x2a2c2f));for(const h of[.3,.98])for(let k=0;k<3;k++){const yy=mix(y+.4,yt-.4,k/2),p=f(u,-.4),q=f(u,0);K.rod([p[0],yy,p[1]],[q[0],yy,q[1]],.05,C(0x3a3d40),MT,5);if(h>.5)break}for(let k=0;k<n;k++){const s=up.length?up[k+(up.length>n&&sd?up.length-n:0)]:null,a=y+k*ph+.02,c=y+(k+1)*ph-.02;if(s){const o=look(s,OM.kname(s));MJ.board(f(u-.13,-.42),f(u-.13,-w-.36),a,c,{...o,st:[]},.7);MJ.board(f(u+.13,-w-.36),f(u+.13,-.42),a,c,{...o,st:[]},.7)}else if(!up.length)box2(f,u,.42,w+.36,a,c,cell((i0+k*7)%SN.length),.78)}if(main)box2(f,u,.42,w+.36,yt-.02,yt+.0,cell(0))};
+ if(H>7){if(main||R()<.75)tw(hallR?l-.35:.35);if(main&&l>8)tw(hallR?.35:l-.35,1)}
  // 縦長の一枚看板
  if(l>5&&H>9&&R()<(main?.7:.4)){const uv=vcell(R()*VN.length|0),w=.95,h=w*((uv[3]-uv[1])/(uv[2]-uv[0])),u=l*(.35+.3*R()),y=g0+4.2+R()*Math.max(0,Math.min(6,H-h-5));if(y+h<top+1){lb(f,u-.12,-1.2,u+.12,-.2,y-.06,y+h+.06,C(0x222426));box2(f,u,.22,1.17,y,y+h,uv,.8)}}
  // 屋上の広告とネオンの縁取り
