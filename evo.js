@@ -4,20 +4,19 @@ import {mix,clamp,ss,curve,table,carkit} from './carkit.js';
 const WHITE=[.80,.81,.80],BLACK=[.012,.013,.015],GLASS=[.010,.014,.018],GAP=[.035,.036,.038],SILVER=[.60,.62,.64];
 // materials: colour, roughness, metal, glow, shader type (7 = clear-coated in its own colour)
 const M={seam:[[.13,.132,.135],.7,0,0,0],paint:[WHITE,.30,0,0,7],shade:[[.50,.51,.51],.45,0,0,0],black:[BLACK,.8,0,0,8],trim:[[.018,.019,.021],.35,0,0,0],glass:[GLASS,.05,0,0,7],gap:[GAP,.8,0,0,0],cool:[[.10,.105,.11],.6,.3,0,8],
- lens:[[.045,.05,.058],.06,.2,0,7],facet:[[.17,.185,.205],.14,.6,0,7],bowl:[[.62,.65,.69],.14,.35,0,7],lamp:[[.93,.95,1],.12,0,.55,3],lampR:[[.030,.032,.036],.12,.3,0,0],amber:[[.36,.062,.006],.12,0,0,7],tail:[[.085,.0015,.004],.08,0,0,4],tailR:[[.17,.004,.006],.15,0,0,4],tailC:[[.34,.10,.11],.12,0,0,7],chrome:[[.62,.64,.67],.2,.35,0,0],red:[[.55,.02,.015],.4,0,0,0]};
+ lens:[[.045,.05,.058],.06,.2,0,7],facet:[[.17,.185,.205],.14,.6,0,7],bowl:[[.62,.65,.69],.14,.35,0,7],lamp:[[.93,.95,1],.12,0,.55,3],lampR:[[.030,.032,.036],.12,.3,0,0],amber:[[.36,.062,.006],.12,0,0,7],tail:[[.085,.0015,.004],.08,0,0,4],tailR:[[.17,.004,.006],.15,0,0,4],tailC:[[.24,.040,.046],.12,0,0,7],chrome:[[.62,.64,.67],.2,.35,0,0],red:[[.55,.02,.015],.4,0,0,0]};
 // ---- shell shape
 const PLAN=[[0,2.205],[.30,2.192],[.55,2.135],[.715,2.03],[.805,1.88],[.848,1.69],[.858,1.31],[.840,.75],[.830,.05],[.840,-.65],[.862,-1.31],[.862,-1.75],[.825,-2.02],[.72,-2.165],[.45,-2.232],[0,-2.25]];
-const SHOULDER=[[2.2,.742],[2.0,.768],[1.8,.795],[1.5,.838],[1.2,.872],[.8,.918],[.4,.940],[-.2,.955],[-.9,.985],[-1.4,1.015],[-1.8,1.035],[-2.25,1.040]];
-const CROWN=[[2.2,.742],[2.05,.790],[1.8,.842],[1.5,.888],[1.2,.922],[.95,.945],[-1.4,1.045],[-1.8,1.062],[-2.1,1.062],[-2.25,1.045]];
+const SHOULDER=[[2.2,.742],[2.0,.768],[1.8,.795],[1.5,.838],[1.2,.872],[.8,.918],[.4,.940],[-.2,.955],[-.9,.975],[-1.4,.992],[-1.8,1.000],[-2.25,.996]];
+const CROWN=[[2.2,.742],[2.05,.790],[1.8,.842],[1.5,.888],[1.2,.922],[.95,.945],[-1.4,1.026],[-1.8,1.030],[-2.1,1.024],[-2.25,1.002]];
 // rows from the sill up: height (above .60 as a share of the way to the shoulder) and distance out from PLAN, for nose, flank and tail
-const ROWS=[[.118,-.03,.138,-.040,.170,-.040],[.128,.008,.148,.016,.182,-.006],[.235,.012,.262,.024,.318,.008],[.246,.000,.284,-.016,.332,-.012],[.40,.0,.42,-.014,.45,-.004],[.50,.007,.552,-.006,.555,.004],[.565,.004,.560,.004,.585,.006],[.60,-.012,.60,.004,.60,.002],
- [.10,-.040,.06,-.006,.12,-.030],[.24,-.056,.30,-.007,.22,-.058],[.55,-.080,.62,-.018,.60,-.074],[.86,-.108,.88,-.036,.90,-.086],[1,-.135,1,-.068,1,-.108]];
+const ROWS=[[0.118,-0.03,0.138,-0.04,0.225,-0.03],[0.128,0.008,0.148,0.016,0.238,0.018],[0.235,0.012,0.262,0.024,0.316,0.016],[0.246,0.0,0.284,-0.016,0.33,-0.008],[0.4,0.0,0.42,-0.014,0.468,0.006],[0.5,0.007,0.552,-0.006,0.5,0.034],[0.565,0.004,0.56,0.004,0.59,0.036],[0.6,-0.012,0.6,0.004,0.64,0.022],[0.1,-0.04,0.06,-0.006,0.15,-0.03],[0.24,-0.056,0.3,-0.007,0.22,-0.058],[0.55,-0.08,0.62,-0.018,0.6,-0.074],[0.86,-0.108,0.88,-0.036,0.9,-0.086],[1,-0.135,1,-0.068,1,-0.108]];
 const CABIN=[[0,1.03],[.35,.995],[.60,.88],[.715,.66],[.745,.30],[.748,-.25],[.738,-.80],[.712,-1.18],[.62,-1.43],[.34,-1.535],[0,-1.56]],ROOF=[[0,.255],[.30,.235],[.49,.175],[.555,.05],[.572,-.15],[.574,-.40],[.565,-.66],[.545,-.84],[.485,-.945],[.27,-1.0],[0,-1.015]];
 export function buildEvo(T,K,GB,mat,cellUV,tireR){const TR=tireR(K),WZ=K.wz,AY=.328,AR=.350;
  const {sub,cross,dot,norm,grid,smooth,cut,find,put,quad,line,recess,ring,mirror,parts,g,emit,add,B,pill,loft,foil}=carkit(T,GB,mat,M);
  // ---- the three patches of the left half
  const S=75,outline=j=>{const t=j/S*15,p=curve(PLAN,t),q=curve(PLAN,Math.min(15,t+.01)),r=curve(PLAN,Math.max(0,t-.01)),d=norm([q[0]-r[0],q[1]-r[1],0]);return{x:p[0],z:p[1],nx:-d[1],nz:d[0]}},OL=[];for(let j=0;j<=S;j++){const o=outline(j);if(j===0||j===S)o.nx=0,o.nz=j?-1:1;o.L=j?OL[j-1].L+Math.hypot(o.x-OL[j-1].x,o.z-OL[j-1].z):0;OL.push(o)}
- const LT=OL[S].L,shell=(i,j)=>{const o=OL[j],r=ROWS[i],wf=ss(1.62,2.02,o.z),wr=ss(-1.70,-2.08,o.z),w=1-wf-wr;let y=r[0]*wf+r[2]*w+r[4]*wr,d=r[1]*wf+r[3]*w+r[5]*wr;if(i>7)y=mix(.60,table(SHOULDER,o.z),y);
+ const LT=OL[S].L,shell=(i,j)=>{const o=OL[j],r=ROWS[i],wf=ss(1.62,2.02,o.z),wr=ss(-1.70,-2.08,o.z),w=1-wf-wr;let y=r[0]*wf+r[2]*w+r[4]*wr,d=r[1]*wf+r[3]*w+r[5]*wr;if(i>7)y=mix(.60+.04*wr,table(SHOULDER,o.z),y);
   for(const z of[WZ,-WZ]){const q=Math.hypot(o.z-z,y-AY);d+=(.016*ss(.47,.36,q)*ss(.24,.34,y)+.052*ss(.74,.40,q)*ss(.24,.40,y)*ss(1.06,.76,y))*Math.abs(o.nx)}return[Math.max(0,o.x+o.nx*d),y,o.z+o.nz*d,o.L,y]};
  const N=ROWS.length-1,low=(p)=>[p[0],p[1]-.55,p[2]-clamp(p[2],-1.5,1.5)];let half=grid(N,S,(a,b,i,j)=>shell(i,j),low);
  const topY=(x,z,xe,ye)=>{const q=clamp(x/Math.max(xe,1e-3)),yc=table(CROWN,z);let y=mix(yc,ye,q**2.2);if(z>.9)y+=.013*ss(.47,.40,x-.10*(1.6-z))*ss(2.12,1.85,z);return y};
@@ -47,9 +46,9 @@ export function buildEvo(T,K,GB,mat,cellUV,tireR){const TR=tireR(K),WZ=K.wz,AY=.
  {const a=cut(half,ring(.835,.690,.024,14),Z,side),b=cut(a,ring(.835,.690,.018,14),Z);put('gap',a);put('amber',b)}
  for(const[z,y]of[[-.075,.815],[-.86,.842]])put('gap',cut(half,ring(z,y,.052,14,.022),Z,side));
  // ---- tail
- {const lens=[[.380,.662],[.545,.880],[.74,.890],[.97,.852],[1.06,.800],[1.07,.662]],G=lens.map(([x,y])=>[.70+(x-.70)*1.02,.77+(y-.77)*1.05]);const g=cut(half,G,R,rear),L=cut(g,lens,R);put('gap',g);put('tailC',cut(L,[[.3,.674],[1.2,.674],[1.2,.702],[.3,.702]],R));
-  put('tailR',cut(L,ring(.560,.758,.040,18),R));put('tailR',cut(L,ring(.735,.800,.050,20),R));put('tail',L)}
- line(half,'gap',[[-.01,.662],[.375,.662],[.528,.868],[.655,1.036]],.009,R,rear);line(half,'seam',[[0,.606],[.9,.606],[1.25,.612]],.005,R,rear);line(half,'seam',[[0,.337],[.9,.337],[1.2,.32]],.005,R,rear);
+ {const lens=[[.420,.684],[.560,.876],[.74,.886],[.97,.850],[1.07,.805],[1.085,.684]],G=lens.map(([x,y])=>[.70+(x-.70)*1.02,.77+(y-.77)*1.05]);const g=cut(half,G,R,rear),L=cut(g,lens,R);put('gap',g);put('tailC',cut(L,[[.3,.694],[1.2,.694],[1.2,.722],[.3,.722]],R));
+  put('tailR',cut(L,ring(.590,.765,.038,18),R));put('tailR',cut(L,ring(.755,.803,.046,20),R));put('tail',L)}
+ line(half,'gap',[[-.01,.684],[.412,.684],[.545,.866],[.632,.990]],.009,R,rear);line(half,'seam',[[0,.486],[.9,.486],[1.30,.500]],.008,R,rear);line(half,'seam',[[0,.326],[.9,.326],[1.2,.316]],.005,R,rear);
  // ---- bonnet and boot lid
  const HL=[[.44,2.085],[.60,1.985],[.690,1.80],[.722,1.55],[.728,1.25],[.722,.86]];line(half,'seam',HL,.007,H,top);line(half,'seam',[[.655,-2.06],[.66,-1.85],[.63,-1.56]],.007,H,top);
  recess(half,[[.040,1.690],[.205,1.668],[.375,1.395],[.040,1.355]],H,top,[0,-.045,0],'black','black');put('black',cut(half,[[-.01,1.115],[.50,1.080],[.66,.93],[.66,.80],[-.01,.80]],H,top));
@@ -62,14 +61,14 @@ export function buildEvo(T,K,GB,mat,cellUV,tireR){const TR=tireR(K),WZ=K.wz,AY=.
  mirror();
  const P0=parts.paint,XY=v=>[v[0],v[1]];
  put('black',cut(P0,[[.47,1.30],[.62,1.23],[.49,1.20]],v=>[v[0],v[2]],t=>t.top));
- recess(P0,[[-.300,.560],[.300,.560],[.355,.392],[-.355,.392]],XY,back,[0,0,.035],'paint','shade');
+ recess(P0,[[-.300,.474],[.300,.474],[.350,.332],[-.350,.332]],XY,back,[0,0,.035],'paint','shade');
  const gem=(cx,cy,a,f)=>{for(const d of[90,210,330])f([[0,0],[-30,1],[0,Math.sqrt(3)],[30,1]].map(([o,r])=>[cx+Math.cos((d+o)/57.2958)*a*r+Math.cos(d/57.2958)*a*.05,cy+Math.sin((d+o)/57.2958)*a*r+Math.sin(d/57.2958)*a*.05]))};
- gem(0,.905,.026,P=>put('trim',cut(P0,P,XY,back)));
+ gem(0,.925,.028,P=>put('trim',cut(P0,P,XY,back)));
  // ---- output
  for(const k in parts)emit(k,parts[k]);
  // rear wing: broad uprights that lean out, and a thin plane between them
- for(const s of[-1,1])loft([[1.030,.640,-1.890,.50,.165],[1.060,.644,-1.905,.43,.095],[1.13,.664,-1.960,.350,.076],[1.22,.692,-2.010,.310,.070],[1.31,.716,-2.045,.305,.068],[1.372,.728,-2.060,.315,.060],[1.390,.730,-2.062,.285,.032]].map(([y,x,z,c,h])=>foil(c,h,(a,b)=>[s*(x+b),y-a*.06,z+a])),22,'paint');
- loft([-.71,-.42,0,.42,.71].map(x=>foil(.255,.040,(a,b)=>[x,1.330+.014*(1-(x/.71)**2)+b+a*.13,-2.065+a])),20,'paint',0);B(0,1.328,-2.192,1.38,.012,.010,'trim');
+ for(const s of[-1,1])loft([[.985,.590,-1.890,.50,.170],[1.015,.594,-1.905,.43,.100],[1.08,.610,-1.960,.345,.080],[1.16,.632,-2.005,.300,.072],[1.24,.650,-2.035,.295,.070],[1.296,.660,-2.050,.305,.062],[1.312,.662,-2.052,.275,.034]].map(([y,x,z,c,h])=>foil(c,h,(a,b)=>[s*(x+b),y-a*.06,z+a])),22,'paint');
+ loft([-.64,-.38,0,.38,.64].map(x=>foil(.245,.036,(a,b)=>[x,1.258+.012*(1-(x/.64)**2)+b+a*.10,-2.055+a])),20,'paint',0);B(0,1.258,-2.177,1.24,.010,.010,'trim');
  // mirrors, door handles, wipers, washer jets, aerial
  for(const s of[-1,1]){pill(s*.945,.995,.565,.215,.140,.125,'paint',.50,0,s*.12);B(s*.945,.995,.497,.175,.105,.006,'glass',0,s*.12);B(s*.825,.955,.60,.10,.035,.05,'trim');
   const hx=z=>{const p=find(P0.filter(t=>t[0][0]>.6&&!t.top),Z,[z,.80]);return p?p[0]:.84};pill(s*(hx(-.0)+.014),.818,-.075,.030,.030,.175,'paint',.6);pill(s*(hx(-.80)+.012),.845,-.86,.030,.030,.175,'paint',.6);
@@ -78,11 +77,11 @@ export function buildEvo(T,K,GB,mat,cellUV,tireR){const TR=tireR(K),WZ=K.wz,AY=.
  // plates, badge on the grille, script on the boot, exhaust, floor
  const zf=(x,y)=>{let b=-9;for(const l of[parts.paint,parts.cool,parts.black])for(const t of l)if(t[0][2]>1.8&&!t.top){const p=find([t],XY,[x,y]);if(p)b=Math.max(b,p[2])}return b};
  add(new T.PlaneGeometry(.33,.165),mat(.225,.432,2.222,0,.10,0),'paint');{const[c]=M.paint;g.add(new T.PlaneGeometry(.33,.165),mat(.225,.432,2.226,0,.10,0),c,.5,0,0,5,cellUV(13,.25,.5,2));B(.225,.432,2.214,.335,.17,.012,'trim',0,.10)}
- {const p=find(P0.filter(back),XY,[0,.79])||[0,.79,-2.17];g.add(new T.PlaneGeometry(.56,.070),mat(-.02,.79,p[2]-.004,-.06,Math.PI,0),[1,1,1],.4,0,0,5,cellUV(15,0,.25,1));g.add(new T.PlaneGeometry(.33,.165),mat(0,.472,-2.232,0,Math.PI,0),[1,1,1],.5,0,0,5,cellUV(13,.25,.5,2));B(0,.472,-2.222,.335,.17,.012,'trim')}
+ {const p=find(P0.filter(back),XY,[0,.825])||[0,.825,-2.17];g.add(new T.PlaneGeometry(.56,.070),mat(-.02,.825,p[2]-.004,-.06,Math.PI,0),[1,1,1],.4,0,0,5,cellUV(15,0,.25,1));g.add(new T.PlaneGeometry(.33,.165),mat(0,.400,-2.240,0,Math.PI,0),[1,1,1],.5,0,0,5,cellUV(13,.25,.5,2));B(0,.400,-2.230,.335,.17,.012,'trim')}
  gem(0,.676,.026,P=>quad('chrome',...P.map(p=>[p[0],p[1],2.168]),[0,0,1]));emit('chrome',parts.chrome.slice(-6));
  for(let i=0;i<7;i++)B(0,.372+i*.019,2.128,.62,.004,.006,'gap');
- add(new T.CylinderGeometry(.068,.068,.20,24,1,true),mat(-.50,.235,-2.19,Math.PI/2,0,0),'trim');add(new T.TorusGeometry(.064,.008,8,24),mat(-.50,.235,-2.29),'chrome');add(new T.CircleGeometry(.062,24),mat(-.50,.235,-2.265,0,Math.PI,0),'black');
- B(0,.185,0,1.0,.05,4.1,'black');B(0,.30,0,1.0,.25,3.9,'black');B(0,.185,0,1.60,.03,1.75,'black');
+ add(new T.CylinderGeometry(.068,.068,.20,24,1,true),mat(-.50,.285,-2.21,Math.PI/2,0,0),'trim');add(new T.TorusGeometry(.064,.008,8,24),mat(-.50,.285,-2.31),'trim');add(new T.CircleGeometry(.062,24),mat(-.50,.285,-2.292,0,Math.PI,0),'black');
+ B(0,.215,.06,1.0,.05,3.7,'black');B(0,.30,0,1.0,.25,3.9,'black');B(0,.185,0,1.60,.03,1.75,'black');
  // ---- wheel: 17-inch mesh of crossing spokes, road tyre
  const w=new GB,h=K.tire[0]/2000,rr=K.tire[2]*.0127+.016,wa=(geo,m,k)=>{const[c,ro,me,em,ty]=M[k];w.add(geo,m,c,ro,me,em,ty)},ax=mat(0,0,0,0,0,-Math.PI/2);M.alloy=[SILVER,.34,.30,0,0];M.tyre=[[.020,.021,.023],.90,0,0,0];
  wa(new T.LatheGeometry([[rr-.02,-h*.9],[TR-.05,-h],[TR-.022,-h*.93],[TR-.006,-h*.76],[TR,-h*.55],[TR,h*.55],[TR-.006,h*.76],[TR-.022,h*.93],[TR-.05,h],[rr+.012,h*.97],[rr,h*.80]].map(a=>new T.Vector2(a[0],a[1])),40),ax,'tyre');for(const o of[-.5,-.17,.17,.5])wa(new T.TorusGeometry(TR-.0015,.0035,4,40),mat(o*h,0,0,0,Math.PI/2),'black');
