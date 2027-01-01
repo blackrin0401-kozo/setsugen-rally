@@ -134,6 +134,8 @@ if __name__=='__main__':
         PL.append(np.clip(q,40,242).round().astype(int).tolist())
     print('壁の色の見本',[len(v) for v in PL],[np.mean(v,0).round().tolist() for v in PL])
     roof=np.load(sys.argv[2]) if len(sys.argv)>2 else None        # N×4: r,g,b,確かさ
+    if roof is not None:                                         # 空の青かぶりを取り、かすみで薄まった色味を戻す
+        c=roof[:,:3]*np.array([1.035,1.0,.96]);m=c.mean(1,keepdims=True);c=np.clip(m+(c-m)*1.22,8,240);roof[:,:3]=np.clip(205*(c/240)**1.4,14,205).round()  # 日なたの写真は明るすぎるので暗めに戻す
     # ---- 書き出し ----
     pub={K[k] for k in('大学','学校','幼稚園','病院','役所','警察','消防','図書館','寺社','教会','文化','郵便','駅','体育館')}
     nl=[];ni={}
@@ -142,7 +144,7 @@ if __name__=='__main__':
         return ni[s]
     blob=bytearray();nms={};tn={}
     for i in range(N):
-        w=wall.get(i);wc=[int(w[j:j+2],16) for j in(1,3,5)] if w else [0,0,0];rc=roof[i] if roof is not None and i<len(roof) and roof[i][3]>0 else [0,0,0]
+        w=wall.get(i);wc=[int(w[j:j+2],16) for j in(1,3,5)] if w else [0,0,0];rc=[int(v) for v in roof[i][:3]] if roof is not None and i<len(roof) and roof[i][3]>0 else [0,0,0]
         blob+=bytes([int(kind[i]),int(br[i]),*wc,*[int(v) for v in rc[:3]],G(i) if B[i][1]!=9 else 0])
         if B[i][1]==9:continue
         c=CAMP[camp[i]][0] if camp[i]>=0 else ''
