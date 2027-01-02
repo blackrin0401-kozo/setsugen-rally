@@ -50,8 +50,8 @@ let real=false,help=true;try{real=localStorage.getItem('setsugen-mode')==='real'
 const rR=()=>surfOf(CO,dry),rT=k=>{const a=RT[CO.id][k.id];return a[dry?1:0]||a[0]},nameOf=k=>real?SPEC[k.id].name:k.name,nickOf=k=>real&&SPEC[k.id].nick||k.nick||nameOf(k),massOf=k=>real?SPEC[k.id].m/1300:k.ph.m||1;
 // model lap settings and time of car k on the present course
 const proV=k=>real?rT(k):CO.th?k[CO.pk[dry?2:0]]:k.pro,proF=k=>CO.th?k[CO.pk[dry?3:1]]:k.proT,
- // arcade mode on the narrow rally roads: top speed in m/s of an average car; quicker cars get a little more. The circuits are not touched
- CALM={snow:30,usui:28,kamuy:30},topV=k=>!real&&CALM[CO.id]?CALM[CO.id]*(proF(CARS[0])/proF(k))**.6:0,proS=k=>{if(real)return rT(k)[2];const t=CALM[CO.id]&&AT[CO.id]?.[k.id];return t?t[dry?1:0]||t[0]:proF(k)};
+ // arcade mode on the narrow rally roads: top speed in m/s of the Evo (150 km/h); the other cars follow from how much quicker or slower they are than it. The circuits are not touched
+ EVO=CARS.find(k=>k.id==='evo'),CALM={snow:42,usui:42,kamuy:42},topV=k=>!real&&CALM[CO.id]?CALM[CO.id]*(proF(EVO)/proF(k))**.6:0,proS=k=>{if(real)return rT(k)[2];const t=CALM[CO.id]&&AT[CO.id]?.[k.id];return t?t[dry?1:0]||t[0]:proF(k)};
 const mkPro=(k,q,safe)=>real?realPro(w,k,rR(),...rT(k)):makePro(w,k,q,safe,topV(k)||99);
 let CO=COURSES[0],w=CO.w=CO.build(),GATES=[];const mkGates=()=>(w.run=w.goal||w.L,Array.from({length:12},(_,k)=>w.at(w.start+Math.round(w.run*(k+1)/13))));GATES=mkGates();const rel=i=>w.at(i-w.start);
 const mapT=new T.DataTexture(w.map,1024,1024,T.RGBAFormat,T.FloatType);mapT.needsUpdate=true;
@@ -242,7 +242,7 @@ function stepReal(dt,I){w.hint=c.idx;const sy=Math.sin(c.yaw),cy=Math.cos(c.yaw)
  const u=realStep(c,K,I,dt,rR(),rE);bounds(dt,as);settle(dt,u,slope)}
 function step(dt,I){if(real)return stepReal(dt,I);const V=topV(K)*(1+.12*(c.bs||0));if(!V)return stepArc(dt,I);const a=Math.hypot(c.vx,c.vz);stepArc(dt,I);
  // what the car gains gets less towards the top speed of the road, and above it (downhill) it is held back gently
- const b=Math.hypot(c.vx,c.vz),n=b>a?a+(b-a)*mix(1,.8,ss(3,12,a))*(1-ss(.8,1,a/V)):b,f=b>1?Math.min(1,(n-Math.max(0,n-V)*dt*.8)/b):1;c.vx*=f;c.vz*=f;c.u*=f;shown(dt,I,b-a)}
+ const b=Math.hypot(c.vx,c.vz),n=b>a?a+(b-a)*mix(1,.8,ss(3,12,a))*(1-ss(.9,1,a/V)):b,f=b>1?Math.min(1,(n-Math.max(0,n-V)*dt*.8)/b):1;c.vx*=f;c.vz*=f;c.u*=f;shown(dt,I,b-a)}
 // The calmer pace is not to be seen on the speedometer or heard: c.sv is the speed the car would have here at its full power, and only the display and the sounds use it.
 // It gains what engine and drag give at that speed (per metre of road, as the car takes longer now), loses what the car loses, and goes no faster than the bend allows
 function shown(dt,I,d){const u=c.u,z=K.ph,cp=CO.ph,lo=cp.mu<1.5?z.sn||1:1,df=c.df||0;let s=c.sv||0;if(u<4||s<u){c.sv=u;if(u<4)return}s=Math.max(s,u);const s0=s;const gas=!I.aid&&u>topV(K)*.8&&!I.brake?1:(df>.5?c.thr:I.gas)||0,bk=c.bk||1,q=u/s;
