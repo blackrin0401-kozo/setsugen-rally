@@ -532,7 +532,7 @@ function sound(gas){if(!au||ac.state!=='running')return;const t=ac.currentTime,s
  au.snow.v.gain.setTargetAtTime(c.air>.05?0:clamp(s/40)*(CO.gr?.19:.13)+clamp(Math.abs(c.slip)*2.2)*clamp(s/8)*(tar()?.10:.26)+c.surf*clamp(s/12)*.2,t,.05);au.snow.b.frequency.setTargetAtTime(750+Math.min(s,80)*8,t,.1);au.snow.s.playbackRate.setTargetAtTime(.72+Math.min(s,80)*.007,t,.1);au.wind.v.gain.setTargetAtTime(clamp(s/45)**2*.22,t,.1);
  // the tyres speak up as they near the limit: a squeal on asphalt (softer when wet), a deep scrub on snow and grass
  const e=c.air>.05?0:ss(1,2,c.edge||0),h=tar()?1-clamp(c.surf*2):0,f0=690+e*150+s*2.2;au.sq.o.frequency.setTargetAtTime(f0,t,.06);au.sq.o2.frequency.setTargetAtTime(f0*1.52,t,.06);
- au.sk?.set(e*h,s,!dry,t);au.sq.v.gain.setTargetAtTime(au.sk?0:e*h*(dry?.21:.15),t,.05);au.scrub.b.frequency.setTargetAtTime(h>.5?760:300+e*160,t,.05);au.scrub.v.gain.setTargetAtTime(e*(h>.5?(dry?.05:.18):.95),t,.05)}
+ au.sk?.set(e*h,s,!dry,t);au.sq.v.gain.setTargetAtTime(au.sk?0:e*h*(dry?.21:.15),t,.05);au.scrub.b.frequency.setTargetAtTime(h>.5?760:300+e*160,t,.05);au.scrub.v.gain.setTargetAtTime(e*(h>.5?(dry?.025:.09):.95),t,.05)}
 
 // ---------- HUD ----------
 const fmt=t=>`${t/60|0}:${(t%60).toFixed(1).padStart(4,'0')}`,mp=$('map').getContext('2d');let mk=1,mox=0,moz=0,mpath=null;const mx=x=>(x-mox)*mk+124,mz=z=>(z-moz)*mk+124;

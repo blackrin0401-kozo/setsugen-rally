@@ -28,7 +28,7 @@ const unpack=(ac,s,g)=>{const b=atob(s),B=ac.createBuffer(1,b.length,22050),d=B.
 export async function skid(ac,out){const{S}=await import('./snd-skid.js'),B=unpack(ac,S,1.2),f=ac.createBiquadFilter(),all=ac.createGain();f.type='lowpass';f.Q.value=.4;f.frequency.value=6000;all.gain.value=0;f.connect(all).connect(out);
  const V=[[1,.8],[.86,.5]].map(([r,g],i)=>{const q=ac.createBufferSource(),v=ac.createGain();q.buffer=B;q.loop=true;v.gain.value=g;q.connect(v).connect(f);q.start(0,B.duration*.47*i);return{q,r,v}});let w=0;
  return{all,set(e,s,wet,t){w+=.055;const p=(.84+e*.14+Math.min(s,70)*.0022)*(1+.018*Math.sin(w)+.011*Math.sin(w*2.7));V.forEach((a,i)=>a.q.playbackRate.setTargetAtTime(p*a.r*(i?1+.02*Math.sin(w*.6):1),t,.05));
-  f.frequency.setTargetAtTime(wet?1900+e*900:3200+e*4200,t,.06);V[1].v.gain.setTargetAtTime(.25+.45*e,t,.08);all.gain.setTargetAtTime(e**.8*(.5+.5*Math.min(1,s/22))*(wet?.42:.62),t,e>.02?.045:.09)}}}
+  f.frequency.setTargetAtTime(wet?1900+e*900:3200+e*4200,t,.06);V[1].v.gain.setTargetAtTime(.25+.45*e,t,.08);all.gain.setTargetAtTime(e**.8*(.5+.5*Math.min(1,s/22))*(wet?.21:.31),t,e>.02?.045:.09)}}}
 function load(ac,id){return bufs[id]||(bufs[id]=data[id].map(([rpm,s])=>{const b=atob(s),B=ac.createBuffer(1,b.length,22050),d=B.getChannelData(0);
  for(let i=0;i<b.length;i++){let v=b.charCodeAt(i);if(v>127)v-=256;v/=127;d[i]=Math.sign(v)*(256**Math.abs(v)-1)/255*2.4}return{rpm,B}}))}
 // out: where the voice goes; noise: a buffer of white noise
