@@ -8,7 +8,7 @@ import {buildNord,buildLeafTree} from './nord.js';
 import {buildSuzuka} from './suzuka.js';
 import {buildUsui,buildKamuy} from './rally.js';
 import {CARS,lockK,tireR,buildWorld,buildCar,repaint,hasFine,buildFine,PAINTS,buildTree,buildProps,clamp,mix,ss,rng,HW} from './world.js';
-import {hasRec,ready,need,recVoice,rolling,skid,CREDIT} from './sound.js';
+import {hasRec,ready,need,recVoice,rolling,skid,slide,CREDIT} from './sound.js';
 const $=id=>document.getElementById(id),fail=e=>{console.error(e);$('carN').textContent='起動できません';$('carU').textContent=$('lead').textContent='ゲームを起動できませんでした。WebGL2に対応したブラウザで開き直してください。('+(e.message||e)+')'};
 let T;
 try{T=await import('./three.module.min.js');await new Promise(r=>setTimeout(r,30));start()}catch(e){fail(e)}
@@ -506,7 +506,7 @@ let ac,au,muted=false;
 function audio(){if(ac){ac.resume();return}try{ac=new(window.AudioContext||window.webkitAudioContext);const g=ac.createGain();g.gain.value=.5;g.connect(ac.destination);const n=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate),d=n.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
  const ns=(t,f,q)=>{const s=ac.createBufferSource();s.buffer=n;s.loop=true;const b=ac.createBiquadFilter();b.type=t;b.frequency.value=f;b.Q.value=q;const v=ac.createGain();v.gain.value=0;s.connect(b).connect(v).connect(g);s.start();return{b,v}};
  const lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=500;lp.Q.value=2;const ev=ac.createGain();ev.gain.value=0;lp.connect(ev).connect(g);const os=[[1,'sawtooth',0],[.5,'square',0],[2.01,'sawtooth',0]].map(([m,t,v])=>{const o=ac.createOscillator(),q=ac.createGain();o.type=t;q.gain.value=v;o.connect(q).connect(lp);o.start();return[o,m,q]});
- au={g,lp,ev,os,n,snow:rolling(ac,g),wind:ns('lowpass',500,.4),nos:ns('bandpass',1500,.7),scrub:ns('bandpass',900,1.2),sq:squeal(g,n),rv:rivalVoice(g),mg:motor(g)};const A=au;skid(ac,g).then(s=>A.sk=s,()=>{})}catch{}}
+ au={g,lp,ev,os,n,snow:rolling(ac,g),wind:ns('lowpass',500,.4),nos:ns('bandpass',1500,.7),scrub:ns('bandpass',900,1.2),sq:squeal(g,n),rv:rivalVoice(g),mg:motor(g)};const A=au;A.ls={};A.lw={};skid(ac,g).then(s=>A.sk=s,()=>{})}catch{}}
 // engine from real recordings, where there is one for the car; the other choice is the synthesised engine
 let recOn=true,eVox=null,tryT=0;try{recOn=localStorage.getItem('setsugen-rec')!=='0'}catch{}
 const recUI=()=>{$('sRec').setAttribute('aria-pressed',recOn);$('sSyn').setAttribute('aria-pressed',!recOn);$('sndC').innerHTML=CREDIT};const setRec=v=>{recOn=v;try{localStorage.setItem('setsugen-rec',v?'1':'0')}catch{}recUI();listen()};
@@ -529,10 +529,13 @@ function motor(out){const o=ac.createOscillator(),v=ac.createGain();o.type='tria
 function squeal(out,n){const o=ac.createOscillator(),o2=ac.createOscillator(),j=ac.createBufferSource(),jl=ac.createBiquadFilter(),jg=ac.createGain(),b=ac.createBiquadFilter(),v=ac.createGain();o.type='sawtooth';o2.type='triangle';j.buffer=n;j.loop=true;jl.type='lowpass';jl.frequency.value=38;jg.gain.value=420;
  b.type='bandpass';b.frequency.value=1250;b.Q.value=1.4;v.gain.value=0;j.connect(jl).connect(jg);jg.connect(o.frequency);jg.connect(o2.frequency);o.connect(b);o2.connect(b);b.connect(v).connect(out);for(const s of[o,o2,j])s.start();return{o,o2,b,v}}
 function sound(gas){if(!au||ac.state!=='running')return;const t=ac.currentTime,s=sv(c);au.g.gain.setTargetAtTime(muted||showOn()&&!tryT?0:.5,t,.06);{let r=null;if(race)for(const q of race.riv)if(!r||q.D<r.D)r=q;au.rv.v.gain.setTargetAtTime(r?.11/(1+(r.D/11)**2):0,t,.08);if(r){au.rv.o.frequency.setTargetAtTime((42+r.c.rpm*135)*r.K.snd[0]*(r.K.pitch||1),t,.05);const dx=r.c.x-cam.position.x,dz=r.c.z-cam.position.z;au.rv.p?.pan.setTargetAtTime(clamp(-(dx*Math.cos(V.a)-dz*Math.sin(V.a))/12,-.8,.8),t,.08)}}if(!tryT)engine(c.rpm,gas,t);const bs=Math.max(c.bs||0,split&&race?race.p2.c.bs||0:0);au.nos.v.gain.setTargetAtTime(bs*.20,t,.06);{const m=K.ph.hy?(c.hs||0)*.030+(c.hr>.1?.016:0):0;au.mg.v.gain.setTargetAtTime(m,t,.05);if(m)au.mg.o.frequency.setTargetAtTime(700+s*34,t,.05)}au.nos.b.frequency.setTargetAtTime(900+bs*1500+s*8,t,.1);
- au.snow.v.gain.setTargetAtTime(c.air>.05?0:clamp(s/40)*(CO.gr?.19:.13)+clamp(Math.abs(c.slip)*2.2)*clamp(s/8)*(tar()?.10:.26)+c.surf*clamp(s/12)*.2,t,.05);au.snow.b.frequency.setTargetAtTime(750+Math.min(s,80)*8,t,.1);au.snow.s.playbackRate.setTargetAtTime(.72+Math.min(s,80)*.007,t,.1);au.wind.v.gain.setTargetAtTime(clamp(s/45)**2*.22,t,.1);
+ // loose ground: gravel or snow, its recording fetched when first needed
+ const lk=CO.th||CO.gr?'gravel':'snow';if(!au.lw[lk]){au.lw[lk]=1;const A=au;slide(ac,A.g,lk).then(v=>A.ls[lk]=v,()=>{})}
+ au.snow.v.gain.setTargetAtTime(c.air>.05?0:clamp(s/40)*(CO.gr?.19:.13)+clamp(Math.abs(c.slip)*2.2)*clamp(s/8)*(tar()?.10:au.ls[lk]?.05:.26)+c.surf*clamp(s/12)*.2,t,.05);au.snow.b.frequency.setTargetAtTime(750+Math.min(s,80)*8,t,.1);au.snow.s.playbackRate.setTargetAtTime(.72+Math.min(s,80)*.007,t,.1);au.wind.v.gain.setTargetAtTime(clamp(s/45)**2*.22,t,.1);
  // the tyres speak up as they near the limit: a squeal on asphalt (softer when wet), a deep scrub on snow and grass
  const e=c.air>.05?0:ss(1,2,c.edge||0),h=tar()?1-clamp(c.surf*2):0,f0=690+e*150+s*2.2;au.sq.o.frequency.setTargetAtTime(f0,t,.06);au.sq.o2.frequency.setTargetAtTime(f0*1.52,t,.06);
- au.sk?.set(e*h,s,!dry,t);au.sq.v.gain.setTargetAtTime(au.sk?0:e*h*(dry?.21:.15),t,.05);au.scrub.b.frequency.setTargetAtTime(h>.5?760:300+e*160,t,.05);au.scrub.v.gain.setTargetAtTime(e*(h>.5?(dry?.025:.09):.95),t,.05)}
+ au.sk?.set(e*h,s,!dry,t);au.sq.v.gain.setTargetAtTime(au.sk?0:e*h*(dry?.21:.15),t,.05);au.scrub.b.frequency.setTargetAtTime(h>.5?760:300+e*160,t,.05);au.scrub.v.gain.setTargetAtTime(e*(h>.5?(dry?.025:.09):au.ls[lk]?0:.95),t,.05);
+ {const a=c.air>.05?0:(1-h)*clamp(.75*e+.35*clamp(Math.abs(c.slip)*2.2)*clamp(s/8)),soft=w.gravel?w.gravel(c.x,c.z):0;for(const n in au.ls)au.ls[n].set(n===lk?a:0,s,tar()?soft:CO.gr?(dry?1:.5):1,t)}}
 
 // ---------- HUD ----------
 const fmt=t=>`${t/60|0}:${(t%60).toFixed(1).padStart(4,'0')}`,mp=$('map').getContext('2d');let mk=1,mox=0,moz=0,mpath=null;const mx=x=>(x-mox)*mk+124,mz=z=>(z-moz)*mk+124;
