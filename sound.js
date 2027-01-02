@@ -18,10 +18,17 @@ const SRC=[['911 GT3 RS','2019 NEW Porsche 911 GT3 RS in Lizard Green - HARD Dri
  ['スープラ(同じ系列の6気筒、レクサスIS300の録音)','IS300 Exhaust Sound','Mathieu Bernier','Lexus_IS300_-_engine_and_exhaust_sound_(YouTube_686ZpNvX1sY)'],
  ['GRヤリス(BMW i8の録音で代用)','BMW i8 w Aggressive Valvetronic Fi EXHAUST Valves ONOFF Flyby X EDO Tuning 1080p WS CAR','Auto World','BMW_i8_with_Fi_Exhaust_-_engine_and_exhaust_sound_(YouTube_z6QAtl7Fdvw)'],
  ['雪原12号(ランチア・デルタの録音)','Lancia delta integrale accelerate pure sound','Grzegorz Kalinecki','Lancia_Delta_Integrale_-_engine_and_exhaust_sound_(YouTube_0qq7MZ00ipI)']];
-export const CREDIT=`<details><summary>エンジン音の素材と作者</summary>${SRC.map(([c,t,a,f])=>`${c}:「<a href="https://commons.wikimedia.org/wiki/File:${encodeURIComponent(f)}.opus" target="_blank" rel="noopener">${t}</a>」${a}`).join('<br>')}<br>いずれもYouTubeの動画をWikimedia Commonsから。<a href="https://creativecommons.org/licenses/by/3.0/deed.ja" target="_blank" rel="noopener">CC BY 3.0</a>。短く切り出し、音の高さをそろえて使っています。</details>`;
+export const CREDIT=`<details><summary>音の素材と作者</summary>${SRC.map(([c,t,a,f])=>`${c}:「<a href="https://commons.wikimedia.org/wiki/File:${encodeURIComponent(f)}.opus" target="_blank" rel="noopener">${t}</a>」${a}`).join('<br>')}<br>いずれもYouTubeの動画をWikimedia Commonsから。<a href="https://creativecommons.org/licenses/by/3.0/deed.ja" target="_blank" rel="noopener">CC BY 3.0</a>。短く切り出し、音の高さをそろえて使っています。<br>タイヤのスキール音:「<a href="https://opengameart.org/content/car-tire-squeal-skid-loop" target="_blank" rel="noopener">car tire squeal skid loop</a>」audible-edge(Tom Haigh)、OpenGameArtへの投稿はqubodup。<a href="https://creativecommons.org/licenses/by/3.0/deed.ja" target="_blank" rel="noopener">CC BY 3.0</a>。つなぎ目を整え、速さに合わせて音の高さと大きさを変えています。</details>`;
 // the loops of a car are fetched the first time it is chosen
 const data={},wait={},bufs={};
 export const ready=id=>!!data[id],need=id=>wait[id]||(wait[id]=import(`./snd-${id}.js`).then(m=>{data[id]=m.L;return true},()=>{delete wait[id];return false}));
+const unpack=(ac,s,g)=>{const b=atob(s),B=ac.createBuffer(1,b.length,22050),d=B.getChannelData(0);for(let i=0;i<b.length;i++){let v=b.charCodeAt(i);if(v>127)v-=256;v/=127;d[i]=Math.sign(v)*(256**Math.abs(v)-1)/255*g}return B};
+// sliding tyres on asphalt: one recording played twice, a little apart in pitch and place, so that the loop is not heard.
+// e: how far past the best grip, 0..1; s: speed m/s; wet: softer and duller
+export async function skid(ac,out){const{S}=await import('./snd-skid.js'),B=unpack(ac,S,1.2),f=ac.createBiquadFilter(),all=ac.createGain();f.type='lowpass';f.Q.value=.4;f.frequency.value=6000;all.gain.value=0;f.connect(all).connect(out);
+ const V=[[1,.8],[.86,.5]].map(([r,g],i)=>{const q=ac.createBufferSource(),v=ac.createGain();q.buffer=B;q.loop=true;v.gain.value=g;q.connect(v).connect(f);q.start(0,B.duration*.47*i);return{q,r,v}});let w=0;
+ return{all,set(e,s,wet,t){w+=.055;const p=(.84+e*.14+Math.min(s,70)*.0022)*(1+.018*Math.sin(w)+.011*Math.sin(w*2.7));V.forEach((a,i)=>a.q.playbackRate.setTargetAtTime(p*a.r*(i?1+.02*Math.sin(w*.6):1),t,.05));
+  f.frequency.setTargetAtTime(wet?1900+e*900:3200+e*4200,t,.06);V[1].v.gain.setTargetAtTime(.25+.45*e,t,.08);all.gain.setTargetAtTime(e**.8*(.5+.5*Math.min(1,s/22))*(wet?.42:.62),t,e>.02?.045:.09)}}}
 function load(ac,id){return bufs[id]||(bufs[id]=data[id].map(([rpm,s])=>{const b=atob(s),B=ac.createBuffer(1,b.length,22050),d=B.getChannelData(0);
  for(let i=0;i<b.length;i++){let v=b.charCodeAt(i);if(v>127)v-=256;v/=127;d[i]=Math.sign(v)*(256**Math.abs(v)-1)/255*2.4}return{rpm,B}}))}
 // out: where the voice goes; noise: a buffer of white noise
