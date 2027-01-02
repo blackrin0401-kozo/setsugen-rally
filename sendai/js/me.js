@@ -6,14 +6,14 @@ import * as SD from './sendai.js';
 const CS=4,CU=100,OK=new Set([M.arch,M.archIn,M.archRoom,M.glassPane,M.props,M.wall,M.sign]),L=new Map,Q=[];let gh=()=>0,deck=()=>-1e9,last=-1;
 // 板1枚だけの文字やのれん (atlas.js) は、素材の名前では見分けられないので、貼り絵つきの静止した面として拾う
 const want=o=>o.isMesh&&!o.isInstancedMesh&&!o.userData.nocam&&!o.geometry.userData.me&&o.geometry.index&&(OK.has(o.material)||o.geometry.attributes.rv||o.material.isMeshStandardMaterial&&o.material.map&&(o.material.side===T.DoubleSide||o.material.userData.eye));
-function grab(o){const g=o.geometry;g.userData.me=1;const p=g.attributes.position?.array,i=g.index?.array;if(!p||!i)return;o.updateWorldMatrix(true,false);if(!g.boundingSphere)g.computeBoundingSphere();const s=g.boundingSphere,r={o,p,i,m:o.matrixWorld.elements.slice(),all:o.material===M.archIn||o.material===M.archRoom||!!(o.material.map&&!g.attributes.rv),x:0,z:0,R:s.radius,c:null};const c=s.center.clone().applyMatrix4(o.matrixWorld);r.x=c.x;r.z=c.z;Q.push(r);L.set(g,r);const f=()=>{g.removeEventListener('dispose',f);r.dead=1;r.p=r.i=r.c=r.D=r.I=null;L.delete(g)};g.addEventListener('dispose',f)}
+function grab(o){const g=o.geometry;g.userData.me=1;const p=g.attributes.position?.array,i=g.index?.array;if(!p||!i)return;o.updateWorldMatrix(true,false);if(!g.boundingSphere)g.computeBoundingSphere();const s=g.boundingSphere,r={o,p,i,m:o.matrixWorld.elements.slice(),all:o.material===M.archIn||o.material===M.archRoom||!!(o.material.map&&!g.attributes.rv)||o.material===M.glassPane&&s.radius<20,x:0,z:0,R:s.radius,c:null};const c=s.center.clone().applyMatrix4(o.matrixWorld);r.x=c.x;r.z=c.z;Q.push(r);L.set(g,r);const f=()=>{g.removeEventListener('dispose',f);r.dead=1;r.p=r.i=r.c=r.D=r.I=null;L.delete(g)};g.addEventListener('dispose',f)}
 // 1つのまとまりを升に分ける。手の届かない高さの面と、2cmほどの細かい面は捨てる
 const t9=new Float64Array(9);let bufN=0,bufC=new Int32Array(1<<16),bufT=new Int32Array(1<<16);
-function*build(r){const{p,i,m}=r,id=m[0]===1&&m[5]===1&&m[10]===1&&!m[12]&&!m[13]&&!m[14],n=i.length,cnt=new Map;bufN=0;const V=id?p:new Float32Array(p.length);if(!id)for(let k=0;k<p.length;k+=3){const x=p[k],y=p[k+1],z=p[k+2];V[k]=m[0]*x+m[4]*y+m[8]*z+m[12];V[k+1]=m[1]*x+m[5]*y+m[9]*z+m[13];V[k+2]=m[2]*x+m[6]*y+m[10]*z+m[14]}
+function*build(r){const{p,i,m}=r,sm=r.all?.015:.05,id=m[0]===1&&m[5]===1&&m[10]===1&&!m[12]&&!m[13]&&!m[14],n=i.length,cnt=new Map;bufN=0;const V=id?p:new Float32Array(p.length);if(!id)for(let k=0;k<p.length;k+=3){const x=p[k],y=p[k+1],z=p[k+2];V[k]=m[0]*x+m[4]*y+m[8]*z+m[12];V[k+1]=m[1]*x+m[5]*y+m[9]*z+m[13];V[k+2]=m[2]*x+m[6]*y+m[10]*z+m[14]}
  const hc=new Map,lim=(x,z)=>{const a=Math.floor(x/8),b=Math.floor(z/8),k=a*65536+b;let v=hc.get(k);if(v===undefined){const X=a*8+4,Z=b*8+4,q=SD.platY(X,Z);hc.set(k,v=Math.max(gh(X,Z)+14,deck(X,Z)+8,q+9))}return v};
  let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9,y0=1e9,y1=-1e9;const put=(cx,cz,t)=>{const k=cx*65536+cz;if(bufN===bufC.length){const a=new Int32Array(bufN*2),b=new Int32Array(bufN*2);a.set(bufC);b.set(bufT);bufC=a;bufT=b}bufC[bufN]=k;bufT[bufN++]=t;cnt.set(k,(cnt.get(k)||0)+1)};
  for(let k=0;k<n;k+=3){if(k%1800===0)yield;const a=i[k]*3,b=i[k+1]*3,c=i[k+2]*3,ax=V[a],ay=V[a+1],az=V[a+2],bx=V[b],by=V[b+1],bz=V[b+2],qx=V[c],qy=V[c+1],qz=V[c+2],lx=Math.min(ax,bx,qx),hx=Math.max(ax,bx,qx),lz=Math.min(az,bz,qz),hz=Math.max(az,bz,qz),ly=Math.min(ay,by,qy),hy=Math.max(ay,by,qy);
-  if(hx-lx<.05&&hz-lz<.05&&hy-ly<.05||!(hx-lx<300&&hz-lz<300)||ly<-50||!r.all&&ly>lim((lx+hx)/2,(lz+hz)/2))continue;
+  if(hx-lx<sm&&hz-lz<sm&&hy-ly<sm||!(hx-lx<300&&hz-lz<300)||ly<-50||!r.all&&ly>lim((lx+hx)/2,(lz+hz)/2))continue;
   x0=Math.min(x0,lx);x1=Math.max(x1,hx);z0=Math.min(z0,lz);z1=Math.max(z1,hz);y0=Math.min(y0,ly);y1=Math.max(y1,hy);const c0=Math.floor(lx/CS),c1=Math.floor(hx/CS),d0=Math.floor(lz/CS),d1=Math.floor(hz/CS);if(c0===c1&&d0===d1){put(c0,d0,k);continue}
   for(let j=d0;j<=d1;j++){const s=j*CS-.01,e=s+CS+.02;let u0=1e9,u1=-1e9;const E=(px,pz,rx,rz)=>{let f=0,g=1;const d=rz-pz;if(Math.abs(d)<1e-9){if(pz<s||pz>e)return}else{const a=(s-pz)/d,b=(e-pz)/d;f=Math.max(f,Math.min(a,b));g=Math.min(g,Math.max(a,b));if(f>g)return}const a=px+(rx-px)*f,b=px+(rx-px)*g;u0=Math.min(u0,a,b);u1=Math.max(u1,a,b)};E(ax,az,bx,bz);E(bx,bz,qx,qz);E(qx,qz,ax,az);for(let q=Math.floor((u0-.01)/CS);q<=Math.floor((u1+.01)/CS);q++)put(q,j,k)}}
  const C=new Map,num=new Map;let o=0;for(const[k,v]of cnt){C.set(k,[o,0]);o+=v}for(let q=0;q<bufN;q++){if(q%6000===0)yield;if(!num.has(bufT[q]))num.set(bufT[q],num.size)}
@@ -28,9 +28,12 @@ const walk=o=>{if(o.userData.nocam)return;if(o.isMesh){if(want(o))grab(o)}for(co
 // 新しく描かれる物を見つける (1枚の絵につき1回)
 export function sweep(scene){const n=performance.now();if(n-last<4)return;last=n;walk(scene)}
 // 近い物から順に、ms ミリ秒まで片づける
-let job=null,jr=null,qn=0;
-export function work(x,z,ms,scene){if(scene)sweep(scene);if(!Q.length&&!job)return 0;const t0=performance.now(),d=r=>r.dead?-1e9:Math.hypot(r.x-x,r.z-z)-Math.min(r.R,60);if(Q.length!==qn||Q.length<40)Q.sort((a,b)=>d(b)-d(a));
- do{if(!job){jr=Q.pop();if(!jr)break;if(jr.dead)continue;job=build(jr)}if(jr.dead||job.next().done)job=null}while(performance.now()-t0<ms);qn=Q.length;return Q.length+(job?1:0)}
+let job=null,jr=null;
+export function work(x,z,ms,scene){if(scene)sweep(scene);if(!Q.length&&!job)return 0;const t0=performance.now(),D=r=>Math.hypot(r.x-x,r.z-z),d=r=>r.dead?-1e9:D(r)-Math.min(r.R,12),here=r=>!r.dead&&r.all&&r.R<40&&D(r)<r.R+4;
+ // いま入った店や部屋は、ほかを止めてでも先に全部片づける
+ for(let i=Q.length-1;i>=0;i--){const r=Q[i];if(r===jr||!here(r))continue;Q.splice(i,1);if(job&&jr!==r){if(!jr.dead)Q.push(jr);job=null}for(const _ of build(r));}
+ if(Q.length)Q.sort((a,b)=>d(b)-d(a));
+ do{if(!job){jr=Q.pop();if(!jr)break;if(jr.dead)continue;job=build(jr)}if(jr.dead||job.next().done){job=null;jr=null}}while(performance.now()-t0<ms);return Q.length+(job?1:0)}
 const seen=o=>{for(;o;o=o.parent)if(!o.visible)return false;return true};
 // ---------- 距離 ----------
 let cap=4096,P=new Float32Array(cap*9),F=new Uint8Array(cap),B=new Float32Array(cap),B2=new Float32Array(cap),N=0,nx=0,ny=0,nz=0;
