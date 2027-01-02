@@ -3,6 +3,8 @@
 import {T,Geo,clamp,mix,hex,rng} from './util.js';
 import * as M from './mats.js';
 import * as K from './sendai.js';
+import * as MK from './mikake.js';
+import {look} from './mei.js';
 import {Atlas,board,ZEN,DELA,YUJI} from './atlas.js';
 export const F2=48.6,F3=55.6,TB=41.15,PL=42.2;
 const C2=54.5,CA=66,C=hex,E=(k,u,v)=>({ak:k,au:[u,v]});
@@ -153,13 +155,14 @@ function third(){const X0=331.3,X1=369.6,cl=CEI(2.1,3.2);
  hang(['↑','新幹線'],350,12,4.5,0,F3+3.6,'#123f7a');hang(['牛たん通り','↑'],350,60.5,5,Math.PI,F3+3.6,'#6b1f16');hang(['←','新幹線','牛たん通り','→'],340,20,8,-Math.PI/2,F3+3.6,'#123f7a');
  // ---- 牛たんとすしの通り: 城の石垣と格子戸、あたたかい間接照明 ----
  {const zs=[66,75.2,84.4,93.6,102.8,112],nm=['伊達の牛たん本舗','牛たん炭焼 利久','味の牛たん 喜助','たんや善治郎','牛たん 焼助','牛たん 伊勢屋'],ns=['仙令鮨','気仙沼あさひ鮨','すし三陸前','寿司処 こうや','ずんだ茶寮','ずんだ小径'];K.cap(R(340.2,64,346.2,122),F3+.006,C(0x6b5b4c),[2,1.0,.5,8]);
-  zs.forEach((z,i)=>{for(const s of[-1,1]){const f=s<0?frame(340.2,z+8.8,-1,0):frame(346.2,z,1,0),w=8.8,n=(s<0?nm:ns)[i];
+  zs.forEach((z,i)=>{for(const s of[-1,1])(()=>{const f=s<0?frame(340.2,z+8.8,-1,0):frame(346.2,z,1,0),w=8.8,n=(s<0?nm:ns)[i];
    lb(f,0,0,w,.35,F3,F3+.85,C(0x8d867b),ROCK(.62));K.solid([f(0,0),f(w,0),f(w,.35),f(0,.35)].map(p=>p),F3-.3,F3+4.4);lb(f,0,0,1.7,.35,F3,F3+4.6,C(0x8d867b),ROCK(.62));
+   const key=s<0?['date','rikyu','kisuke','zenjiro','kyusuke','iseya'][i]:i===4?'saryo':'';if(key){lb(f,0,-.02,w,.35,F3+2.8,F3+4.6,C(0x3a2a20),SLT(.2));const o={key,sg:n,hs:i*3+1,gy:s<0?1:0,x:f(0,0)[0],z:f(0,0)[1]};MK.bay(o,look(o,'食堂'),'食堂',f,F3,1.8,w-.1,-.02,2.78,3.05,4.15,.1,1);K.cap([f(1.7,-.9),f(w,-.9),f(w,-.3),f(1.7,-.3)],F3+4.58,C(0xffd9a0),LITE(1.3),-1);return}
    K.wall(f(1.7,.12),f(5.6,.12),F3+.85,F3+2.7,C(0xc9b184),GLZ(i*3+s,2),0,F3);K.wall(f(1.7,.02),f(5.6,.02),F3+.85,F3+1.35,C(0x5e3b22),SLT(.11));K.wall(f(1.7,.02),f(5.6,.02),F3+2.25,F3+2.7,C(0x5e3b22),SLT(.11));
    K.wall(f(5.8,.2),f(8.6,.2),F3,F3+2.5,C(0x7a5230),SLT(.16));const nr=at.add('nr'+(i%3)+s,330,90,(g,W,H)=>{g.fillStyle=['#7b1a1c','#1d2c50','#3a2a1e'][i%3];g.fillRect(0,0,W,H);g.fillStyle='#f4ead6';g.font=`400 ${H*.62}px ${YUJI}`;[...(s<0?'牛たん':'すし処')].forEach((c,k)=>g.fillText(c,W*(k+.5)/3,H*.52));g.fillStyle='rgba(0,0,0,.45)';for(let k=1;k<3;k++)g.fillRect(W*k/3-1.5,H*.12,3,H)});at.quad(f(5.9,-.02),f(8.5,-.02),F3+1.75,F3+2.45,nr,.55,.6);
    lb(f,0,-.5,w,.35,F3+2.8,F3+3.0,C(0x4a2f1e));K.cap([f(0,-.5),f(w,-.5),f(w,.3),f(0,.3)],F3+2.79,C(0xffd9a0),LITE(1.1),-1);lb(f,0,.05,w,.35,F3+3,F3+4.6,C(0x3a2a20),SLT(.2));sign(n,f(2,-.0),f(8.4,-.0),F3+3.15,F3+4.25,{b:'#efe4cc',f:'#2a1a12',font:YUJI,day:.8,night:.85});
    for(const u of[1.2,5.7]){const p=f(u,-.35);B.ball(p[0],F3+2.35,p[1],.2,.27,.2,C(s<0?0xd23a22:0xf2dcae),{ak:LITE(1.3),au:[0,0]},10,8);K.rod([p[0],F3+2.6,p[1]],[p[0],F3+2.8,p[1]],.015,cDk,PLN,4)}
-   const mb=f(3.6,-.45);sign('品書き'+(i%3)+s,f(2.9,-.42),f(3.7,-.42),F3+.25,F3+1.35,{draw:menu(i+(s<0?0:3)),back:1,day:.7});K.post(...f(3.3,-.42),.3,F3-.2,F3+1.2)}});
+   const mb=f(3.6,-.45);sign('品書き'+(i%3)+s,f(2.9,-.42),f(3.7,-.42),F3+.25,F3+1.35,{draw:menu(i+(s<0?0:3)),back:1,day:.7});K.post(...f(3.3,-.42),.3,F3-.2,F3+1.2)})()});
   K.cap(R(340.2,64,346.2,122),F3+4.6,C(0x4b382a),SLT(.3),-1);for(let z=67;z<122;z+=4.6)bx(342.6,F3+4.35,z,343.8,F3+4.55,z+.3,C(0xffd9a0),LITE(1.6));K.wall([331.4,121.3],[340.2,121.3],F3,CA,C(0x8d867b),ROCK(.7));K.wall([346.2,121.3],[355,121.3],F3,CA,C(0x8d867b),ROCK(.7));K.wall([355,65.8],[355,121.3],F3,CA,cWall,PLN);K.line([[355,65.8],[355,121.3]],F3-.3,CA);K.wall([346.2,65.8],[355,65.8],F3,CA,C(0x8d867b),ROCK(.7));K.wall([331.4,65.8],[340.2,65.8],F3,CA,C(0x8d867b),ROCK(.7));for(const l of[[[331.4,65.8],[340.2,65.8]],[[346.2,65.8],[355,65.8]],[[331.4,121.3],[340.2,121.3]],[[346.2,121.3],[355,121.3]]])K.line(l,F3-.3,CA);
   bx(339.6,F3+4.2,65.2,346.8,F3+4.6,65.8,C(0x4a2f1e));sign('牛たん通り・すし通り',[346.4,65.1],[340,65.1],F3+3.2,F3+4.25,{b:'#6b1f16',f:'#f6e3bd',font:YUJI,day:.9,night:.9,back:1})}
  // 新幹線 南口改札

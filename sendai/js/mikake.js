@@ -8,34 +8,74 @@ const WOOD=[0x6b4a30,0x4a2f1c,0x8a6238,0x2e211a],hx=s=>C(parseInt(s.slice(1),16)
 const SY={居酒屋:'wa',食堂:'wa',寿司:'wa',牛たん:'wa',酒:'wa',中華:'ch',焼肉:'ch',コンビニ:'cv',カフェ:'ca',レストラン:'ca',ベーカリー:'ca',ファストフード:'ff',バー:'ba',ホテル:'ho',衣料:'sh',宝飾:'sh',"花・雑貨":'sh',"本・趣味":'sh',電器:'sh',眼鏡:'sh',百円:'sh',"家具・工具":'sh',スーパー:'sh',食料品:'sh',ドラッグ:'sh',娯楽:'ga'};
 // 名店と系列の店構え
 const KS={};for(const k of'kanezaki abekama shiraken sanzen saryo tamazawa kokonoe murakami baisao hikoichi shiromatsu kikusui fujiyaS shimanuki gengo mitsuya'.split(' '))KS[k]='gi';for(const k of'yoshi sukiya matsuya nakau hanamaru coco1 ootoya yayoi handaya hottomotto kamado kourakuen gusto saize royal bigboy'.split(' '))KS[k]='ff';for(const k of'hoshiyama casta morisei komeda koohikan starbucks doutor tullys ueshima veloce'.split(' '))KS[k]='ca';KS.itagaki='sh';
-// 店1軒ごとの指定。写真や資料で確かめた分だけ書き、書いていない所は業種の型のまま
-// sy 型, wd 木や枠の色, wl 壁の色, nt のれんの字, nb 布, nf のれんの字の色, lc ちょうちんの色(0 なし), lt ちょうちんの字, fg のぼりの字(0 なし), fb のぼりの地, st 置き看板の字(0 なし), aw ひさしの色
-export const KF={
-murakami:{nt:'づんだ餅'}, // るるぶ: のれんに「づんだ餅」
-jiraiya:{lc:0xe0301c,fg:0}, // ぐるなび: 赤ちょうちん
-genji:{fg:0,st:0,lc:0}, // 食べログ・るるぶ: 横丁の奥の、目立たない入口
+// 店1軒ごとの指定。写真や資料で確かめた分だけ書く。書いていない所は業種の型のまま
+// fg のぼりの字(0 なし), st 置き看板(0 なし), lc ちょうちんの色(0 なし), nt・nb・nf のれんの字・布・字の色, wd 木や枠, wl 壁, aw ひさし
+export const KF={genji:{fg:0,st:0,lc:0}}; // 源氏: 横丁の奥の、目立たない入口 (食べログ・るるぶ)
+// 正面を丸ごと店ごとに作る。写真を見て形と色を写した (写真そのもの・商標の絵は使っていない)。k は下の front が渡す道具
+const FC={
+// 村上屋餅店 (るるぶ): 白い塗り壁、こげ茶の枠、赤茶の日よけ、緑ののれん、両脇に縦の小看板
+murakami(k){const{W,B,H,C,h}=k,o=H*.7;W(-H,H,0,h,C(0xe4dfd4),PLN);B(-H,H,0,.05,0,.16,C(0x9a5a44),STN(.2));k.glass(-o,o,.12,2.15,C(0x4a2f2a),[-.3,.3],2);k.lattice(-.42,.42,.12,2.1,C(0xa8713c),4,7,C(0xa8713c),.55);k.awn(-o-.2,o+.2,2.2,2.68,.75,'#8d4f48');k.noren(-.62,.72,'づんだ餅','#16b53a','#ffffff',1.55,2.02,.2);for(const e of[-1,1])if(H-o>.3)k.plate(e*(H+o)/2-.13,e*(H+o)/2+.13,1.45,2.0,'村上屋','#f2f0ea','#1b1b1b',1)},
+// 阿部蒲鉾店 本店 (るるぶ): 紺の網目の壁、木の大きな枠、紺の長のれん、明るいガラス、右に木の案内板
+abekama(k){const{W,B,H,C,h,F,g0}=k,o=H>2?H-1.1:H-.25,c=H>2?-.45:0,a=c-o+(H>2?.35:0),b=c+o-(H>2?.1:0);W(-H,H,0,h,C(0x27364f),PLN);k.net(-H,H,.2,h,.34,.2,C(0x3f5272));B(-H,H,0,.06,0,.2,C(0x8a8c8c),STN(.3));
+ B(a-.16,a,.0,.26,0,2.55,C(0xdcb478));B(b,b+.16,.0,.26,0,2.55,C(0xdcb478));B(a-.16,b+.16,.0,.28,2.45,2.62,C(0xdcb478));k.glass(a,b,.02,2.45,C(0xb4b8b9),[-.5,0,.5].map(x=>x*(b-a)/2),1,.06);B(b-.5,b,.08,.12,0,2.45,C(0xc89a5c),SLT(.12));B(a+(b-a)*.56,a+(b-a)*.7,.08,.11,.1,1.95,C(0xf6f4ee),LITE(1.1));k.noren(a+.03,b-.03,'阿部蒲鉾店','#1f3350','#ffffff',1.98,2.44,.2);if(H-b>.75)k.plate(b+.3,H-.1,1.0,1.65,'笹かま','#c98f58','#2a1c14',0)},
+// 龍亭 (るるぶ): 白い割り石のタイル壁、黒い枠、こげ茶の引き戸、右に品書きの額、左に置き看板
+ryutei(k){const{W,B,H,C,h}=k,bk=C(0x15161a);W(-H,H,0,h,C(0xddd6c6),[-1,1,.8,0]);B(-H,H,0,.12,2.3,h,bk);for(const x of[-H+.09,H-.09])B(x-.09,x+.09,0,.12,0,h,bk);const d=Math.min(.85,H*.4),x=-H*.12;k.glass(x-d,x+d,.1,2.25,C(0x3a241c),[0],2);B(x-d*.9,x-d*.1,.07,.085,1.3,1.75,C(0xb8302a));k.menu(Math.min(x+d+.2,H-.95),H-.25,.95,2.0,bk,'#f2eee2');if(H>1.6)k.stand(-H+.45,'中華料理','#15161a','#f4ead0');B(-H,H,0,.35,0,.1,C(0xb5b2aa),STN(.2))},
+// 彦いち (まっぷる): 白い塗り壁と瓦の庇、木の門柱、黒いのれん、植え込み、緑の枠の置き看板、氷の旗
+hikoichi(k){const{W,B,H,C,h}=k,x=-H*.35,wd=C(0x3a2c24);W(-H,H,0,h,C(0xf0eee8),PLN);k.roof(-H,H,2.35,.8,C(0x4a4d52));B(-H,H,0,.5,2.3,2.38,wd,SLT(.3));W(x-.85,x+.85,.02,2.2,C(0xffffff),ROOM(2,7),.02);k.lattice(x-.8,x+.8,.05,1.5,wd,10,1,wd,.3);for(const e of[-1,1])B(x+e*.95-.09,x+e*.95+.09,0,.55,0,2.35,C(0x7a6450),SLT(.2));k.noren(x-.8,x+.8,'彦いち','#1c1c22','#f4f0e6',1.35,2.15,.2);k.plate(x+1.1,Math.min(x+1.4,H-.05),1.3,2.1,'甘味処','#f2efe4','#1f4a8a',1);k.stand(Math.max(x+1.75,H*.62),'甘味処','#2f8a78','#ffffff');for(let i=0;i<Math.floor(H*2);i++)k.plant(x+1.25+i*.42<H-.2?x+1.25+i*.42:H-.25);if(H>1.7)k.flag(H-.3,'氷','#2f4fb0','#ffffff')},
+// 地雷也 (ぐるなび): 黒い板と白壁、縄のれん、人の背ほどの赤い大ちょうちん、赤い敷物
+jiraiya(k){const{W,B,H,C,h,F,g0}=k,bk=C(0x1f1713),x=-H*.15;W(-H,H,0,h,C(0xe2dccd),PLN);B(-H,x-.6,0,.08,0,h,bk,SLT(.14));B(x-.6,x+.6,0,.08,2.12,2.3,bk);B(x+.6,x+.95,0,.12,0,h,bk,SLT(.2));if(x+.95<H)B(x+.95,H,0,.06,0,1.05,bk,SLT(.2));W(x-.6,x+.6,0,2.12,C(0xffffff),ROOM(2,11),.02);k.rope(x-.55,x+.55,1.35,2.1);B(x-.5,x+.5,.1,.75,0,.02,C(0x9a1c28));k.big(Math.min(x+1.2,H-.3),.95,2.15,.27,0xd01f22,'地雷也','#141210');if(x+1.5<H)B(x+1.5,H-.05,.05,.09,1.5,1.9,C(0x6a5230),SLT(.1))},
+// 炭火焼肉 泰山 国分町総本店 (ぐるなび): 白い壁と黒い腰、黒い格子の窓、だいだいの入口、白い大ちょうちん「焼肉」
+taizan(k){const{W,B,H,C,h}=k,x=H*.22;W(-H,H,0,h,C(0xeceae4),PLN);B(-H,H,0,.06,0,.35,C(0x23262c));k.glass(-H+.2,x-.75,1.05,2.05,C(0x1b1b1c),[],2);k.lattice(-H+.2,x-.75,1.05,2.05,C(0x1b1b1c),Math.max(3,Math.round(H*1.6)),3);for(const e of[-1,1])B(x+e*.58-.11,x+e*.58+.11,0,.4,0,2.35,C(0xc9794e));k.glass(x-.46,x+.46,.15,2.15,C(0x4a2a1c),[],2);B(x-.6,x+.6,0,.55,0,.14,C(0x2a2c30),STN(.2));k.big(H-.32,.95,2.05,.25,0xf2eee0,'焼肉','#1b1b1b')},
+// 焼肉 三水苑 広瀬通り (ぐるなび): 黄土色の柱、白い縦看板、ガラスの扉
+sansui(k){const{W,B,H,C,h}=k;W(-H,H,0,h,C(0xb99a62),PLN);k.glass(-H+.55,H-.15,.05,2.4,C(0x26282a),[-.3*H,.25*H],2);B(-H,-H+.5,0,.3,0,h,C(0xc4a56c));k.plate(-H+.07,-H+.43,.5,2.3,'焼肉三水苑','#eef1f3','#4a4e52',1,.32)},
+// 喜助 (公式): れんが色の壁と白木の腰板、えんじののれん「喜助」、白木の縦看板、白木の引き戸
+kisuke(k){const{W,B,H,C,h}=k,x=H*.25,wd=C(0xd89a4c);W(-H,H,0,h,C(0xa85f48),PLN);B(-H,x-.95,0,.05,0,.85,wd,SLT(.28));k.glass(x-.9,x+.9,.05,2.1,wd,[0],2);B(x-.9,x-.02,.07,.1,.05,.75,wd,SLT(.25));B(x+.02,x+.9,.07,.1,.05,.75,wd,SLT(.25));k.lattice(x+.02,x+.9,.75,2.1,wd,4,3);k.noren(x-.95,x+.95,'喜助','#8e1230','#ffffff',1.62,2.2,.2);k.plate(Math.max(-H+.15,x-1.5),Math.max(-H+.15,x-1.5)+.36,.95,2.15,'味の牛たん喜助','#e6b04c','#1b1410',1);if(H-x>1.35)k.menu(x+1.05,H-.12,.9,1.9,C(0x2a2422),'#f6f2e6')},
+// 伊達の牛たん本舗 (ぐるなび): 白い壁、黒い窓枠、からし色ののれん、赤い看板
+date(k){const{W,B,H,C,h}=k,bk=C(0x22242a);W(-H,H,0,h,C(0xf0ede4),PLN);B(-H,H,0,.1,2.45,h,bk);k.glass(-H+.2,H-.2,.1,2.35,bk,[-.6*H,-.28*H,.28*H,.6*H],2);B(-H+.2,-.3*H,.055,.06,.3,.95,C(0xdfe4e4));k.noren(-Math.min(.95,H-.3),Math.min(.95,H-.3),'伊達の牛たん','#b8791f','#ffffff',1.55,2.2,.2);B(-H,H,0,.2,0,.1,C(0x8f8c84),STN(.3))},
+// たんや善治郎 (るるぶ): こげ茶の下見板、白い壁に小窓、白いのれん、白い「牛たん」のちょうちん
+zenjiro(k){const{W,B,H,C,h}=k,wd=C(0x38231a),x=H*.3;W(-H,H,0,h,C(0x2a1a14),SLT(.12));W(-H+.1,x-.75,1.5,2.4,C(0xf4efe2),LITE(.9),.05);for(let i=0;i<5;i++)B(-H+.08,x-.72,.02,.06+.012*(i%2),.1+i*.19,.1+(i+1)*.19-.015,wd);k.glass(-H+.2,x-.85,1.12,1.42,wd,[],2);B(-H+.5,-H+.95,.05,.09,1.7,2.15,C(0x3a1c16));B(-H,x-.7,0,.12,1.42,1.5,wd);B(x-.72,x-.62,0,.12,0,h,wd);W(x-.6,x+.6,.05,2.15,C(0xffffff),ROOM(2,5),.02);k.lattice(x-.6,x+.6,.05,2.15,C(0x1c1512),9,1,C(0x1c1512),.9);k.noren(x-.6,x+.6,'善治郎','#ece4da','#1b1410',1.1,2.15,.2);k.big(Math.min(x+.97,H-.3),1.5,2.2,.24,0xf6f0dc,'牛たん','#1b1410')},
+// 牛たん料理 閣 (ぐるなび): 赤茶の木枠とガラス戸、土壁、竹の手すり、「営業中」の木の札
+kaku(k){const{W,B,H,C,h,F,g0}=k,wd=C(0x6a2c1c),x=H*.2;W(-H,H,0,h,C(0xbda070),PLN);B(-H,H,0,.1,2.4,h,wd);k.glass(x-1,Math.min(x+1.1,H-.1),.05,2.38,wd,[x-.3,x+.4],2);for(const y of[.35,.6,.85]){const a=F(-H+.05,.3),b=F(x-1.1,.3);if(x-1.1>-H+.3)K.rod([a[0],g0+y,a[1]],[b[0],g0+y,b[1]],.035,C(0xd8b060),PLN,6)}k.plate(x-.95,x-.6,1.05,1.55,'営業中','#d09048','#1b1410',1);B(x-.7,x+.7,.15,1,0,.015,C(0x1f5f42))},
+// ずんだ茶寮 (るるぶ): 黒い幕板、明るい売り場、黄緑の縦看板、白木のカウンター
+saryo(k){const{W,B,H,C,h}=k;W(-H,H,0,h,C(0x1f1f1e),PLN);W(-H+.4,H-.4,0,2.45,C(0xffffff),ROOM(1,9),.02);B(-H+.5,H*.35,.05,.5,0,.85,C(0xdcc39a),SLT(.14));B(-H+.5,H*.35,.03,.52,.28,.34,C(0x7ac03a));B(-H+.5,H*.35,.03,.52,.85,.9,C(0xf4f2ea));for(let i=0;i<Math.floor(H*3);i++)B(-H+.6+i*.3,-H+.82+i*.3>H*.35?-H+.6+i*.3:-H+.82+i*.3,.12,.4,.9,1.06+(i%3)*.05,C(i%2?0xa9cf5a:0xf2f0e4));for(const e of[-1,1]){B(e*(H-.2)-.2,e*(H-.2)+.2,0,.1,0,h,C(0x3a2a24),BRK);k.plate(e*(H-.2)-.16,e*(H-.2)+.16,.6,2.3,e<0?'ずんだ餅':'ずんだシェイク',e<0?'#f4f2e8':'#a9cf5a','#1f2a14',1,.1)}}
 };
 const NR={居酒屋:['酒処','居酒屋','営業中','串焼'],食堂:['お食事処','定食','食事処','営業中'],寿司:['すし','寿司','鮨'],牛たん:['牛たん'],酒:['地酒'],中華:['ラーメン','中華','らーめん'],焼肉:['焼肉','ホルモン']},FLAG={居酒屋:['生ビール','焼鳥','地酒'],食堂:['日替り定食','営業中','ランチ'],寿司:['海鮮丼','にぎり'],牛たん:['仙台名物牛たん','牛たん定食'],中華:['ラーメン','餃子','つけ麺'],焼肉:['焼肉','冷麺'],gi:['仙台名物','ずんだ餅','笹かま'],カフェ:['珈琲'],ファストフード:['営業中']},SB=['営業中','ランチ','本日のおすすめ','珈琲','生ビール','いらっしゃいませ'];
-export const EXTRA=[[...Object.values(NR),...Object.values(FLAG),SB].flat().join('')+'おすすめ円OPEN','',[...Object.values(NR),...Object.values(FLAG),SB,Object.values(KF).flatMap(e=>[e.nt,e.lt,e.fg,e.st].filter(x=>typeof x==='string'))].flat().join('')];
+export const EXTRA=[[...Object.values(NR),...Object.values(FLAG),SB].flat().join('')+'おすすめ円OPEN','',[...Object.values(NR),...Object.values(FLAG),SB,'伊勢屋焼助舗づんだ餅村上屋阿部蒲鉾店笹かま中華料理彦いち甘味処氷地雷也焼肉三水苑喜助味の牛たん伊達善治郎営業中ずんだシェイク'].flat().join('')];
 // 壁の上の座標 f(u,v) (u 右, vは道の方が−) で書く所 (国分町・アーケード) 用
-export function bay(s,o,kn,f,g,u0,u1,v,h,b0,b1,box){const c=f((u0+u1)/2,v),t=f((u0+u1)/2+1,v),n=f((u0+u1)/2,v-1);front(s,o,kn,g,c[0],c[1],t[0]-c[0],t[1]-c[1],n[0]-c[0],n[1]-c[1],u1-u0,MJ.geo(c[0],c[1]),h,.05);MJ.board(f(u0+.05,v-box-.02),f(u1-.05,v-box-.02),g+b0,g+b1,o,.5)}
+// inn: 屋内の通りの店 (昼も看板に明かり)
+export function bay(s,o,kn,f,g,u0,u1,v,h,b0,b1,box,inn){const c=f((u0+u1)/2,v),t=f((u0+u1)/2+1,v),n=f((u0+u1)/2,v-1);front(s,o,kn,g,c[0],c[1],t[0]-c[0],t[1]-c[1],n[0]-c[0],n[1]-c[1],u1-u0,MJ.geo(c[0],c[1]),h,.05,inn);MJ.board(f(u0+.05,v-box-.02),f(u1-.05,v-box-.02),g+b0,g+b1,o,inn?2:.5)}
 export const style=(s,kn)=>KF[s.key]?.sy||KS[s.key]||SY[s.gy?'牛たん':kn]||'cl';
 // s 店, o 見た目(mei.js look), kn 業種, g0 地面の高さ, [cx,cz] 間口の中心, t 右向き, n 道向き, w 幅, sg 看板の書き込み先
-export function front(s,o,kn,g0,cx,cz,tx,tz,nx,nz,w,sg,h=2.72,v0=.05){
+export function front(s,o,kn,g0,cx,cz,tx,tz,nx,nz,w,sg,h=2.72,v0=.05,inn=0){
  const R=rng((s.x*10|0)*31+(s.z*10|0)+7),F=(x,v)=>[cx+tx*x+nx*(v+v0),cz+tz*x+nz*(v+v0)],H=w/2,kk=s.gy?'牛たん':kn,e_=KF[s.key]||{},sy=style(s,kn),pk=a=>a[R()*a.length|0],q=s.hs||0;
  const W=(x0,x1,y0,y1,c,k,v=0)=>K.wall(F(x0,v),F(x1,v),g0+y0,g0+y1,c,k,x0+H,g0),B=(x0,x1,v0_,v1,y0,y1,c,k=PLN)=>{const p=[F(x0,v0_),F(x1,v0_),F(x1,v1),F(x0,v1)];K.ext(p,g0+y0,g0+y1,c,k,{roof:k[3]>=6?PLN:k,rc:c});if(y0>1)K.cap(p,g0+y0,c,PLN,-1)};
- const sign=(x0,x1,y0,y1,v,o_,fl=.4,vt=0)=>{const a=(x0+x1)/2,b=(y0+y1)/2,d=F(a,v);MJ.sign(sg,(u,y)=>[d[0]+tx*u,g0+b+y,d[1]+tz*u],x1-x0,y1-y0,o_,fl,vt)};
+ const sign=(x0,x1,y0,y1,v,o_,fl=.4,vt=0)=>{const a=(x0+x1)/2,b=(y0+y1)/2,d=F(a,v);MJ.sign(sg,(u,y)=>[d[0]+tx*u,g0+b+y,d[1]+tz*u],x1-x0,y1-y0,o_,inn?2:fl,vt)};
  // のぼり旗と置き看板 (両面)
- const two=(x,v,y0,y1,w_,o_,vt)=>{const d=F(x,v);for(const e of[1,-1])MJ.sign(sg,(u,y)=>[d[0]+tx*u*e+nx*.02*e,g0+(y0+y1)/2+y,d[1]+tz*u*e+nz*.02*e],w_,y1-y0,o_,.2,vt)};
+ const two=(x,v,y0,y1,w_,o_,vt)=>{const d=F(x,v);for(const e of[1,-1])MJ.sign(sg,(u,y)=>[d[0]+tx*u*e+nx*.02*e,g0+(y0+y1)/2+y,d[1]+tz*u*e+nz*.02*e],w_,y1-y0,o_,inn?2:.2,vt)};
  const flag=(x,t,b,f)=>{if(e_.fg===0)return;t=e_.fg||t;b=e_.fb||b;const a=F(x-.3,.62);K.rod([a[0],g0,a[1]],[a[0],g0+2.25,a[1]],.018,C(0xe8e8e4),MT,5);B(x-.42,x-.18,.5,.74,0,.12,C(0x3a3d40));two(x,.62,.45,2.2,.55,{m:t,s:'',b,f,ft:2},1)};
  const stand=(x,t,b,f)=>{if(e_.st===0)return;t=e_.st||t;B(x-.3,x+.3,.48,.62,0,1.05,C(0x2c2622),SLT(.3));sign(x-.26,x+.26,.18,.98,.64,{m:t,s:'',b,f,ft:2},.5,1)};
  // のれん: 布を割って下げる
  const noren=(x0,x1,t,b,f,y0=1.72,y1=2.3,v=.16)=>{t=e_.nt||t;b=e_.nb||b;f=e_.nf||f;const n=Math.max(2,[...t].length),c=[...t],d=(x1-x0)/n;const a=F(x0-.06,v),e=F(x1+.06,v);K.rod([a[0],g0+y1+.02,a[1]],[e[0],g0+y1+.02,e[1]],.017,C(0x6a4a2c),PLN,5);for(let i=0;i<n;i++)sign(x0+d*i+.012,x0+d*(i+1)-.012,y0,y1,v+(i%2)*.02,{m:c[i]||' ',s:'',b,f,ft:2},.25)};
- const lan=(x,y,c,r=.17)=>{if(e_.lc===0)return;if(e_.lc)c=C(e_.lc);if(e_.lt)sign(x-r*.55,x+r*.55,y-r*1.1,y+r*1.1,.4+r+.01,{m:e_.lt,s:'',b:'#'+(e_.lc||0xe0301c).toString(16).padStart(6,'0'),f:e_.lf||'#1b1b1b',ft:2},.9,1);const p=F(x,.4);K.geo().ball(p[0],g0+y,p[1],r,r*1.35,r,c,{ak:GLOW(1.5),au:[0,0]},10,7);for(const e of[-1,1])K.rod([p[0],g0+y+e*r*1.33-.02,p[1]],[p[0],g0+y+e*r*1.33+.02,p[1]],r*.5,C(0x17140f),PLN,8)};
+ const lan=(x,y,c,r=.17)=>{if(e_.lc===0)return;if(e_.lc)c=C(e_.lc);const p=F(x,.4);K.geo().ball(p[0],g0+y,p[1],r,r*1.35,r,c,{ak:GLOW(1.5),au:[0,0]},10,7);for(const e of[-1,1])K.rod([p[0],g0+y+e*r*1.33-.02,p[1]],[p[0],g0+y+e*r*1.33+.02,p[1]],r*.5,C(0x17140f),PLN,8)};
  const plant=x=>{const p=F(x,.4);K.rod([p[0],g0,p[1]],[p[0],g0+.34,p[1]],.15,C(0x7a5238),PLN,8,.18);for(let i=0;i<4;i++)K.geo().ball(p[0]+(R()-.5)*.26,g0+.5+R()*.4,p[1]+(R()-.5)*.26,.17,.2,.17,C(pk([0x2f5a2c,0x3f6f34,0x28482a])),{ak:PLN,au:[0,0]},6,5)};
  const clr=(c,d)=>{const[r,g,b]=hx(c);return Math.max(r,g,b)-Math.min(r,g,b)>.12||Math.max(r,g,b)<.5?c:d},dw=.95;
  const door=(x,fr,wd=1.5)=>{B(x-wd/2-.06,x+wd/2+.06,-.02,.05,2.18,2.26,fr,MT);for(const e of[-1,0,1])B(x+e*wd/2-.03,x+e*wd/2+.03,-.02,.05,0,2.2,fr,MT);for(const e of[-1,1])B(x+e*.09-.012,x+e*.09+.012,.05,.09,.85,1.25,C(0xc9cccd),MT)};
  W(-H,H,-.3,.02,C(0x77736b),PLN);
+ if(FC[s.key]&&w>1.7){const quad=(a,b,c,d,y0,y1,y2,y3,cc,kk=PLN)=>K.geo().quad([a[0],g0+y0,a[1]],[b[0],g0+y1,b[1]],[c[0],g0+y2,c[1]],[d[0],g0+y3,d[1]],cc,[0,1,2,3].map(i=>({ak:kk,au:[i%3?w:0,i>1?1:0]})));
+  FC[s.key]({W,B,H,C,h,F,g0,noren,flag,stand,plant,
+   // ガラスと枠。m 縦の桟の位置
+   glass(x0,x1,y0,y1,fr,m,t,v=.02){if(x1-x0<.2)return;W(x0,x1,y0,y1,C(0xffffff),ROOM(t,q%50),v);for(const x of[x0,...m.filter(x=>x>x0+.1&&x<x1-.1),x1])B(x-.03,x+.03,v,v+.05,y0,y1,fr);B(x0,x1,v,v+.05,y1-.05,y1,fr);B(x0,x1,v,v+.05,y0,y0+.06,fr)},
+   // 格子。nx 縦, ny 横, pc/ph 下の腰板
+   lattice(x0,x1,y0,y1,c,nx,ny,pc,ph){if(x1-x0<.2)return;for(let i=0;i<=nx;i++){const x=x0+(x1-x0)*i/nx;B(x-.016,x+.016,.05,.085,y0,y1,c)}for(let i=0;i<=ny;i++){const y=y0+(y1-y0)*i/ny;B(x0,x1,.05,.085,y-.014,y+.014,c)}if(pc)B(x0,x1,.05,.09,y0,y0+ph,pc,SLT(.2))},
+   awn(x0,x1,y0,y1,d,c){const a=F(x0,.02),b=F(x1,.02),e=F(x1,d),f=F(x0,d);quad(f,e,b,a,y0+.1,y0+.1,y1,y1,hx(c));K.wall(f,e,g0+y0-.1,g0+y0+.1,hx(c),PLN);K.wall(a,f,g0+y0-.1,g0+y0+.1,hx(c),PLN);K.wall(e,b,g0+y0-.1,g0+y0+.1,hx(c),PLN)},
+   roof(x0,x1,y,d,c){const a=F(x0,0),b=F(x1,0),e=F(x1,d),f=F(x0,d);quad(f,e,b,a,y,y,y+.34,y+.34,c,SLT(.16));K.wall(f,e,g0+y-.07,g0+y,c,PLN)},
+   // 斜めの網目
+   net(x0,x1,y0,y1,dx,dy,c){for(let y=y0;y<y1;y+=dy){const n=Math.round((x1-x0)/dx);for(let i=0;i<n;i++){const a=F(x0+(x1-x0)*i/n,.03),b=F(x0+(x1-x0)*(i+.5)/n,.03),e=F(x0+(x1-x0)*(i+1)/n,.03),t=Math.min(y+dy/2,y1),z=.022;quad(a,b,b,a,y,t,t+z*1.4,y+z*1.4,c);quad(b,e,e,b,t,y,y+z*1.4,t+z*1.4,c)}}},
+   plate(x0,x1,y0,y1,t,b,f,vt,v=.08){B(x0,x1,0,v,y0,y1,hx(b));sign(x0,x1,y0,y1,v+.01,{m:t,s:'',b,f,ft:2},.5,vt)},
+   menu(x0,x1,y0,y1,fr,p){if(x1-x0<.3)return;B(x0-.05,x1+.05,0,.06,y0-.05,y1+.05,fr);B(x0,x1,.06,.07,y0,y1,hx(p),LITE(.7));const n=Math.max(2,Math.floor((x1-x0)/.24));for(let i=0;i<n*4;i++){const u=x0+(x1-x0)*((i%n)+.15)/n,y=y0+(y1-y0)*((i/n|0)+.2)/4;B(u,u+(x1-x0)/n*.7,.07,.075,y,y+(y1-y0)*.16,C([0xb04a2a,0xd9a24a,0x7a3a24,0x6f8f4a,0xe6dcc4][(i*7+q)%5]))}},
+   rope(x0,x1,y0,y1){const a=F(x0,.14),b=F(x1,.14);K.rod([a[0],g0+y1,a[1]],[b[0],g0+y1,b[1]],.03,C(0x8a6a40),PLN,6);for(let i=0;i<=16;i++){const p=F(x0+(x1-x0)*i/16,.14);K.rod([p[0],g0+y0+((i*5)%4)*.05,p[1]],[p[0],g0+y1,p[1]],.012,C(0xb08a54),PLN,4)}},
+   // 大ちょうちん
+   big(x,y0,y1,r,c,t,f){const p=F(x,r+.12),cc=C(c),n=7;for(let i=0;i<n;i++){const a=y0+(y1-y0)*i/n,b=y0+(y1-y0)*(i+1)/n,m=(a+b)/2,e=i===0?.86:i===n-1?.86:1;K.rod([p[0],g0+a,p[1]],[p[0],g0+m,p[1]],r*e*.97,cc,GLOW(.75),14,r*e);K.rod([p[0],g0+m,p[1]],[p[0],g0+b,p[1]],r*e,cc,GLOW(.75),14,r*e*.97)}for(const[a,b]of[[y0-.05,y0],[y1,y1+.06]])K.rod([p[0],g0+a,p[1]],[p[0],g0+b,p[1]],r*.72,C(0x15130f),PLN,12);K.rod([p[0],g0+y1+.06,p[1]],[p[0],g0+y1+.25,p[1]],.012,C(0x15130f),PLN,4);sign(x-r*.82,x+r*.82,y0+.04,y1-.04,.12+r*2+.012,{m:t,s:'',b:'#'+c.toString(16).padStart(6,'0'),f,ft:2},.8,1)}});return}
  if(sy==='wa'||sy==='gi'){const wd=C(e_.wd??WOOD[q%4]),lt=e_.wl!=null||q%3===1,pl=lt?C(e_.wl??0xe6dcc4):wd,nb=clr(o.b,pk(['#1d2c50','#8a1d1a','#2f2a26','#f2ead6'])),nf=nb===o.b?o.f:nb==='#f2ead6'?'#3a1a12':'#f7efdc',dx=w>2.6?(q%2?1:-1)*(H-.95):0,a=dx>0?-H+.14:dx?dx+.9:-H+.1,b=dx>0?dx-.9:dx?H-.14:H-.1;
   W(-H,H,0,h,pl,lt?PLN:SLT(.13));for(const x of[-H+.05,H-.05])B(x-.06,x+.06,0,.07,0,h,wd,SLT(.2));B(-H,H,0,.07,2.32,2.44,wd,SLT(.2));
   if(sy==='gi'){W(-H+.15,H-.15,.35,2.3,C(0xffffff),ROOM(1,q%50),.02);for(let i=0;i<=3;i++){const x=-H+.15+(w-.3)*i/3;B(x-.03,x+.03,.02,.07,.3,2.32,wd)}B(-H+.15,H-.15,.02,.3,0,.42,wd,SLT(.18));noren(-H+.3,H-.3,w>3?(o.m.replace(/[ ・]/g,'').slice(-5)):'銘菓',nb,nf,1.9,2.3);if(R()<.6)flag(H-.35,pk(FLAG.gi),nb,nf)}
