@@ -1,7 +1,7 @@
 import * as S from './shaders.js';
 import {makeShow} from './show.js';
 import {makePro} from './pro.js';
-import {SPEC,wheelFor,realStep,realPro,surfOf,advice,hold,downK,figures} from './real.js';import {RT} from './realtimes.js';
+import {SPEC,wheelFor,realStep,realPro,surfOf,advice,hold,downK,figures} from './real.js';import {RT} from './realtimes.js';import {AT} from './slowtimes.js';
 import {LEVELS,plan,collide,lateral} from './race.js';
 import {makeNet,cleanName,now} from './net.js';
 import {buildNord,buildLeafTree} from './nord.js';
@@ -49,8 +49,10 @@ const tar=()=>CO.th&&!CO.gr; // asphalt, not snow or gravel
 let real=false,help=true;try{real=localStorage.getItem('setsugen-mode')==='real';help=localStorage.getItem('setsugen-help')!=='0'}catch{}
 const rR=()=>surfOf(CO,dry),rT=k=>{const a=RT[CO.id][k.id];return a[dry?1:0]||a[0]},nameOf=k=>real?SPEC[k.id].name:k.name,nickOf=k=>real&&SPEC[k.id].nick||k.nick||nameOf(k),massOf=k=>real?SPEC[k.id].m/1300:k.ph.m||1;
 // model lap settings and time of car k on the present course
-const proV=k=>real?rT(k):CO.th?k[CO.pk[dry?2:0]]:k.pro,proS=k=>real?rT(k)[2]:CO.th?k[CO.pk[dry?3:1]]:k.proT;
-const mkPro=(k,q,safe)=>real?realPro(w,k,rR(),...rT(k)):makePro(w,k,q,safe);
+const proV=k=>real?rT(k):CO.th?k[CO.pk[dry?2:0]]:k.pro,proF=k=>CO.th?k[CO.pk[dry?3:1]]:k.proT,
+ // arcade mode on the narrow rally roads: top speed in m/s of an average car; quicker cars get a little more. The circuits are not touched
+ CALM={snow:30,usui:28,kamuy:30},topV=k=>!real&&CALM[CO.id]?CALM[CO.id]*(proF(CARS[0])/proF(k))**.6:0,proS=k=>{if(real)return rT(k)[2];const t=CALM[CO.id]&&AT[CO.id]?.[k.id];return t?t[dry?1:0]||t[0]:proF(k)};
+const mkPro=(k,q,safe)=>real?realPro(w,k,rR(),...rT(k)):makePro(w,k,q,safe,topV(k)||99);
 let CO=COURSES[0],w=CO.w=CO.build(),GATES=[];const mkGates=()=>(w.run=w.goal||w.L,Array.from({length:12},(_,k)=>w.at(w.start+Math.round(w.run*(k+1)/13))));GATES=mkGates();const rel=i=>w.at(i-w.start);
 const mapT=new T.DataTexture(w.map,1024,1024,T.RGBAFormat,T.FloatType);mapT.needsUpdate=true;
 const mapF=new T.DataTexture(w.F,1024,1024,T.RGBAFormat,HF);mapF.minFilter=mapF.magFilter=T.LinearFilter;mapF.wrapS=mapF.wrapT=T.RepeatWrapping;mapF.needsUpdate=true;
@@ -238,7 +240,10 @@ function stepReal(dt,I){w.hint=c.idx;const sy=Math.sin(c.yaw),cy=Math.cos(c.yaw)
  if(I.me&&as&&!HOFF.v)I=helm(dt,I); // the help lifts when the bend ahead is too tight for the speed
  const slope=c.slope=(w.height(c.x+sy*1.2,c.z+cy*1.2)-w.height(c.x-sy*1.2,c.z-cy*1.2))/2.4;rE.deep=deep;rE.ice=c.lake;rE.slope=slope;rE.air=c.air>.04?0:1;rE.soft=deep*(w.gravel?w.gravel(c.x,c.z)*.9:0);
  const u=realStep(c,K,I,dt,rR(),rE);bounds(dt,as);settle(dt,u,slope)}
-function step(dt,I){if(real)return stepReal(dt,I);if(K.ph.zero)return stepZero(dt,I);
+function step(dt,I){if(real)return stepReal(dt,I);const V=topV(K)*(1+.12*(c.bs||0));if(!V)return stepArc(dt,I);const a=Math.hypot(c.vx,c.vz);stepArc(dt,I);
+ // what the car gains gets less towards the top speed of the road, and above it (downhill) it is held back gently
+ const b=Math.hypot(c.vx,c.vz),n=b>a?a+(b-a)*mix(1,.8,ss(3,12,a))*(1-ss(.8,1,a/V)):b,f=b>1?Math.min(1,(n-Math.max(0,n-V)*dt*.8)/b):1;c.vx*=f;c.vz*=f;c.u*=f}
+function stepArc(dt,I){if(K.ph.zero)return stepZero(dt,I);
  const cp=CO.ph,rough=K.ph.lt||0;w.hint=c.idx;const as=I.aid?1:0,df=drifting(dt,I);if(df)I={...I,gas:1};if(as)I=guard(dt,I);
  const sy=Math.sin(c.yaw),cy=Math.cos(c.yaw),m=w.sample(c.x,c.z);c.d=m[1];c.lake=m[3];
  let u=c.vx*sy+c.vz*cy,v=-c.vx*cy+c.vz*sy; // v: sideways, + = right
@@ -386,7 +391,7 @@ function pose(r,dt){const m=r.m,c=r.c,k=r.K;let D=Math.hypot(c.x-cam.position.x,
 
 // ---------- game state ----------
 const on=new Array(12).fill(1);let mode='title',grow=false,demo=false,pro=null,lap=0,tm=0,best=0,cnt=0,gateN=0,far=0,cmp=0,paused=false;
-const bKey=()=>'setsugen-best'+(K.id==='s12'?'':'-'+K.id)+(CO.th?CO.sv+(dry?'-dry':''):'')+(real?'-real':'');
+const bKey=()=>'setsugen-best'+(K.id==='s12'?'':'-'+K.id)+(CO.th?CO.sv+(dry?'-dry':''):'')+(real?'-real':CALM[CO.id]?'-calm':'');
 const css=q=>'rgb('+q.map(v=>Math.round(255*Math.min(1,v)**(1/2.2)))+')';
 function pick(i,quiet){i=(i+CARS.length)%CARS.length;useCar(CARS[i]);if(recOn&&hasRec(K.id))need(K.id);best=0;try{best=+localStorage.getItem(bKey())||0;localStorage.setItem('setsugen-car',K.id)}catch{}CARS.forEach((k,j)=>$('car'+j).setAttribute('aria-checked',j===i));longName($('carN'),nameOf(K));if(real)specUI();else{$('carU').textContent=K.sub+(K.ph.down>.004?'':'・ダウンフォース'+(K.ph.down>.0012?'大':K.ph.down>.00055?'中':'小'));$('carS').innerHTML=['速さ','グリップ','滑りやすさ'].map((t,j)=>`<span>${t}<i style="--v:${K.bars[j]}"></i></span>`).join('')}$('carB').textContent=`お手本 ${fmt(proT())}　${best?'自己ベスト '+fmt(best):'自己記録なし'}`;
  const L=PAINTS[K.id]||[],q=colOf(K);fineUI();$('paint').innerHTML=L.length?[K.col,...L].map((v,j)=>`<button role="radio" aria-label="色 ${j+1}" aria-checked="${j===q}"><i style="--c:${css(v)}"></i></button>`).join(''):''}
