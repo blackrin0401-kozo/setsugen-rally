@@ -151,6 +151,8 @@ float carAO(vec3 P,vec3 N){vec3 q=(uCarInv*vec4(P,1.)).xyz;if(dot(q,q)>30.)retur
  vec3 d=max(abs(q-vec3(0,.75,0))-vec3(.72,.42,1.85),0.);float r=length(d);return 1.-.88*exp(-r*r*3.2)*sat(1.2-q.y);}
 vec3 headlight(vec3 P,vec3 N){vec3 v=P-uHLp;float d=length(v);v/=d;float c=dot(v,uHLd);if(c<=.80||d>=mix(75.,190.,uNight))return vec3(0);
  return vec3(1.,.93,.78)*smoothstep(.80,.985,c)*sat(dot(N,-v)*1.4+.12)*mix(22./(6.+d*d*.10),16./(6.+d*d*.022),uNight)*smoothstep(mix(75.,190.,uNight),20.,d)*uHL;}
+// 1 on a car with a satin finish: hardly any mirror image in the paint, and a light close to white on it, so that white stays white and black stays black
+float gSat=0.;vec3 pale(vec3 c,float k){return mix(c,vec3(dot(c,vec3(.3,.59,.11))),k*gSat);}
 vec2 envB(float ro,float nv){vec4 r=ro*vec4(-1,-.0275,-.572,.022)+vec4(1,.0425,1.04,-.04);float a=min(r.x*r.x,exp2(-9.28*nv))*r.x+r.y;return vec2(-1.04,1.04)*a+r.zw;}
 float ggx(vec3 N,vec3 V,vec3 L,float ro,out float vh){vec3 H=normalize(V+L);float a=ro*ro,nh=sat(dot(N,H)),nv=sat(dot(N,V))+1e-3,nl=sat(dot(N,L));vh=sat(dot(V,H));float d=nh*nh*(a*a-1.)+1.;float k=a*.5+.01;return a*a/(3.14159*d*d)*.25/((nv*(1.-k)+k)*(nl*(1.-k)+k))*nl;}
 struct S{vec3 P,N,Ng,alb;float ro,me,sss,ao,thin,mir,coat;};
@@ -160,9 +162,11 @@ vec3 shade(S s,vec3 V){vec3 L=uSunDir;float sh=sunShadow(s.P,s.Ng),nl=dot(s.N,L)
  dl+=vec3(.55,.62,.72)*pow(sat(dot(V,-normalize(L+s.N*.45))),3.)*s.thin*ss*(sh*.8+.2)*.9;float ao=mix(1.,s.ao,F_AO);
  vec3 amb=mix(vec3(.46,.50,.58),textureCube(uIrr,s.N).rgb*1.12,F_HDRI)+uSa*ss*(1.-nl*.5)*.55;return s.alb*(uSunCol*dl+amb*ao+headlight(s.P,s.N))+amb*ao*.018;}
 #else
-float gLit;vec3 gAmb; // what the last call found: direct sun on the surface, and the light of the sky
+float gLit;vec3 gAmb;
+float gWin=0.;vec3 gIn; // satin car: 1 on a window, and what is seen through it
+// what the last call found: direct sun on the surface, and the light of the sky
 vec3 shade(S s,vec3 V){
- vec3 L=uSunDir;float ro=mix(.62,s.ro,F_ROUGH),nv=sat(dot(s.N,V));
+ vec3 L=uSunDir,uSunC=pale(uSunCol,.78);float ro=mix(.62,s.ro,F_ROUGH),nv=sat(dot(s.N,V));
  float sh=sunShadow(s.P,s.Ng),nl=dot(s.N,L);
  float ss=s.sss*F_SSS;
  // subsurface: light wraps past the terminator, blue travels farther than red
@@ -174,11 +178,12 @@ vec3 shade(S s,vec3 V){
  float ao=mix(1.,s.ao*carAO(s.P,s.N),F_AO);
  vec3 amb=mix(vec3(.46,.50,.58),textureCube(uIrr,s.N).rgb*1.12,F_HDRI);
  amb+=uSa*ss*(1.-nl*.5)*.55;
- gLit=sh*sat(nl);gAmb=amb;
+ amb=pale(amb,.80);gLit=sh*sat(nl);gAmb=amb;
+ if(gWin>.5){vec3 r=reflect(-V,s.N);float f=.03+.45*pow(1.-nv,5.);return gIn*(amb*2.1+.35*uSunC*sh)+min(pale(textureLod(uEnv,r,4.4).rgb,.9),vec3(1.2))*f*.30*(.35+.65*sh)+min(ggx(s.N,V,L,.09,f),20.)*.012*uSunC*sh;}
  vec3 f0=mix(vec3(.04),s.alb,s.me);
- vec3 col=s.alb*(1.-s.me)*(uSunCol*dl+amb*ao+headlight(s.P,s.N)*mix(.55,1.,ao));
+ vec3 col=s.alb*(1.-s.me)*(uSunC*dl+amb*ao+headlight(s.P,s.N)*mix(.55,1.,ao));
  float vh;float sp=ggx(s.N,V,L,max(ro,.09),vh);
- col+=min(sp,14.)*(f0+(1.-f0)*pow(1.-vh,5.))*uSunCol*sh*3.14159*mix(.35,1.,F_ROUGH);
+ col+=min(sp,14.)*(f0+(1.-f0)*pow(1.-vh,5.))*uSunC*sh*3.14159*mix(.35,1.,F_ROUGH)*(1.-.6*gSat);
  vec3 R=reflect(-V,s.N);vec2 eb=envB(ro,nv);
  vec3 flatE=vec3(.42,.48,.58)*.5;
 #if defined(CUBE)&&!defined(GLOSS)
@@ -191,6 +196,7 @@ vec3 shade(S s,vec3 V){
  vec3 env=mix(flatE,textureLod(uEnv,R,ro*6.5).rgb,F_HDRI);
  #endif
 #endif
+ env=pale(env,.85)*(1.-.55*gSat*(1.-s.me));
  vec3 spec=f0*eb.x+eb.y;
 #ifdef MIRROR
  // planar reflection: scene drawn from a camera mirrored in the ice
@@ -199,7 +205,9 @@ vec3 shade(S s,vec3 V){
   env=mix(env,textureLod(uReflT,u,ro*5.5).rgb,sat(k));spec=mix(spec,vec3(.20+.75*pow(1.-nv,2.6)),sat(k)*.9);}
 #endif
  col+=env*spec*ao*mix(.4,1.,F_ROUGH);
- if(s.coat>0.){float f=(.04+.96*pow(1.-sat(dot(s.Ng,V)),5.))*s.coat*F_ROUGH;vec3 Rc=reflect(-V,normalize(mix(s.Ng,s.N,.3)));
+ if(s.coat>0.&&gSat>.5){ // satin clear coat: a wide, soft sheen
+  float q,f=(.03+.30*pow(1.-sat(dot(s.Ng,V)),5.))*s.coat*F_ROUGH;col=col*(1.-f)+pale(textureLod(uEnv,reflect(-V,s.Ng),3.6).rgb,.85)*f*.55*mix(1.,ao,.7);col+=min(ggx(s.Ng,V,L,.34,q),6.)*.045*uSunC*sh*F_ROUGH;}
+ else if(s.coat>0.){float f=(.04+.96*pow(1.-sat(dot(s.Ng,V)),5.))*s.coat*F_ROUGH;vec3 Rc=reflect(-V,normalize(mix(s.Ng,s.N,.3)));
 #ifdef GLOSS
   // a hard, polished clear coat: the surroundings stand in it unblurred, the side near the road stays dark, and the sun leaves a hot point
   f=min(f*1.5+.11,1.);
@@ -421,7 +429,13 @@ float fins(vec3 o){vec2 p=vec2(o.x*62.,o.z*72.);float w=max(fwidth(p.x),fwidth(p
 `;
 export const OBJ_V = `attribute vec3 aC;attribute vec4 aM;varying vec3 vP,vN,vO,vC;varying vec4 vM;varying vec2 vUv;
 void main(){vO=position;vC=aC;vM=aM;vUv=uv;vec4 w=modelMatrix*vec4(position,1.);vP=w.xyz;vN=mat3(modelMatrix)*normal;gl_Position=projectionMatrix*viewMatrix*w;}`;
-export const OBJ_F = `varying vec3 vP,vN,vO,vC;varying vec4 vM;varying vec2 vUv;uniform sampler2D uAtlas,uDec;uniform float uCar,uBrake,uLiv,uBP;
+export const OBJ_F = `varying vec3 vP,vN,vO,vC;varying vec4 vM;varying vec2 vUv;uniform sampler2D uAtlas,uDec;uniform float uCar,uBrake,uLiv,uBP,uSat;
+// a look through the window: two seats, the dark tub, and the daylight of the windows across
+vec3 inside(vec3 o,vec3 d){vec3 c=vec3(.016,.017,.019);vec3 k=1./(d+vec3(1e-5)*(step(0.,d)*2.-1.));float tf=1e3;
+ for(int i=0;i<2;i++){float x=i==0?.36:-.36;vec3 a=(vec3(x-.25,.45,-.42)-o)*k,b=(vec3(x+.25,1.20,-.20)-o)*k,n=min(a,b),f=max(a,b);float t=max(n.x,max(n.y,n.z));if(t>0.&&t<min(f.x,min(f.y,f.z))&&t<tf){tf=t;c=mix(vec3(.030,.031,.035),vec3(.042,.010,.010),smoothstep(.15,.20,abs(o.x+d.x*t-x)))*(.45+.55*smoothstep(.7,1.2,o.y+d.y*t));}
+  a=(vec3(x-.13,1.16,-.45)-o)*k;b=(vec3(x+.13,1.31,-.33)-o)*k;n=min(a,b);f=max(a,b);t=max(n.x,max(n.y,n.z));if(t>0.&&t<min(f.x,min(f.y,f.z))&&t<tf){tf=t;c=vec3(.034);}}
+ if(tf>1e2){vec3 a=(vec3(-.66,.3,-1.15)-o)*k,b=(vec3(.66,1.34,1.15)-o)*k,f=max(a,b);float t=min(f.x,min(f.y,f.z));vec3 h=o+d*t;float w=smoothstep(.96,1.0,h.y)*smoothstep(1.285,1.255,h.y)*(t==f.y?0.:1.)*(t==f.x?smoothstep(.03,.055,abs(h.z+.36))*smoothstep(-.98,-.9,h.z)*smoothstep(.75,.45,h.z):1.);c=mix(c,vec3(.17,.175,.18),w);if(t==f.y&&d.y<0.)c*=.5;}
+ return c;}
 #ifdef GLOSS
 // your own car in the fine version: woven grille, drilled discs, carbon cloth, radiator core
 ${DETAIL}vec2 hexd(vec2 p){const vec2 s=vec2(1.,1.7320508);vec4 h=floor(vec4(p,p-vec2(.5,1.))/s.xyxy)+.5;vec4 q=vec4(p-h.xy*s,p-(h.zw+.5)*s);vec2 a=dot(q.xy,q.xy)<dot(q.zw,q.zw)?q.xy:q.zw;a=abs(a);return vec2(.5-max(dot(a,s*.5),a.x),0.);}
@@ -469,13 +483,14 @@ ${LIVERY}void main(){if(uPass>.5&&dot(vP,uPlane.xyz)<uPlane.w)discard;
  sn*=1.-uTh;alb=mix(alb,vec3(.82,.87,.93),sn);alb*=1.-.36*uTh;ro=mix(ro,.85,sn);me*=1.-sn;coat*=1.-sn;sss=sn*.8;
  if(ty==0.||ty==6.)ro=clamp(ro+(nf.g-.5)*.3*F_NOISE,.05,1.);
  vec3 Nn=normalize(N+(vec3(nf.r,nf.g,n.g)-.5)*(coat>.5?COATN:.5+sn*.5)*F_NORMAL);
+ gSat=uSat;gWin=uSat*step(.5,uCar)*step(uCar,1.5)*step(6.5,ty)*step(ty,7.5)*step(ro,.055)*(1.-step(.03,alb.r));if(gWin>.5){Nn=N;gIn=inside(vO,normalize(mat3(uCarInv)*-V));}
  S s;s.P=vP;s.N=Nn;s.Ng=N;s.alb=alb;s.ro=ro;s.me=me;s.sss=sss;s.ao=uCar>.5?smoothstep(-.1,.75,vO.y)*.6+.4:1.;s.thin=sn;s.mir=0.;s.coat=coat;
  vec3 c=shade(s,V)+emi;
  // cars keep their shape and colour in the shade and against the light: a soft lamp from the camera's side, as in a car film, that goes out where the sun does the work
- if(uCar>.5&&ty!=3.&&ty!=4.){float dk=1.-sat(gLit*1.8),nv=sat(dot(N,V)),la=dot(alb,vec3(.3,.6,.1)),pt=coat*step(.15,ro),mx=max(alb.r,max(alb.g,alb.b));vec3 sky=mix(gAmb,vec3(dot(gAmb,vec3(.3,.6,.1))),.55)*mix(1.,2.8,uNight);
+ if(uCar>.5&&ty!=3.&&ty!=4.&&gWin<.5){float dk=1.-sat(gLit*1.8),nv=sat(dot(N,V)),la=dot(alb,vec3(.3,.6,.1)),pt=coat*step(.15,ro),mx=max(alb.r,max(alb.g,alb.b));vec3 sky=mix(gAmb,vec3(dot(gAmb,vec3(.3,.6,.1))),.55)*mix(1.,2.8,uNight);
   // dark paints need more of it than light ones to show their colour
   c+=(alb+.008*pt)*sky*dk*mix(mix(2.1,.50,sat(la*1.7)),.25+6.3/(1.+20.*mx),pt)*(.30+.45*nv+.40*N.y)*mix(.62,1.12,smoothstep(.25,1.05,vO.y))*(1.-.5*me);
-  float ry=reflect(-V,N).y;c+=sky*dk*coat*((.05+.5*pow(1.-nv,4.))*smoothstep(-.05,.30,ry)*smoothstep(1.,.45,ry)+.17*smoothstep(.10,.20,ry)*smoothstep(.42,.30,ry));}
+  float ry=reflect(-V,N).y;c+=(1.-gSat)*sky*dk*coat*((.05+.5*pow(1.-nv,4.))*smoothstep(-.05,.30,ry)*smoothstep(1.,.45,ry)+.17*smoothstep(.10,.20,ry)*smoothstep(.42,.30,ry));}
  if(ty==8.)c*=.22; // deep inside an opening
  
 #ifdef GHOST
