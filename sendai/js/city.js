@@ -320,7 +320,7 @@ function*build(c){const t=c.id,ps=polys[t]||[],out=new T.Group;raster(c,ps);yiel
 const wireMat=M.mrt(new T.LineBasicMaterial({color:0x08090a}));
 const te=[];function tileEdges(t){if(!te.length)for(const e of edges){const q=along(e,e.len/2),k=tileOf(q.x,q.z);(te[k]||(te[k]=[])).push(e)}return te[t]||[]}
 const drop=o=>{group.remove(o);o.traverse(m=>{if(m.isInstancedMesh)m.dispose();else if(m.geometry)m.geometry.dispose()})};
-function low(c){const g=new Geo({bi:4,bu:2});for(const b of tb[c.id]||[])if(b.h>4.5||b.area>120)building(b,g,0);c.lo=new T.Group;if(g.count){const m=new T.Mesh(g.make(),M.wall);c.lo.add(m)}group.add(c.lo)}
+function low(c){const g=new Geo({bi:4,bu:2});for(const b of tb[c.id]||[])if(b.h>4.5||b.area>120)building(b,g,0);c.lo=new T.Group;if(g.count){const m=new T.Mesh(g.make(),M.wall);m.userData.nocam=1;c.lo.add(m)}group.add(c.lo)}
 let job=null,busy=null;
 // 近いタイルから順に、1フレームにつき ms ミリ秒まで組み立てる
 export function stream(x,z,ms){if(!TG.length)treeGeos();const t0=performance.now();let want=[];for(let j=0;j<NTZ;j++)for(let i=0;i<NTX;i++){const id=j*NTX+i,x0=B.x0+i*TS,z0=B.z0+j*TS,d=Math.hypot(Math.max(x0-x,0,x-x0-TS),Math.max(z0-z,0,z-z0-TS));let c=chunks.get(id);if(!c)chunks.set(id,c={id,x0,z0,near:[],t0:[],t1:[]});c.d=d;

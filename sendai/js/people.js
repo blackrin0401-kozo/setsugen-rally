@@ -20,7 +20,7 @@ mat4 bm(float b){int x=int(b)*3,y=int(ip+.5);return transpose(mat4(texelFetch(uB
 mat4 skm(){return bm(b4.x)*w4.x+bm(b4.y)*w4.y+bm(b4.z)*w4.z+bm(b4.w)*w4.w;}`;
 const NQ=()=>X_.pl;const X_={pl:2};export const setPeopleQ=n=>{X_.pl=n};
 function mat(col,nor){const u={uB:{value:btex},uMap:{value:col},uNrm:{value:nor}};const m=M.lit(new T.MeshStandardMaterial({roughness:.8}),'person',{dyn:1,vdecl:SKIN,vert:'vT=uv;vM=md;vTi=texelFetch(uB,ivec2(45,int(ip+.5)),0).rgb;vHa=texelFetch(uB,ivec2(46,int(ip+.5)),0).rgb;',vnorm:'mat4 sk=skm();objectNormal=normalize(mat3(sk)*objectNormal);',vpre:'transformed=(sk*vec4(transformed,1.)).xyz;',decl:'uniform sampler2D uMap,uNrm;varying vec2 vT;flat varying float vM;flat varying vec3 vTi,vHa;',d:`
- vec4 q=texture2D(uMap,vT);float k=floor(vM+.5);if(k>2.5&&k!=4.&&q.a<.42)discard;vec3 c=pow(q.rgb,vec3(2.2));
+ {float q=distance(vW,cameraPosition);if(q<.75&&q<.35+.4*h21(gl_FragCoord.xy))discard;}vec4 q=texture2D(uMap,vT);float k=floor(vM+.5);if(k>2.5&&k!=4.&&q.a<.42)discard;vec3 c=pow(q.rgb,vec3(2.2));
  if(k<.5){rough=.46;c*=vec3(1.04,.98,.94);float w=max(0.,1.-abs(dot(Ng,V)));emi+=c*vec3(.9,.25,.12)*uSunC*pow(w,3.)*.05;}
  else if(k<1.5){c*=vTi;rough=.86;float w=1.-abs(dot(Ng,V));c+=c*pow(w,3.)*.5;vec2 nu=vec2(vT.x*2.-1.,vT.y*2.);vec3 n=texture2D(uNrm,nu).rgb*2.-1.;vec3 dp1=dFdx(vW),dp2=dFdy(vW);vec2 d1=dFdx(vT),d2=dFdy(vT);vec3 Tn=dp1*d2.y-dp2*d1.y,Bn=-dp1*d2.x+dp2*d1.x;float il=inversesqrt(max(max(dot(Tn,Tn),dot(Bn,Bn)),1e-20));float sg=d1.x*d2.y-d1.y*d2.x<0.?-1.:1.;Nw=normalize(Ng*n.z+(Tn*n.x-Bn*n.y)*il*sg);}
  else if(k<2.5)rough=.42;else if(k<3.5){c*=vHa*1.35;rough=.40;}else if(k<4.5){rough=.06;}else{c*=vHa*.8;rough=.8;}

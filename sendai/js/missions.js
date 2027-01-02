@@ -9,6 +9,7 @@ import * as Sim from './sim.js';
 import * as TH from './tohoku.js';
 import * as FX from './fx.js';
 import * as H from './hud.js';
+import * as EY from './me.js';
 import {give,setW,leave,camSnap,seat} from './player.js';
 import {cam,env} from './gfx.js';
 import {sfx,setScene} from './audio.js';
@@ -22,7 +23,7 @@ const until=f=>new Promise((res,rej)=>waits.push({f,res,rej,run:cur}));
 export function updMission(dt){for(let i=0;i<waits.length;i++){const w=waits[i];if(w.run&&w.run.dead){waits.splice(i--,1);w.rej(ABORT);continue}let r;try{r=w.f(dt)}catch(e){console.error(e);r=0}if(r){waits.splice(i--,1);w.res(r)}}cur?.tick?.(dt);shopsUpd(dt)}
 export function abort(why){if(!cur||cur.dead)return;cur.dead=1;cur.why=why}
 // ---------- 会話 ----------
-const shot=(sp,li,k)=>{const dx=sp.x-li.x,dz=sp.z-li.z,d=Math.hypot(dx,dz)||1,u=dx/d,v=dz/d,s=k%2?1:-1;const o={x:li.x-u*.75-v*.55*s,z:li.z-v*.75+u*.55*s,y:li.y+1.62};const t={x:sp.x,y:sp.y+1.48,z:sp.z};cam.position.set(o.x,Math.max(o.y,C.floorY(o.x,o.z,o.y)+.4),o.z);cam.lookAt(t.x,t.y,t.z);if(cam.fov!==38){cam.fov=38;cam.updateProjectionMatrix()}};
+const shot=(sp,li,k)=>{const dx=sp.x-li.x,dz=sp.z-li.z,d=Math.hypot(dx,dz)||1,u=dx/d,v=dz/d,s=k%2?1:-1;const o={x:li.x-u*.75-v*.55*s,z:li.z-v*.75+u*.55*s,y:li.y+1.62};const t={x:sp.x,y:sp.y+1.48,z:sp.z};o.y=Math.max(o.y,C.floorY(o.x,o.z,o.y)+.4);{const r=EY.cast(li.x,li.y+1.62,li.z,o.x,o.y,o.z,.3),l=Math.hypot(o.x-li.x,o.y-li.y-1.62,o.z-li.z)||1,k=r.t/l;o.x=li.x+(o.x-li.x)*k;o.z=li.z+(o.z-li.z)*k;o.y=li.y+1.62+(o.y-li.y-1.62)*k}cam.position.set(o.x,o.y,o.z);cam.lookAt(t.x,t.y,t.z);if(cam.fov!==38){cam.fov=38;cam.updateProjectionMatrix()}};
 const VO={迅:0,千代:1,ゲン:2,ミオ:3};
 async function talk(npc,lines,o={}){const P=S.P;S.cut=1;document.body.classList.add('cut');I.hit.clear();const px=P.guard;P.guard=0;P.aim=false;P.tvx=P.tvz=0;if(npc){npc.st='story';npc.tvx=npc.tvz=0;const a=Math.atan2(npc.x-P.x,npc.z-P.z);P.yaw=a;npc.yaw=a+Math.PI;if(dist(P,npc)<1.4){P.x=npc.x-Math.sin(a)*1.7;P.z=npc.z-Math.cos(a)*1.7}}
  let k=0;for(const[w,t]of lines){const me=w==='迅';if(npc){me?shot(P,npc,0):shot(npc,P,1);npc.talk=!me;P.talk=me}else if(o.cam)o.cam(k);H.sub(w,t);let T_=0;const len=1.1+t.length*.105,vo=(VO[w]??4)%3;let b=0;await until(dt=>{T_+=dt;b-=dt;if(b<0&&T_<t.length*.055){b=.075;sfx('talk',null,.7)}return T_>len||T_>.25&&(took('use')||took('click')||took('jump')||took('enter')||took('fire')||took('tap'))});k++;I.hit.clear()}

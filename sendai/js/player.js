@@ -1,5 +1,6 @@
 // 主人公: 歩く・走る・乗る・撃つ、とカメラ
 import {T,clamp,mix,ss,rnd,pick,chance,wrap,damp,dampA,dist,d2} from './util.js';
+import * as ME from './me.js';
 import * as C from './city.js';
 import {S,WP,WO,fire,on} from './state.js';
 import {I,took} from './input.js';
@@ -50,6 +51,12 @@ on('fall',(p,v)=>{if(p===S.P&&v>11){Sim.hurtP((v-10)*7);Sim.knock(p,0,0,3)}else 
 export function camera(dt){const P=S.P;shake.v=Math.max(0,shake.v-dt*1.8);const sh=()=>rnd(-1,1)*shake.v*.16;if(S.cut){cam.position.x+=sh()*.3;return}const c=P.car,vv=c?Math.hypot(c.vx,c.vz):0;let D,H,side=0,fov;if(c){D=(c.s.bike?4.2:c.s.L*.62+3.1+c.s.H*.7)+vv*.035+[0,2.4,-0][camMode];H=c.s.H*.85+.75;fov=62+Math.min(16,vv*.30)}else{const a=P.aim?1:0;ck=damp(ck,a,9,dt);D=mix(3.7+[0,1.4,-1][camMode],1.95,ck);H=mix(1.62,1.60,ck);side=mix(.32,.52,ck);fov=mix(62,I.aim?44:54,ck);if(C.inRoom(P.x,P.z,P.y)){D=Math.min(D,2.7);fov=68}}
  const tx=P.x,ty=(c?c.y+(c.bob||0)*.3:P.y),tz=P.z;if(snap){cx=tx;cy=ty;cz=tz;cd=D;snap=0}cx=tx;cz=tz;cy=Math.abs(ty-cy)>6?ty:damp(cy,ty,c?14:12,dt);const Y=S.camYaw,p=S.camPitch,f=[Math.sin(Y)*Math.cos(p),Math.sin(p),Math.cos(Y)*Math.cos(p)],o=[cx-Math.cos(Y)*side,cy+H,cz+Math.sin(Y)*side];
  if(c&&camMode===2){const q=c.yaw;cam.position.set(c.x+Math.sin(q)*c.s.L*.12,c.y+c.s.H+.12+(c.bob||0),c.z+Math.cos(q)*c.s.L*.12)}
- else{const r=C.ray(...o,-f[0],-f[1],-f[2],D+.4,false);let m=Math.max(C.inRoom(P.x,P.z,P.y)?.25:.7,Math.min(D,r.t-.35));cd=m<cd?m:damp(cd,m,5,dt);const x=o[0]-f[0]*cd,z=o[2]-f[2]*cd;let y=o[1]-f[1]*cd;y=Math.max(y,C.floorY(x,z,y+1)+.35);if(C.inRoom(P.x,P.z,P.y))y=clamp(y,C.room.F+.3,C.room.F+C.room.H-(C.room.shop?.5:.15));cam.position.set(x,y,z)}
- cam.position.x+=sh();cam.position.y+=sh();cam.lookAt(cam.position.x+f[0]*10,cam.position.y+f[1]*10,cam.position.z+f[2]*10);if(cam.fov!==fov){cam.fov=damp(cam.fov,fov,6,dt);cam.updateProjectionMatrix()}fin.uniforms.blur.value=damp(fin.uniforms.blur.value,c?ss(22,58,vv)*.7:0,5,dt);
+ else{// 頭の上 → 肩ごし → 後ろ、の順に球を通し、描いてある面に触れない所で止める
+  const h=c?[cx,cy+H,cz]:ME.free(cx,cy+H,cz);o[0]+=h[0]-cx;o[1]=h[1];o[2]+=h[2]-cz;if(side){const l=Math.min(1,Math.max(0,C.ray(...h,(o[0]-h[0])/side,0,(o[2]-h[2])/side,side+.3,false).t-.25)/side),q=ME.cast(...h,h[0]+(o[0]-h[0])*l,h[1],h[2]+(o[2]-h[2])*l,.2),k=side*l>1e-3?q.t/(side*l)*l:0;o[0]=h[0]+(o[0]-h[0])*k;o[2]=h[2]+(o[2]-h[2])*k}
+  let x=o[0]-f[0]*D,z=o[2]-f[2]*D,y=o[1]-f[1]*D;y=Math.max(y,C.floorY(x,z,Math.max(y-1.5,ty))+.35);if(C.inRoom(P.x,P.z,P.y))y=clamp(y,C.room.F+.3,C.room.F+C.room.H-(C.room.shop?.5:.15));
+  const e=[x-o[0],y-o[1],z-o[2]],l=Math.hypot(...e)||1e-6,u=e.map(v=>v/l),r=C.ray(...o,...u,l+.4,false).t-.35,w=Math.min(1,Math.max(0,r)/l),near=w>0?S.cars.filter(v=>v!==c&&Math.abs(v.x-cx)<14&&Math.abs(v.z-cz)<14):[];let m=ME.cast(...o,o[0]+e[0]*w,o[1]+e[1]*w,o[2]+e[2]*w,.3,near).t;cd=m<cd?m:damp(cd,m,5,dt);let p3=[o[0]+u[0]*cd,o[1]+u[1]*cd,o[2]+u[2]*cd];const g=C.floorY(p3[0],p3[2],Math.max(p3[1]-1.5,Math.min(ty,p3[1])))+.2;if(p3[1]<g)p3[1]=g;cam.position.set(...p3)}
+ P.near=!c&&d2(cam.position.x,cam.position.z,P.x,P.z)<.5&&cam.position.y<P.y+2.1;
+ // ゆれとレンズの手前の切れ目は、まわりのすき間に合わせて小さくする
+ {const q=cam.position,a=ME.cast(q.x,q.y,q.z,q.x,q.y,q.z,.34),k=clamp((a.clr-.12)/.2);q.x+=sh()*k;q.y+=sh()*k;const tn=Math.tan(fov*Math.PI/360);cam.near=clamp((a.clr-shake.v*.16*k-.01)/Math.sqrt(1+tn*tn*(1+cam.aspect*cam.aspect)),.03,.18);cam.updateProjectionMatrix()}
+ cam.lookAt(cam.position.x+f[0]*10,cam.position.y+f[1]*10,cam.position.z+f[2]*10);if(cam.fov!==fov){cam.fov=damp(cam.fov,fov,6,dt);cam.updateProjectionMatrix()}fin.uniforms.blur.value=damp(fin.uniforms.blur.value,c?ss(22,58,vv)*.7:0,5,dt);
  const n=nightness();if(c&&!c.dead&&(n>.3||c.lightsOn)){const sn=Math.sin(c.yaw),cs=Math.cos(c.yaw);spot.intensity=520*Math.max(n,.35);spot.position.set(c.x+sn*c.s.L*.45,c.y+.95,c.z+cs*c.s.L*.45);spot.target.position.set(c.x+sn*22,c.y+.1-c.bp*18,c.z+cs*22)}else spot.intensity=0}
