@@ -39,8 +39,91 @@ kaku(k){const{W,B,H,C,h,F,g0}=k,wd=C(0x6a2c1c),x=H*.2;W(-H,H,0,h,C(0xbda070),PLN
 // ずんだ茶寮 (るるぶ): 黒い幕板、明るい売り場、黄緑の縦看板、白木のカウンター
 saryo(k){const{W,B,H,C,h}=k;W(-H,H,0,h,C(0x1f1f1e),PLN);W(-H+.4,H-.4,0,2.45,C(0xffffff),ROOM(1,9),.02);B(-H+.5,H*.35,.05,.5,0,.85,C(0xdcc39a),SLT(.14));B(-H+.5,H*.35,.03,.52,.28,.34,C(0x7ac03a));B(-H+.5,H*.35,.03,.52,.85,.9,C(0xf4f2ea));for(let i=0;i<Math.floor(H*3);i++)B(-H+.6+i*.3,-H+.82+i*.3>H*.35?-H+.6+i*.3:-H+.82+i*.3,.12,.4,.9,1.06+(i%3)*.05,C(i%2?0xa9cf5a:0xf2f0e4));for(const e of[-1,1]){B(e*(H-.2)-.2,e*(H-.2)+.2,0,.1,0,h,C(0x3a2a24),BRK);k.plate(e*(H-.2)-.16,e*(H-.2)+.16,.6,2.3,e<0?'ずんだ餅':'ずんだシェイク',e<0?'#f4f2e8':'#a9cf5a','#1f2a14',1,.1)}}
 };
+// 系列店: 店構えの特徴を表にして組み立てる。写真で確かめたのは大同苑・あずまだけ、ほかは広く知られた特徴から
+// w 壁 m 壁の材質 pw 両脇の柱の幅 fr 枠 r 店内(1棚 2席 3喫茶) y0 ガラスの下端 d 扉の側 st 帯 mn 品書きの板 bn ごみ箱 wg 店先のワゴン cs 見本の棚 ln ちょうちんの列 nr のれん bg 大ちょうちん aw 日よけ sd 置き看板 pl 植木 fg のぼり vs 縦看板 lv 縦格子 dt 水玉
+const CH={
+seven:{w:0xcdb89c,m:BRK,pw:.35,fr:0xd8dcdc,r:1,st:[0xe8762c,0x2f8f4e,0xc8322b],mn:1,bn:1},
+famima:{w:0xe6e8e6,pw:.2,fr:0xc2c8c8,r:1,st:[0x1d9a57,0xf4f4f0,0x1a73c4],mn:1,bn:1},
+lawson:{w:0xe9ecee,pw:.2,fr:0x2f66ac,r:1,st:[0x1f62b4,0xf4f4f0,0xe0408a],mn:1,bn:1},
+mini:{w:0xeeeade,pw:.2,fr:0xd8dcdc,r:1,st:[0x2f5fb0,0xf2c81d],mn:1,bn:1,cs:1},
+daily:{w:0xf0ece0,pw:.25,fr:0xd8dcdc,r:1,st:[0xd9222b,0xf2c81d],bn:1,cs:1},
+newdays:{w:0xe9ecea,pw:.15,fr:0xd8dcdc,r:1,st:[0x1f8a4a]},
+yoshi:{w:0x1d1a18,m:STN(.3),pw:.3,fr:0xe5752a,r:2,y0:.5,mn:2,fg:['牛丼','#e5752a','#1b1b1b'],aw:'#e5752a'},
+matsuya:{w:0xf0ead8,pw:.25,fr:0xf6c81d,r:2,y0:.4,mn:2,st:[0xd3302a,0x1f3a8a],fg:['牛めし','#f6c81d','#c4201f']},
+sukiya:{w:0x2a1c18,pw:.4,fr:0xc8201f,r:2,y0:.55,mn:2,fg:['牛丼','#c8201f','#ffffff']},
+nakau:{w:0xe9dfc8,pw:.3,fr:0x5a3a22,r:2,y0:.6,mn:1,lv:1,nr:['親子丼','#1f5f3c','#ffffff'],fg:['親子丼','#d33b2a','#ffffff']},
+mcd:{w:0x2c2a2a,pw:.5,fr:0x1d1d1e,r:2,y0:.15,lv:1,mn:1,st:[0xf8c61d],aw:'#c8201f'},
+kfc:{w:0xf2efe8,pw:.45,fr:0xb8202b,r:2,y0:.5,mn:1,aw:'#b8202b',stripe:0xb8202b},
+mos:{w:0x8a4a34,m:BRK,pw:.45,fr:0x2f2a24,r:2,y0:.6,mn:1,aw:'#1f6b3c',sd:['おすすめ','#1f2a24','#f4efe0'],pl:2},
+lotteria:{w:0xe9e4da,pw:.3,fr:0x8a1a20,r:2,y0:.4,mn:2},
+burgerk:{w:0x5a2c1c,m:BRK,pw:.4,fr:0x2a1c16,r:2,y0:.5,mn:2},
+subway:{w:0xe8e4d4,pw:.3,fr:0x1f7a3c,r:2,y0:.4,mn:1,st:[0x1f7a3c,0xf2c81d]},
+misdo:{w:0xf0e2bc,pw:.35,fr:0x8a4a24,r:3,y0:.7,cs:1,mn:1,aw:'#e8742a',sd:['ドーナツ','#a8352a','#f6ecd0']},
+starbucks:{w:0x1d1f1d,m:SLT(.16),pw:.5,fr:0x161716,r:3,y0:.15,sd:['珈琲','#1f2a24','#f4efe0'],pl:2},
+doutor:{w:0x3a2618,pw:.4,fr:0x2a1a10,r:3,y0:.6,mn:1,aw:'#3a2014',sd:['珈琲','#f2c81d','#3a2014']},
+tullys:{w:0x24352a,pw:.45,fr:0x1a1c1a,r:3,y0:.5,lv:1,sd:['珈琲','#1f2a24','#f4efe0'],pl:1},
+komeda:{w:0x9a5a3a,m:BRK,pw:.6,fr:0x4a2a18,r:3,y0:.9,pl:2,cs:1},
+ueshima:{w:0x6a4a30,m:SLT(.18),pw:.45,fr:0x2a1c12,r:3,y0:.6,cs:1,pl:1},
+b31:{w:0xf6e6ee,pw:.3,fr:0xe0357f,r:3,y0:.8,dt:1,mn:1},
+saize:{w:0xf0ead8,pw:.35,fr:0x1f7a3c,r:2,y0:.5,mn:2},
+gusto:{w:0xe9dfc8,pw:.35,fr:0xc8201f,r:2,y0:.6,mn:1},
+ootoya:{w:0x26221e,m:SLT(.14),pw:.55,fr:0x2a2420,r:2,y0:.5,cs:1,mn:1,nr:['大戸屋','#f0eadc','#1b1b1b']},
+yayoi:{w:0x1d1a1a,pw:.4,fr:0x3a2a20,r:2,y0:.5,mn:2,nr:['定食','#b8242a','#ffffff']},
+handaya:{w:0xefe9dc,pw:.3,fr:0x8f9496,r:2,y0:.4,mn:1,cs:1,nr:['食堂','#c4201f','#ffffff']},
+ippudo:{w:0x1b1919,m:SLT(.14),pw:.5,fr:0xa81f1c,r:2,y0:.7,nr:['一風堂','#a81f1c','#ffffff'],mn:1},
+marugame:{w:0x2a211a,m:SLT(.16),pw:.45,fr:0x6a4226,r:2,y0:.5,nr:['うどん','#f0eadc','#1b1b1b'],ln:[0xf4ead0],mn:1},
+coco1:{w:0xf0e2a8,pw:.35,fr:0x6a3a1c,r:2,y0:.5,mn:2,aw:'#f2c81d'},
+torikizoku:{w:0xa8713c,m:SLT(.2),pw:.5,fr:0x7a4a24,r:2,y0:.7,ln:[0xe0301c],nr:['鳥','#f2c81d','#c4201f'],mn:1},
+kushitori:{w:0x6a3a22,m:SLT(.18),pw:.5,fr:0x3a2216,r:2,y0:.8,ln:[0xe0301c],nr:['串鳥','#c4201f','#ffffff'],vs:['焼き鳥','#f0e6cc','#1b1410']},
+toriichi:{w:0xd8b070,m:SLT(.2),pw:.4,fr:0x8a5a2c,r:2,y0:.6,ln:[0xf2c81d,0xe0301c],mn:2},
+shinjidai:{w:0xe8c030,pw:.4,fr:0x1b1b1b,r:2,y0:.6,ln:[0xe0301c],mn:2},
+daikichi:{w:0x4a2c1a,m:SLT(.16),pw:.5,fr:0x3a2216,r:2,y0:.85,lv:1,nr:['やきとり','#c4201f','#ffffff'],bg:['大吉',0xd01f22,'#ffffff']},
+tokiwa:{w:0x2a2624,pw:.4,fr:0xf2cf1d,r:2,y0:.5,ln:[0xf2cf1d],mn:2,fg:['ホルモン','#c4201f','#ffffff']},
+tanaka:{w:0xefe6d0,pw:.35,fr:0x1f3f7a,r:2,y0:.5,nr:['串カツ','#f4f0e0','#1b1b1b'],ln:[0xf6f0dc],mn:1},
+gyukaku:{w:0x1d1a18,m:SLT(.14),pw:.5,fr:0x2a1c14,r:2,y0:.7,nr:['焼肉','#1b1b1b','#f0e0b8'],mn:1},
+higashiyama:{w:0x2f1c14,m:SLT(.14),pw:.5,fr:0x3a2216,r:2,y0:.8,lv:1,nr:['牛たん','#f0e6cc','#1b1410'],mn:1,ln:[0xf6f0dc]},
+heiroku:{w:0xf0eadc,pw:.35,fr:0xc4201f,r:2,y0:.5,mn:2,nr:['すし','#c4201f','#ffffff']},
+tsuruha:{w:0xeceeee,pw:.2,fr:0xd8dcdc,r:1,y0:.12,st:[0xd9222b],wg:1},
+matsukiyo:{w:0xf4e04a,pw:.25,fr:0xd8dcdc,r:1,y0:.12,st:[0x1f4f9a],wg:1},
+sundrug:{w:0xeceeee,pw:.2,fr:0xd8dcdc,r:1,y0:.12,st:[0xe0301c],wg:1},
+docomo:{w:0xf4f4f2,pw:.3,fr:0xcfd4d6,r:3,y0:.1,st:[0xcc1a33],mn:1},
+au:{w:0xf4f4f2,pw:.3,fr:0xf0701f,r:3,y0:.1,st:[0xf0701f],mn:1},
+softbank:{w:0xe9ebec,pw:.3,fr:0xb4b8ba,r:3,y0:.1,st:[0x9a9d9f],mn:1},
+chozap:{w:0xf2c81d,pw:.3,fr:0x1b1b1b,r:1,y0:.1,st:[0x1b1b1b]},
+itagaki:{w:0xf0eee2,pw:.3,fr:0x2f6f3a,r:1,y0:.1,aw:'#1f7a3c',wg:2},
+kikusui:{w:0xe9e2d0,pw:.35,fr:0x4a3422,r:1,y0:.3,lv:1,nr:['お茶','#1f5a34','#f4f0dc'],fg:['喜久福','#1f5a34','#f4f0dc']}
+};
+const shopf=(k,o)=>{const{W,B,H,C,h}=k,w=2*H,pw=H>1.3?o.pw:.12,fr=C(o.fr),y0=o.y0||.12,a=-H+pw,b=H-pw,dw=Math.min(1.5,(b-a)*.6),e=k.q%2?1:-1,dx=b-a>dw+1?e*(b-dw/2-.1):0;
+ W(-H,H,0,h,C(o.w),o.m||PLN);if(o.stripe)for(let x=-H;x<a-.05;x+=.16)for(const s of[1,-1])B(Math.min(s*x,s*(x+.08)),Math.max(s*x,s*(x+.08)),.0,.02,0,h,C(o.stripe));
+ const n=Math.max(1,Math.round((b-a)/1.2));if(y0>.2){W(a,b,y0,2.42,C(0xffffff),ROOM(o.r,k.q%50),.02);B(a,b,.02,.09,y0-.07,y0,fr);W(dx-dw/2,dx+dw/2,.04,2.3,C(0xffffff),ROOM(o.r,k.q%50+3),.025)}else W(a,b,.06,2.42,C(0xffffff),ROOM(o.r,k.q%50),.02);
+ for(let i=0;i<=n;i++){const x=a+(b-a)*i/n;if(Math.abs(x-dx)<dw/2-.05)continue;B(x-.03,x+.03,.02,.08,i&&i<n?y0:0,2.45,fr)}B(a,b,.02,.08,2.38,2.46,fr);k.door(dx,fr,dw);B(-H,H,0,.1,2.5,2.62,C(0xfff8ea),LITE(.85));
+ // 扉のない側
+ const s=dx>=0?-1:1,u0=dx?(s<0?a:dx+dw/2+.08):a,u1=dx?(s<0?dx-dw/2-.08:b):dx-dw/2-.05,um=(u0+u1)/2,uw=u1-u0;
+ if(o.st&&uw>.3)o.st.forEach((c,i)=>{B(u0,u1,.03,.045,.98+.075*(o.st.length-1-i),1.05+.075*(o.st.length-1-i),C(c));if(!dx)B(-u1,-u0,.03,.045,.98+.075*(o.st.length-1-i),1.05+.075*(o.st.length-1-i),C(c))});
+ if(o.mn)for(let i=0;i<o.mn;i++){const x=s<0?u0+.08+i*.86:u1-.08-i*.86;if(Math.abs(x-(s<0?u0:u1))+.7<uw)k.menu(s<0?x:x-.72,s<0?x+.72:x,1.22,2.16,fr,i%2?'#fff3c8':'#f8f6ee')}
+ if(o.lv)for(const z of[-1,1])if(pw>.25)for(let x=.06;x<pw-.04;x+=.11){const q=z*(H-x);B(q-.022,q+.022,0,.1,0,h-.25,C(0x7a4a28))}
+ const edge=x=>Math.max(-H+.35,Math.min(H-.35,x));
+ if(o.cs&&uw>.8){const c0=um-Math.min(.7,uw/2-.1),c1=um+Math.min(.7,uw/2-.1);B(c0,c1,.06,.42,0,.72,C(o.fr));B(c0,c1,.06,.42,1.2,1.25,fr);for(let y=0;y<2;y++)for(let x=c0+.08;x<c1-.1;x+=.19)B(x,x+.13,.1+y*.14,.2+y*.14,.72+y*.02,.8+y*.16,C([0xd8a060,0xf2e0b0,0xb04a2c,0x7aa04a,0xf0b8c0][Math.round((x-c0)/.19+y*3)%5]))}
+ if(o.bn&&uw>.9)for(let i=0;i<3;i++){const x=s<0?u0+.05+i*.42:u1-.43-i*.42;if(x<u0||x+.38>u1)continue;B(x,x+.38,.12,.52,0,.84,C(0xc8cccd));B(x+.03,x+.35,.53,.535,.55,.74,C([0xc8322b,0x2f7ac0,0x2f8f4e][i]))}
+ if(o.wg)for(let i=0;i<2;i++){const x=i?-s*(H-.5):um;if(Math.abs(x-dx)<dw/2+.4)continue;const q=edge(x);B(q-.42,q+.42,.16,.72,.12,.66,o.wg>1?C(0x9a7048):C(0xe9ecee));for(let j=0;j<12;j++){const g=q-.38+(j%6)*.13;B(g,g+.11,.2+(j/6|0)*.26,.4+(j/6|0)*.26,.66,.74+((j*7)%4)*.04,C((o.wg>1?[0xc8281e,0xe8862a,0xf0d040,0x7fb35a]:[0xc4202a,0xf4f4f0,0x2f6fa0,0xe7b43a,0x3f8a4a,0xe79ab4])[(j*5+i)%(o.wg>1?4:6)]))}}
+ if(o.dt)for(let i=0;i<w*5;i++){const x=-H+.12+((i*.377)%1)*(w-.24),y=.12+((i*.618)%1)*.6;if(Math.abs(x-dx)>dw/2+.1)B(x-.05,x+.05,.025,.035,y-.05,y+.05,C(i%2?0xe0357f:0x1f5fc0))}
+ if(o.aw&&w>1.9)k.awn(-H+.05,H-.05,2.26,2.6,.7,o.aw);
+ if(o.nr)k.noren(dx-dw/2-.02,dx+dw/2+.02,...o.nr,1.72,2.24,.12);
+ if(o.ln){const m=Math.max(2,Math.floor(w/.62));for(let i=0;i<m;i++)k.lan(-H+w*(i+.5)/m,2.28-(o.aw?.1:0),C(o.ln[i%o.ln.length]),.12)}
+ if(o.bg)k.big(edge(dx+(dx>0?-1:1)*(dw/2+.32)),1.0,2.0,.25,...[o.bg[1],o.bg[0],o.bg[2]]);
+ if(o.vs&&pw>.3)k.plate(s*(H-.02)-(s>0?.34:0),s*(H-.02)+(s>0?0:.34),.7,2.2,o.vs[0],o.vs[1],o.vs[2],1,.1);
+ if(o.pl)for(let i=0;i<o.pl;i++)k.plant(i?-s*(H-.25):s*(H-.25));
+ if(o.fg&&w>2.2)k.flag(s*(H-.32),...o.fg);if(o.sd&&w>2.2)k.stand(edge(dx+(dx>0?-1:1)*(dw/2+.45)),...o.sd)};
+for(const c in CH)FC[c]=k=>shopf(k,CH[c]);
+// 大同苑 (ぐるなび): 白い石を積んだ壁、こげ茶の木の枠の引き戸、黒い縦の明かり看板、白い柱、植木
+FC.daido=k=>{const{W,B,H,C,h}=k,wd=C(0x4a1f14),x=-H*.25,a=Math.max(-H+.3,x-.95),b=Math.min(x+.95,H-.3);W(-H,H,0,h,C(0xcfc8be),STN(.22));B(a-.16,b+.16,0,.16,0,2.5,wd);W(a,b,.1,2.3,C(0xffffff),ROOM(2,9),.17);for(const m of[a,(a+b)/2,b])B(m-.04,m+.04,.17,.23,.05,2.3,C(0x1b1514));B(a,b,.17,.23,2.24,2.34,C(0x1b1514));for(let i=0;i<14;i++){const u=(a+b)/2+.1+(i%4)*.18,y=.35+(i*.37%1)*1.1;if(u<b-.15)B(u,u+.14,.175,.18,y,y+.14,C(0xd8d8d4))}
+ if(b+.75<H){B(b+.26,b+.7,0,.18,.1,2.45,C(0x1d1816));B(b+.22,b+.26,0,.19,.1,2.45,C(0xffd890),LITE(1.6));k.plate(b+.28,b+.68,.5,1.9,'大同苑','#1d1816','#ffffff',1,.2)}B(-H,H,0,.3,2.5,2.6,C(0x2a201c));B(H-.28,H-.02,.3,.56,0,2.5,C(0xf0eee8));k.plant(a-.32>-H+.2?a-.32:H-.2)};
+// あずま 仙台銀座店 (ぐるなび): 黄緑の看板、その下に白いちょうちんの列、だいだいの灯り、黒いのれん「食堂酒場」、窓に白い品書き
+FC.azuma=k=>{const{W,B,H,C,h}=k,o=C(0xb8642c),x=H*.3,wd=C(0x6a3418);W(-H,H,0,h,C(0x2a1c16),PLN);W(-H+.1,x-.72,.75,2.1,C(0xffffff),ROOM(2,7),.02);B(-H+.05,x-.72,.02,.1,.68,.75,wd);B(-H+.05,x-.72,.02,.1,1.5,1.55,wd);W(-H+.05,x-.72,0,.68,o,SLT(.16),.02);k.glass(x-.68,Math.min(x+.68,H-.06),.05,2.1,wd,[x],2);
+ if(x-.8+H>1)k.menu(-H+.15,-H+.85,.85,2.0,C(0xe9edf0),'#eef6fb');if(x-.8+H>1.9)k.menu(-H+1.0,-H+1.7,.3,1.4,C(0xe9edf0),'#eef6fb');B(-H,H,0,.14,2.12,2.2,wd);k.noren(x-.68,Math.min(x+.68,H-.06),'食堂酒場','#17130f','#f0b060',1.72,2.1,.16);
+ const n=Math.max(3,Math.floor(k.H*2/.34));for(let i=0;i<n;i++)k.lan(-H+2*H*(i+.5)/n,2.38,C(i%2?0xf6ead0:0xf4dcc0),.125);k.stand(Math.max(-H+.35,x-1.05),'餃子','#2f6f9a','#ffffff')};
 const NR={居酒屋:['酒処','居酒屋','営業中','串焼'],食堂:['お食事処','定食','食事処','営業中'],寿司:['すし','寿司','鮨'],牛たん:['牛たん'],酒:['地酒'],中華:['ラーメン','中華','らーめん'],焼肉:['焼肉','ホルモン']},FLAG={居酒屋:['生ビール','焼鳥','地酒'],食堂:['日替り定食','営業中','ランチ'],寿司:['海鮮丼','にぎり'],牛たん:['仙台名物牛たん','牛たん定食'],中華:['ラーメン','餃子','つけ麺'],焼肉:['焼肉','冷麺'],gi:['仙台名物','ずんだ餅','笹かま'],カフェ:['珈琲'],ファストフード:['営業中']},SB=['営業中','ランチ','本日のおすすめ','珈琲','生ビール','いらっしゃいませ'];
-export const EXTRA=[[...Object.values(NR),...Object.values(FLAG),SB].flat().join('')+'おすすめ円OPEN','',[...Object.values(NR),...Object.values(FLAG),SB,'伊勢屋焼助舗づんだ餅村上屋阿部蒲鉾店笹かま中華料理彦いち甘味処氷地雷也焼肉三水苑喜助味の牛たん伊達善治郎営業中ずんだシェイク'].flat().join('')];
+export const EXTRA=[[...Object.values(NR),...Object.values(FLAG),SB].flat().join('')+'おすすめ円OPEN','',[...Object.values(NR),...Object.values(FLAG),SB,'伊勢屋焼助舗づんだ餅村上屋阿部蒲鉾店笹かま中華料理彦いち甘味処氷地雷也焼肉三水苑喜助味の牛たん伊達善治郎営業中ずんだシェイク',...Object.values(CH).flatMap(o=>[o.nr?.[0],o.fg?.[0],o.sd?.[0],o.vs?.[0],o.bg?.[0]].filter(Boolean)),'大同苑食堂酒場餃子'].flat().join('')];
 // 壁の上の座標 f(u,v) (u 右, vは道の方が−) で書く所 (国分町・アーケード) 用
 // inn: 屋内の通りの店 (昼も看板に明かり)
 export function bay(s,o,kn,f,g,u0,u1,v,h,b0,b1,box,inn){const c=f((u0+u1)/2,v),t=f((u0+u1)/2+1,v),n=f((u0+u1)/2,v-1);front(s,o,kn,g,c[0],c[1],t[0]-c[0],t[1]-c[1],n[0]-c[0],n[1]-c[1],u1-u0,MJ.geo(c[0],c[1]),h,.05,inn);MJ.board(f(u0+.05,v-box-.02),f(u1-.05,v-box-.02),g+b0,g+b1,o,inn?2:.5)}
@@ -62,7 +145,7 @@ export function front(s,o,kn,g0,cx,cz,tx,tz,nx,nz,w,sg,h=2.72,v0=.05,inn=0){
  const door=(x,fr,wd=1.5)=>{B(x-wd/2-.06,x+wd/2+.06,-.02,.05,2.18,2.26,fr,MT);for(const e of[-1,0,1])B(x+e*wd/2-.03,x+e*wd/2+.03,-.02,.05,0,2.2,fr,MT);for(const e of[-1,1])B(x+e*.09-.012,x+e*.09+.012,.05,.09,.85,1.25,C(0xc9cccd),MT)};
  W(-H,H,-.3,.02,C(0x77736b),PLN);
  if(FC[s.key]&&w>1.7){const quad=(a,b,c,d,y0,y1,y2,y3,cc,kk=PLN)=>K.geo().quad([a[0],g0+y0,a[1]],[b[0],g0+y1,b[1]],[c[0],g0+y2,c[1]],[d[0],g0+y3,d[1]],cc,[0,1,2,3].map(i=>({ak:kk,au:[i%3?w:0,i>1?1:0]})));
-  FC[s.key]({W,B,H,C,h,F,g0,noren,flag,stand,plant,
+  FC[s.key]({W,B,H,C,h,F,g0,noren,flag,stand,plant,door,lan,q,
    // ガラスと枠。m 縦の桟の位置
    glass(x0,x1,y0,y1,fr,m,t,v=.02){if(x1-x0<.2)return;W(x0,x1,y0,y1,C(0xffffff),ROOM(t,q%50),v);for(const x of[x0,...m.filter(x=>x>x0+.1&&x<x1-.1),x1])B(x-.03,x+.03,v,v+.05,y0,y1,fr);B(x0,x1,v,v+.05,y1-.05,y1,fr);B(x0,x1,v,v+.05,y0,y0+.06,fr)},
    // 格子。nx 縦, ny 横, pc/ph 下の腰板
