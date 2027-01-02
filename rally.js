@@ -45,6 +45,8 @@ export function buildUsui(T){let w;const hi=[];
  w=buildRoad(T,{...U,...unpack(U),...plain,start:U.START,goal:U.GOAL,top:900,ez:7,woods:1.02,tmin:1.5,rl:()=>.85,arrows:2,edge,chunk,landmarks,
   SECTIONS:[[0,'碓氷峠の下り','Usui Pass'],[1500,'つづら折り','Switchbacks'],[3100,'中腹の連続ヘアピン','Hairpins'],[5650,'熊ノ平','Kumanotaira'],[6500,'杉木立の下り','Cedar Descent'],[7560,'めがね橋','Brick Viaduct'],[8050,'碓氷湖の上','Above Lake Usui']]});
  for(const s of[-1,1]){const n=Math.ceil(w.L/4),r=new Float32Array(n),f=hi[s>0?1:0]=new Float32Array(n);for(let j=0;j<n;j++){const k=j*4,o=s*(w.hw[k]+8);r[j]=w.ground(w.rx[k]-w.tz[k]*o,w.rz[k]+w.tx[k]*o)-w.rh[k]}for(let j=0;j<n;j++){let a=0;for(let d=-5;d<=5;d++)a+=r[Math.min(n-1,Math.max(0,j+d))]/11;f[j]=a}}
+ // 1 beside a stone wall, fading to 0 over 16 m past its ends
+ w.wall=(i,s)=>{let d=9;for(let q=-4;q<=4;q++){const k=w.at(i+q*4);if(side(k,s)>=2.1&&!(s<0&&Math.abs(k-7812)<26))d=Math.min(d,Math.abs(q))}return d>4?0:1-Math.max(0,d-1)/4};
  return w}
 
 // ---- forest road of the Kamuy rally
